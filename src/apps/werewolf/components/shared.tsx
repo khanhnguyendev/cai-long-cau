@@ -1,12 +1,11 @@
 'use client';
 import { useState } from 'react';
-import { Check, Copy, Crown, Mic, Skull, VoteIcon, WifiOff } from 'lucide-react';
+import { Check, Copy, Crown } from 'lucide-react';
 import type { PublicView, PublicVoteResult } from '@/apps/werewolf/engine/projections';
 import { recapToText, type Recap } from '@/apps/werewolf/engine/recap';
 import { ROLES } from '@/apps/werewolf/engine/roles';
 import type { RoleId } from '@/apps/werewolf/engine/types';
-import { Button, cx, hueFor } from '@/platform/ui/ui';
-import { RoleChip } from '@/apps/werewolf/components/roleUi';
+import { Button, cx } from '@/platform/ui/ui';
 
 export function seatName(v: { seats: { id: number; name: string }[] }, id: number | null | undefined) {
   if (id === null || id === undefined) return '—';
@@ -167,68 +166,6 @@ export function VoteResult({ v, r, big }: { v: PublicView; r: PublicVoteResult; 
 // ---------- Log ----------
 export { PublicLog } from '@/apps/werewolf/components/PublicLog';
 
-// ---------- Seating circle ----------
-export function SeatCircle({
-  v,
-  online,
-  roles,
-  size = 560,
-}: {
-  v: PublicView;
-  online?: Set<string>;
-  roles?: Record<number, RoleId | null> | null;
-  size?: number;
-}) {
-  const n = v.seats.length;
-  const speaking = v.day?.speaking?.current ?? null;
-  const voted = new Set(v.day?.vote?.voted ?? []);
-  const big = size >= 720;
-  const r = size / 2 - (big ? 80 : 58);
-  return (
-    <div className="relative mx-auto" style={{ width: size, height: size }} aria-label="Sơ đồ chỗ ngồi">
-      <div className="absolute inset-[24%] grid place-items-center rounded-full border border-line bg-surface text-center">
-        <div>
-          <p className={cx('font-display tabular', big ? 'text-9xl' : 'text-7xl')}>{v.aliveCount}</p>
-          <p className={cx('text-muted', big ? 'text-2xl' : 'text-lg')}>còn sống / {n}</p>
-          {v.wolvesRemaining !== null && <p className={cx('mt-1 font-semibold text-wolf', big ? 'text-2xl' : 'text-lg')}>Sói còn: {v.wolvesRemaining}</p>}
-        </div>
-      </div>
-      <ul>
-        {v.seats.map((s, i) => {
-          const a = (2 * Math.PI * i) / Math.max(1, n) - Math.PI / 2;
-          const x = size / 2 + r * Math.cos(a);
-          const y = size / 2 + r * Math.sin(a);
-          const off = online && !s.bot && v.phase !== 'end' ? !online.has(`p:${s.id}`) : false;
-          const role = s.role ?? roles?.[s.id] ?? null;
-          return (
-            <li key={s.id} className={cx('absolute -translate-x-1/2 -translate-y-1/2 text-center', big ? 'w-40' : 'w-28')} style={{ left: x, top: y }}>
-              <div
-                className={cx(
-                  'avatar mx-auto font-semibold outline-offset-[3px]',
-                  big ? 'size-24 text-4xl' : 'size-16 text-2xl',
-                  'transition-[outline-color] duration-200',
-                  !s.alive && 'opacity-60',
-                  speaking === s.id ? 'outline-4 outline-moon' : voted.has(s.id) ? 'outline-3 outline-ok' : 'outline-0',
-                )}
-                data-empty={s.alive ? undefined : ''}
-                style={{ '--h': hueFor(s.name, s.id) } as React.CSSProperties}
-              >
-                {s.alive ? s.name.slice(0, 1).toUpperCase() : <Skull className="size-7" aria-label="đã chết" />}
-                {s.captain && <Crown className="absolute -top-3 size-6 text-moon" aria-label="Đội Trưởng" />}
-                {speaking === s.id && <Mic className="absolute -bottom-2 -right-1 size-6 rounded-full bg-moon p-1 text-bg" aria-label="đang nói" />}
-                {off && <WifiOff className="absolute -left-1 -top-1 size-5 rounded-full bg-warn p-0.5 text-bg" aria-label="mất kết nối" />}
-                {s.lostVote && <VoteIcon className="absolute -bottom-2 -left-1 size-5 rounded-full bg-danger p-0.5 text-white" aria-label="mất quyền bỏ phiếu" />}
-              </div>
-              <p className={cx('mt-1 truncate font-semibold', big ? 'text-2xl' : 'text-base', !s.alive && 'text-muted line-through')}>{s.name}</p>
-              {role && <RoleChip role={role} className="mt-0.5" />}
-              {s.lostVote && <p className="text-xs font-semibold text-danger-fg">Không được bỏ phiếu</p>}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
 
 export function roleName(r: RoleId | null | undefined) {
   return r ? ROLES[r].name : 'Chưa rõ';
