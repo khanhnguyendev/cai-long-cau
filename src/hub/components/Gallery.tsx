@@ -2,19 +2,22 @@
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react';
-import { Loader } from '@/platform/ui/ui';
+import { LoadMore, Loader, useIncremental } from '@/platform/ui/ui';
+import { FadeImage } from './FadeImage';
 import type { PhotoView } from '../types';
 
 /** Square thumbnail grid (space reserved → no layout shift) + full-screen viewer. */
 export function Gallery({ photos, title }: { photos: PhotoView[]; title: string }) {
   const [open, setOpen] = useState<number | null>(null);
   const lastTrigger = useRef<HTMLButtonElement | null>(null);
+  // Big albums: 24 thumbnails first, more as you scroll (the viewer still pages through all).
+  const { count, hasMore, more } = useIncremental(photos.length, 24);
 
   return (
     <>
       <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-2">
-        {photos.map((p, i) => (
-          <li key={p.id}>
+        {photos.slice(0, count).map((p, i) => (
+          <li key={p.id} className="reveal">
             <button
               type="button"
               className="skeleton block aspect-square w-full cursor-pointer overflow-hidden rounded-xl"
@@ -24,7 +27,7 @@ export function Gallery({ photos, title }: { photos: PhotoView[]; title: string 
               }}
               aria-label={`Xem ảnh ${i + 1}${p.caption ? `: ${p.caption}` : ''}`}
             >
-              <Image
+              <FadeImage
                 src={p.thumbUrl}
                 width={p.width}
                 height={p.height}
@@ -37,6 +40,7 @@ export function Gallery({ photos, title }: { photos: PhotoView[]; title: string 
           </li>
         ))}
       </ul>
+      {hasMore && <LoadMore onVisible={more} label="Đang tải thêm ảnh" />}
       {open !== null && (
         <Lightbox
           photos={photos}

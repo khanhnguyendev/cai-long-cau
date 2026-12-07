@@ -565,3 +565,39 @@ export function Spinner({ label = 'Đang tải', inline = false }: { label?: str
     </div>
   );
 }
+
+// ---------- Incremental lists ----------
+/**
+ * Render a long list in pages: `count` grows by `step` when the sentinel nears the viewport.
+ * Reset by changing `resetKey` (e.g. a filter).
+ */
+export function useIncremental(total: number, step: number, resetKey?: unknown) {
+  const [state, setState] = useState({ key: resetKey, count: step });
+  // A new filter starts again from the first page (state adjusted during render, no effect needed).
+  if (state.key !== resetKey) setState({ key: resetKey, count: step });
+  const count = state.key === resetKey ? state.count : step;
+  const more = useCallback(() => setState((st) => ({ ...st, count: st.count + step })), [step]);
+  return { count: Math.min(count, total), hasMore: count < total, more };
+}
+
+/** Invisible trigger at the end of a list: calls onVisible as it scrolls into view (400px early). */
+export function LoadMore({ onVisible, label = 'Đang tải thêm' }: { onVisible: () => void; label?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const cb = useRef(onVisible);
+  useEffect(() => {
+    cb.current = onVisible;
+  }, [onVisible]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && cb.current(), { rootMargin: '400px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div ref={ref} role="status" className="flex items-center justify-center gap-2.5 py-6 text-sm font-semibold text-muted">
+      <Loader size={20} />
+      <span className="loader-dots">{label}</span>
+    </div>
+  );
+}
