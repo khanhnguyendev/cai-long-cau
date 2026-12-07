@@ -38,7 +38,7 @@ export const DEFAULT_SETTINGS: Settings = {
   captainEnabled: true,
   revealRolesOnDeath: true,
   showWolfCount: false,
-  publicVote: false,
+  publicVote: true,
   scriptLargeText: true,
   guardWitchSameTarget: 'survives',
   tieRule: 'revote',
