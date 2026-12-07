@@ -162,14 +162,15 @@ export function SeatCircle({
   const n = v.seats.length;
   const speaking = v.day?.speaking?.current ?? null;
   const voted = new Set(v.day?.vote?.voted ?? []);
-  const r = size / 2 - 58;
+  const big = size >= 720;
+  const r = size / 2 - (big ? 80 : 58);
   return (
     <div className="relative mx-auto" style={{ width: size, height: size }} aria-label="Sơ đồ chỗ ngồi">
       <div className="absolute inset-[24%] grid place-items-center rounded-full border border-line bg-surface text-center">
         <div>
-          <p className="font-display text-7xl tabular">{v.aliveCount}</p>
-          <p className="text-lg text-muted">còn sống / {n}</p>
-          {v.wolvesRemaining !== null && <p className="mt-1 text-lg font-semibold text-wolf">Sói còn: {v.wolvesRemaining}</p>}
+          <p className={cx('font-display tabular', big ? 'text-9xl' : 'text-7xl')}>{v.aliveCount}</p>
+          <p className={cx('text-muted', big ? 'text-2xl' : 'text-lg')}>còn sống / {n}</p>
+          {v.wolvesRemaining !== null && <p className={cx('mt-1 font-semibold text-wolf', big ? 'text-2xl' : 'text-lg')}>Sói còn: {v.wolvesRemaining}</p>}
         </div>
       </div>
       <ul>
@@ -180,10 +181,12 @@ export function SeatCircle({
           const off = online && !s.bot && v.phase !== 'end' ? !online.has(`p:${s.id}`) : false;
           const role = s.role ?? roles?.[s.id] ?? null;
           return (
-            <li key={s.id} className="absolute w-28 -translate-x-1/2 -translate-y-1/2 text-center" style={{ left: x, top: y }}>
+            <li key={s.id} className={cx('absolute -translate-x-1/2 -translate-y-1/2 text-center', big ? 'w-40' : 'w-28')} style={{ left: x, top: y }}>
               <div
                 className={cx(
-                  'avatar mx-auto size-16 text-2xl font-semibold outline-offset-[3px] transition-[outline-color] duration-200',
+                  'avatar mx-auto font-semibold outline-offset-[3px]',
+                  big ? 'size-24 text-4xl' : 'size-16 text-2xl',
+                  'transition-[outline-color] duration-200',
                   !s.alive && 'opacity-60',
                   speaking === s.id ? 'outline-4 outline-moon' : voted.has(s.id) ? 'outline-3 outline-ok' : 'outline-0',
                 )}
@@ -196,7 +199,7 @@ export function SeatCircle({
                 {off && <WifiOff className="absolute -left-1 -top-1 size-5 rounded-full bg-warn p-0.5 text-bg" aria-label="mất kết nối" />}
                 {s.lostVote && <VoteIcon className="absolute -bottom-2 -left-1 size-5 rounded-full bg-danger p-0.5 text-white" aria-label="mất quyền bỏ phiếu" />}
               </div>
-              <p className={cx('mt-1 truncate text-base font-semibold', !s.alive && 'text-muted line-through')}>{s.name}</p>
+              <p className={cx('mt-1 truncate font-semibold', big ? 'text-2xl' : 'text-base', !s.alive && 'text-muted line-through')}>{s.name}</p>
               {role && <RoleChip role={role} className="mt-0.5" />}
               {s.lostVote && <p className="text-xs font-semibold text-danger-fg">Không được bỏ phiếu</p>}
             </li>

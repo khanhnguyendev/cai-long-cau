@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Crown, Maximize, Moon, Trophy, WifiOff } from 'lucide-react';
 import { api } from '@/platform/client/api';
@@ -37,42 +37,79 @@ export default function ScreenApp({ code }: { code: string }) {
 
   if (v.phase === 'night') return <NightScreen v={v} />;
 
+  const head = (
+    <header className="flex items-end justify-between gap-6">
+      <div className="flex min-w-0 items-baseline gap-6">
+        <h1 className="font-display text-7xl 2xl:text-8xl">{phaseTitle(v)}</h1>
+        <p className="font-title text-2xl text-muted">
+          Phòng <span className="tracking-[0.15em] text-fg">{code}</span>
+        </p>
+      </div>
+      <div className="flex items-center gap-3">
+        {!connected && (
+          <span className="flex items-center gap-2 text-xl text-warn">
+            <WifiOff className="size-6" aria-hidden />
+            Mất kết nối
+          </span>
+        )}
+        <Button variant="ghost" aria-label="Toàn màn hình" icon={<Maximize className="size-6" aria-hidden />} onClick={() => document.documentElement.requestFullscreen?.()} />
+      </div>
+    </header>
+  );
+
+  if (v.phase === 'lobby') {
+    return (
+      <div className="flex min-h-dvh flex-col gap-6 p-6 xl:p-10">
+        {head}
+        <Lobby v={v} code={code} online={online} />
+      </div>
+    );
+  }
+
+  // In game the TV is a fixed, non-scrolling board: stage + log on the left, the table fills the right.
   return (
-    <div className="grid min-h-dvh grid-cols-1 gap-6 p-6 xl:grid-cols-[1fr_minmax(0,620px)] xl:p-10">
-      <section className="flex min-w-0 flex-col gap-6">
-        <header className="flex items-center justify-between gap-4">
-          <div>
-            <p className="font-title text-2xl text-muted">Phòng <span className="tracking-[0.15em] text-fg">{code}</span></p>
-            <h1 className="mt-3 font-display text-8xl">{phaseTitle(v)}</h1>
+    <div className="flex min-h-dvh flex-col gap-6 p-6 xl:h-dvh xl:p-10">
+      {head}
+      <div className="grid min-h-0 flex-1 gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <section className="flex min-h-0 min-w-0 flex-col gap-6">
+          <div className="flex max-h-full min-h-0 shrink-0 flex-col gap-6 overflow-y-auto xl:max-h-[68%]">
+            {v.recaps.map((r) => (
+              <RecapCard key={r.key} recap={r} big />
+            ))}
+            {v.phase === 'day' && <DayScreen v={v} />}
+            {v.phase === 'end' && <EndScreen v={v} />}
           </div>
-          <div className="flex items-center gap-3">
-            {!connected && <span className="flex items-center gap-2 text-xl text-warn"><WifiOff className="size-6" aria-hidden />Mất kết nối</span>}
-            <Button variant="ghost" aria-label="Toàn màn hình" icon={<Maximize className="size-6" aria-hidden />} onClick={() => document.documentElement.requestFullscreen?.()} />
-          </div>
-        </header>
-
-        {v.phase === 'lobby' && <Lobby v={v} code={code} online={online} />}
-        {v.recaps.map((r) => (
-          <RecapCard key={r.key} recap={r} big />
-        ))}
-        {v.phase === 'day' && <DayScreen v={v} />}
-        {v.phase === 'end' && <EndScreen v={v} />}
-      </section>
-
-      {v.phase !== 'lobby' && (
-        <aside className="flex min-w-0 flex-col gap-6">
-          <div className="overflow-hidden">
-            <SeatCircle v={v} online={online} size={600} />
-          </div>
-          <div className="rounded-2xl border border-line bg-surface p-6">
+          <div className="flex min-h-48 flex-1 flex-col rounded-2xl border border-line bg-surface p-6">
             <h2 className="mb-3 border-b border-line pb-2 font-title text-3xl">Nhật ký</h2>
-            <div className="max-h-[32vh] overflow-y-auto pr-2">
-              <PublicLog v={v} big limit={20} />
+            <div className="min-h-0 flex-1 overflow-y-auto pr-2">
+              <PublicLog v={v} big limit={40} />
             </div>
           </div>
-        </aside>
-      )}
+        </section>
+        <FitCircle v={v} online={online} />
+      </div>
     </div>
+  );
+}
+
+/** The seating circle sized to the largest square its cell allows. */
+function FitCircle({ v, online }: { v: PublicView; online: Set<string> }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => {
+      const { width, height } = e.contentRect;
+      setSize(Math.max(360, Math.floor(Math.min(width, height || width))));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <aside ref={ref} className="grid aspect-square min-h-0 min-w-0 place-items-center xl:aspect-auto">
+      {size > 0 && <SeatCircle v={v} online={online} size={size} />}
+    </aside>
   );
 }
 
