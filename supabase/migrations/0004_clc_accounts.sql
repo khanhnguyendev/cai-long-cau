@@ -26,8 +26,10 @@ create index if not exists clc_accounts_status_idx on public.clc_accounts (statu
 
 alter table public.clc_events add column if not exists enroll_open boolean not null default false;
 alter table public.clc_events add column if not exists enroll_deadline timestamptz;
--- Signs the rotating QR check-in codes of this event.
-alter table public.clc_events add column if not exists checkin_secret text not null default encode(gen_random_bytes(24), 'hex');
+-- Signs the rotating QR check-in codes of this event. Built from gen_random_uuid() (core Postgres),
+-- because pgcrypto's gen_random_bytes lives in the "extensions" schema on hosted Supabase.
+alter table public.clc_events add column if not exists checkin_secret text not null
+  default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
 
 create table if not exists public.clc_event_enrollments (
   event_id uuid not null references public.clc_events(id) on delete cascade,
