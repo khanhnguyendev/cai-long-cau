@@ -105,6 +105,18 @@ body {
   font-feature-settings: "ss01", "cv11";
 }
 
+/* Fast repeated taps (seat picks, GM buttons) must never be read as a double-tap zoom on iOS. */
+a,
+button,
+input,
+label,
+select,
+summary,
+textarea,
+[role="button"] {
+  touch-action: manipulation;
+}
+
 ::selection {
   background: color-mix(in oklab, var(--color-primary) 28%, transparent);
 }
