@@ -73,9 +73,9 @@ RLS is enabled with no policies, the same as the other `clc_*` tables.
 **Sadecminton (`sadecminton-2026-07`)**
 - Event location: "Sa Đéc, Đồng Tháp".
 - Thi đấu cầu lông: 25/07 13:00–16:30, Sân cầu lông – cafe CAVAN, map https://share.google/x04X3dduSAugukmfb
-- Gala Dinner: 25/07 18:30, venue still unknown. Stay was at Sadec Garden.
+- Gala Dinner: 25/07 18:30, Sadec Garden (also where the group stayed).
 
 **Cái Lồng Câu Tournament 2026 (`cai-long-cau-tournament-2026-12`)**
 - Thiện nguyện: 05/12 08:00–10:30, Trung tâm Bảo trợ nạn nhân chất độc da cam tỉnh Tây Ninh.
-- Thi đấu cầu lông: 05/12 13:00–17:00, venue still unknown.
-- Gala Dinner: 05/12 18:30, venue still unknown.
+- Thi đấu cầu lông: 05/12 13:00–17:00, Sân cầu lông Đậu Đậu, 2 Hẻm 2 Huỳnh Công Giản, Tây Ninh.
+- Gala Dinner: 05/12 18:30, The Q, Tây Ninh.
