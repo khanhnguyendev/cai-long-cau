@@ -14,6 +14,7 @@ export interface PublicSeat {
   name: string;
   alive: boolean;
   bot?: boolean;
+  ready: boolean; // lobby only (false after the deal)
   captain: boolean;
   lostVote: boolean; // flipped Village Idiot
   role: RoleId | null; // only when publicly revealed
@@ -143,6 +144,7 @@ export function projectPublic(s: GameState, audience: 'screen' | 'player', now: 
     name: p.name,
     alive: p.alive,
     bot: p.bot,
+    ready: s.phase === 'lobby' && !!p.ready,
     captain: s.captain === p.id,
     lostVote: !!p.idiotRevealed,
     role: ended || p.roleRevealed || (!p.alive && s.settings.revealRolesOnDeath) ? p.role : null,

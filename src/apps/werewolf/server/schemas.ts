@@ -84,6 +84,7 @@ export const actionSchema = z.discriminatedUnion('type', [
     seat: seat.optional(),
   }),
   z.object({ type: z.literal('vote_close') }),
+  z.object({ type: z.literal('set_ready'), ready: z.boolean(), seat: seat.optional() }),
   z.object({ type: z.literal('defense_end') }),
   z.object({ type: z.literal('judge_signal') }),
   z.object({
@@ -99,7 +100,7 @@ export const actionSchema = z.discriminatedUnion('type', [
 ]);
 
 /** Actions a player device may send. Everything else is GM-only (also enforced in the engine). */
-export const PLAYER_ACTIONS = new Set(['night_act', 'wolf_vote', 'peek', 'vote_cast', 'judge_signal', 'pending_resolve']);
+export const PLAYER_ACTIONS = new Set(['set_ready', 'night_act', 'wolf_vote', 'peek', 'vote_cast', 'judge_signal', 'pending_resolve']);
 
 export function parseAction(body: unknown): Action {
   const r = actionSchema.safeParse(body);

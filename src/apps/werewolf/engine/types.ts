@@ -51,6 +51,7 @@ export interface Seat {
   id: number; // stable id (never reused inside a room)
   name: string;
   bot?: boolean; // demo seats
+  ready?: boolean; // lobby: player pressed "Sẵn sàng" (bots are always ready)
   role: RoleId | null; // null = not yet identified (physical deal)
   originalRole: RoleId | null;
   alive: boolean;
