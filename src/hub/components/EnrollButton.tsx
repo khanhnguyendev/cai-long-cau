@@ -36,7 +36,9 @@ export function EnrollButton({ eventId, enrolled }: { eventId: string; enrolled:
     start(async () => {
       setShown(next);
       bump(next ? 1 : -1);
-      const r = await (next ? enroll(eventId) : unenroll(eventId));
+      // A dropped connection rejects; catch it here so it reverts the button instead of
+      // reaching the page's error boundary.
+      const r = await (next ? enroll(eventId) : unenroll(eventId)).catch(() => ({ ok: false as const, error: 'Mất kết nối, thử lại nhé' }));
       toast(r.ok ? (next ? 'Đã đăng ký, hẹn gặp bạn!' : 'Đã hủy đăng ký') : r.error, r.ok ? 'ok' : 'error');
     });
 

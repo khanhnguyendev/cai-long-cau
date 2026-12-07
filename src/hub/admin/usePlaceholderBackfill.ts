@@ -11,7 +11,8 @@ import { placeholderFromUrl } from './images';
 export function usePlaceholderBackfill() {
   useEffect(() => {
     let alive = true;
-    const start = setTimeout(async () => {
+    const start = setTimeout(() => void backfill().catch(() => {}), 1500);
+    async function backfill() {
       const r = await photosWithoutPlaceholder();
       if (!alive || !r.ok || !r.photos.length) return;
       const queue = [...r.photos];
@@ -28,7 +29,7 @@ export function usePlaceholderBackfill() {
       };
       await Promise.all(Array.from({ length: 4 }, worker));
       for (let i = 0; alive && i < done.length; i += 50) await setPhotoPlaceholders(done.slice(i, i + 50));
-    }, 1500);
+    }
     return () => {
       alive = false;
       clearTimeout(start);
