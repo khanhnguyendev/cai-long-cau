@@ -1,0 +1,173 @@
+'use client';
+import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
+import { Crown, Maximize, Moon, Trophy, WifiOff } from 'lucide-react';
+import { api } from '@/platform/client/api';
+import { ensureSession } from '@/platform/client/supabaseBrowser';
+import { useRoom, useTicker } from '@/apps/werewolf/client/useRoom';
+import { WINNER_LABEL } from '@/apps/werewolf/engine/win';
+import type { PublicView } from '@/apps/werewolf/engine/projections';
+import { Alert, Button, Countdown, Spinner, cx } from '@/platform/ui/ui';
+import { RoleChip } from '@/apps/werewolf/components/roleUi';
+import { PublicLog, RecapCard, SeatCircle, VoteResult, VoteStatus, phaseTitle, seatName } from '@/apps/werewolf/components/shared';
+import { Announcements, SpeakerBox } from '@/apps/werewolf/components/player/DayPanel';
+
+export default function ScreenApp({ code }: { code: string }) {
+  const [registered, setRegistered] = useState(false);
+  const [regErr, setRegErr] = useState<string | null>(null);
+  useEffect(() => {
+    (async () => {
+      try {
+        await ensureSession();
+        await api(`/api/werewolf/rooms/${code}/join`, { method: 'POST', body: { as: 'screen' } });
+        setRegistered(true);
+      } catch (e) {
+        setRegErr(e instanceof Error ? e.message : 'Lỗi');
+      }
+    })();
+  }, [code]);
+  const { view, error, online, connected } = useRoom(code, 'screen', null, registered);
+  const v = view?.as === 'screen' ? view.pub : null;
+  const deadline = v?.day?.vote?.deadline ?? v?.day?.speaking?.deadline ?? null;
+  useTicker(code, 'screen', deadline, v?.phase === 'night' && v.settings.nightMode === 'auto', !!v);
+
+  if (regErr || (error && !v)) return <main className="p-10"><Alert kind="error">{regErr ?? error?.message}</Alert></main>;
+  if (!v) return <Spinner />;
+
+  if (v.phase === 'night') return <NightScreen v={v} />;
+
+  return (
+    <div className="grid min-h-dvh grid-cols-1 gap-6 p-6 xl:grid-cols-[1fr_minmax(0,620px)] xl:p-10">
+      <section className="flex min-w-0 flex-col gap-6">
+        <header className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-2xl text-muted">Phòng {code}</p>
+            <h1 className="text-6xl font-extrabold">{phaseTitle(v)}</h1>
+          </div>
+          <div className="flex items-center gap-3">
+            {!connected && <span className="flex items-center gap-2 text-xl text-warn"><WifiOff className="size-6" aria-hidden />Mất kết nối</span>}
+            <Button variant="ghost" aria-label="Toàn màn hình" icon={<Maximize className="size-6" aria-hidden />} onClick={() => document.documentElement.requestFullscreen?.()} />
+          </div>
+        </header>
+
+        {v.phase === 'lobby' && <Lobby v={v} code={code} />}
+        {v.recaps.map((r) => (
+          <RecapCard key={r.key} recap={r} big />
+        ))}
+        {v.phase === 'day' && <DayScreen v={v} />}
+        {v.phase === 'end' && <EndScreen v={v} />}
+      </section>
+
+      {v.phase !== 'lobby' && (
+        <aside className="flex min-w-0 flex-col gap-6">
+          <div className="overflow-hidden">
+            <SeatCircle v={v} online={online} size={600} />
+          </div>
+          <div className="rounded-2xl border border-line bg-surface p-6">
+            <h2 className="mb-3 text-2xl font-bold">Nhật ký</h2>
+            <div className="max-h-[32vh] overflow-y-auto pr-2">
+              <PublicLog v={v} big limit={20} />
+            </div>
+          </div>
+        </aside>
+      )}
+    </div>
+  );
+}
+
+function NightScreen({ v }: { v: PublicView }) {
+  return (
+    <main className="grid min-h-dvh place-items-center bg-black text-center" aria-live="polite">
+      <div>
+        <Moon className="mx-auto size-40 text-moon/80" aria-hidden />
+        <h1 className="mt-8 text-8xl font-extrabold">Đêm {v.nightNum}</h1>
+        <p className="mt-6 text-5xl text-muted">Đêm xuống, mọi người nhắm mắt.</p>
+        <p className="mt-10 text-3xl text-muted">Còn {v.aliveCount} người</p>
+      </div>
+    </main>
+  );
+}
+
+function Lobby({ v, code }: { v: PublicView; code: string }) {
+  const [qr, setQr] = useState<string | null>(null);
+  const url = typeof window !== 'undefined' ? `${window.location.origin}/werewolf/j/${code}` : '';
+  useEffect(() => {
+    if (url) QRCode.toDataURL(url, { margin: 1, width: 480, color: { dark: '#0b1020', light: '#ffffff' } }).then(setQr);
+  }, [url]);
+  return (
+    <div className="grid gap-8 lg:grid-cols-[auto_1fr]">
+      <div className="rounded-3xl bg-white p-5 text-center">
+        {/* eslint-disable-next-line @next/next/no-img-element -- data: URL QR */}
+        {qr ? <img src={qr} alt={`Mã QR vào phòng ${code}`} className="size-80" /> : <div className="size-80" />}
+      </div>
+      <div className="space-y-6">
+        <div>
+          <p className="text-3xl text-muted">Mã phòng</p>
+          <p className="text-[9rem] font-extrabold leading-none tracking-[0.15em] tabular">{code}</p>
+          <p className="mt-2 text-2xl text-muted">Quét mã QR hoặc vào trang chủ và nhập mã.</p>
+        </div>
+        <div>
+          <p className="mb-3 text-3xl font-bold">Người chơi ({v.seats.length})</p>
+          <ul className="flex flex-wrap gap-3">
+            {v.seats.map((s) => (
+              <li key={s.id} className="rounded-full border border-line bg-surface-2 px-5 py-2 text-3xl font-semibold">{s.name}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DayScreen({ v }: { v: PublicView }) {
+  const d = v.day!;
+  const vote = d.vote;
+  return (
+    <div className="space-y-6">
+      {d.stage === 'dawn' && <Announcements v={v} big />}
+      {v.pending.length > 0 && (
+        <p className="text-3xl text-warn">Đang chờ {seatName(v, v.pending[0].seat)} quyết định…</p>
+      )}
+      <SpeakerBox v={v} big />
+      {vote && (
+        <div className="rounded-2xl border border-line bg-surface p-8">
+          <div className="mb-6 flex items-center justify-between gap-4">
+            <h2 className="flex items-center gap-3 text-5xl font-extrabold">
+              {vote.kind === 'captain' && <Crown className="size-12 text-moon" aria-hidden />}
+              {vote.kind === 'captain' ? 'Bầu Đội Trưởng' : vote.kind === 'confirm' ? `${seatName(v, d.accused)}: Sống hay Chết?` : vote.round > 1 ? 'Bỏ phiếu lại' : 'Bỏ phiếu treo cổ'}
+            </h2>
+            <Countdown deadline={vote.deadline} paused={vote.pausedRemaining} size="xl" label="Thời gian bỏ phiếu" />
+          </div>
+          {vote.round > 1 && <p className="mb-4 text-3xl text-muted">Chỉ bầu giữa: {vote.candidates.map((c) => seatName(v, c)).join(', ')}</p>}
+          <VoteStatus v={v} big />
+          <p className="mt-4 text-2xl text-muted">Phiếu kín — kết quả công bố cùng lúc khi hết giờ.</p>
+        </div>
+      )}
+      {!vote && v.lastVote && v.lastVote.at === `D${v.dayNum}` && (
+        <div className={cx('rounded-2xl border border-line bg-surface p-8')}>
+          <VoteResult v={v} r={v.lastVote} big />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EndScreen({ v }: { v: PublicView }) {
+  return (
+    <div className="space-y-6">
+      <div className="rounded-3xl border border-moon/40 bg-moon/10 p-10 text-center">
+        <Trophy className="mx-auto size-24 text-moon" aria-hidden />
+        <h2 className="mt-4 text-7xl font-extrabold">{v.winner ? WINNER_LABEL[v.winner] : 'Kết thúc'}</h2>
+        {v.winners.length > 0 && <p className="mt-4 text-3xl text-muted">{v.winners.map((id) => seatName(v, id)).join(', ')}</p>}
+      </div>
+      <ul className="grid grid-cols-2 gap-3 2xl:grid-cols-3">
+        {v.seats.map((s) => (
+          <li key={s.id} className="flex items-center justify-between gap-2 rounded-2xl border border-line bg-surface px-5 py-4 text-3xl">
+            <span className={cx('font-semibold', !s.alive && 'text-muted line-through')}>{s.name}</span>
+            <RoleChip role={s.role} className="text-xl" />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

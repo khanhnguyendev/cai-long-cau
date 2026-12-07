@@ -1,0 +1,30 @@
+import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
+import { adminConfigured, adminEvent, adminOverview, isAdmin } from '@/hub/server/admin';
+import { hubConfigured } from '@/hub/server/data';
+import { AdminFrame, LoginForm, NotConfigured } from '@/hub/admin/AdminShell';
+import { EventEditor } from '@/hub/admin/EventEditor';
+import { Spinner } from '@/platform/ui/ui';
+
+export const metadata = { title: 'Sửa sự kiện' };
+
+async function Gate({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!adminConfigured() || !hubConfigured()) return <NotConfigured />;
+  if (!(await isAdmin())) return <LoginForm />;
+  const isNew = id === 'new';
+  if (!isNew && !/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const [event, { people }] = await Promise.all([isNew ? null : adminEvent(id), adminOverview()]);
+  if (!isNew && !event) notFound();
+  return <EventEditor event={event} people={people} />;
+}
+
+export default function Page({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <AdminFrame back={{ href: '/admin', label: 'Quản trị' }}>
+      <Suspense fallback={<Spinner />}>
+        <Gate params={params} />
+      </Suspense>
+    </AdminFrame>
+  );
+}

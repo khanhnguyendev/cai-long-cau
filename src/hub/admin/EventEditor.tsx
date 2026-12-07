@@ -1,0 +1,440 @@
+'use client';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, ExternalLink, ImagePlus, Plus, Save, Search, Star, Trash2 } from 'lucide-react';
+import { Alert, Button, Card, Field, SwitchRow, inputCls, useToast } from '@/platform/ui/ui';
+import { cx } from '@/platform/ui/cx';
+import { supabaseBrowser } from '@/platform/client/supabaseBrowser';
+import type { AdminEvent, AdminPerson } from '../server/admin';
+import { EVENT_KINDS, KIND_LABEL, type EventKind, type PhotoView } from '../types';
+import { toLocalInput } from '../format';
+import {
+  addPerson,
+  addPhotos,
+  createUploadTargets,
+  deleteEvent,
+  deletePhoto,
+  movePhoto,
+  saveEvent,
+  setAttendees,
+  setCover,
+  updatePhotoCaption,
+} from '../server/actions';
+import { outputFormat, prepareImage } from './images';
+import { useAction } from './AdminHome';
+import { Avatar } from '../components/Avatar';
+
+const BUCKET = 'clc-media';
+
+export function EventEditor({ event, people }: { event: AdminEvent | null; people: AdminPerson[] }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-extrabold">{event ? 'Sửa sự kiện' : 'Sự kiện mới'}</h1>
+        {event?.published && (
+          <Link href={`/events/${event.slug}`} target="_blank" className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-moon">
+            Xem trang công khai
+            <ExternalLink className="size-4" aria-hidden />
+          </Link>
+        )}
+      </div>
+      <InfoForm event={event} />
+      {event ? (
+        <>
+          <Photos event={event} />
+          <Attendees event={event} people={people} />
+          <DangerZone event={event} />
+        </>
+      ) : (
+        <Alert kind="info">Lưu thông tin trước, sau đó thêm ảnh và người tham dự.</Alert>
+      )}
+    </div>
+  );
+}
+
+// ---- info ----------------------------------------------------------------------
+function InfoForm({ event }: { event: AdminEvent | null }) {
+  const router = useRouter();
+  const { pending, run } = useAction();
+  const [f, setF] = useState({
+    title: event?.title ?? '',
+    slug: event?.slug ?? '',
+    kind: (event?.kind ?? 'event') as EventKind,
+    startsAt: toLocalInput(event?.startsAt ?? null),
+    endsAt: toLocalInput(event?.endsAt ?? null),
+    locationName: event?.locationName ?? '',
+    locationUrl: event?.locationUrl ?? '',
+    summary: event?.summary ?? '',
+    recap: event?.recap ?? '',
+    showAttendees: event?.showAttendees ?? true,
+    published: event?.published ?? true,
+  });
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((s) => ({ ...s, [k]: v }));
+
+  return (
+    <Card title="Thông tin">
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          let created: { id: string } | null = null;
+          void run(async () => {
+            const r = await saveEvent({ id: event?.id ?? null, ...f, slug: event ? f.slug : undefined });
+            if (r.ok) {
+              created = r;
+              set('slug', r.slug);
+            }
+            return r;
+          }, 'Đã lưu').then((ok) => {
+            if (ok && !event && created) router.replace(`/admin/events/${(created as { id: string }).id}`);
+          });
+        }}
+      >
+        <Field id="ev-title" label="Tên sự kiện">
+          <input id="ev-title" required maxLength={120} className={inputCls} value={f.title} onChange={(e) => set('title', e.target.value)} placeholder="VD: Giải cầu lông mùa đông 2026" />
+        </Field>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-sm font-semibold">Loại</legend>
+          <div className="flex flex-wrap gap-2">
+            {EVENT_KINDS.map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={f.kind === k}
+                onClick={() => set('kind', k)}
+                className={cx(
+                  'min-h-11 cursor-pointer rounded-full border px-4 text-sm font-semibold',
+                  f.kind === k ? 'border-primary bg-primary text-on-primary' : 'border-line bg-surface-2 hover:bg-surface-3',
+                )}
+              >
+                {KIND_LABEL[k]}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="ev-start" label="Bắt đầu" hint="Giờ Việt Nam">
+            <input id="ev-start" type="datetime-local" required className={inputCls} value={f.startsAt} onChange={(e) => set('startsAt', e.target.value)} />
+          </Field>
+          <Field id="ev-end" label="Kết thúc (không bắt buộc)">
+            <input id="ev-end" type="datetime-local" className={inputCls} value={f.endsAt} onChange={(e) => set('endsAt', e.target.value)} />
+          </Field>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="ev-loc" label="Địa điểm">
+            <input id="ev-loc" maxLength={160} className={inputCls} value={f.locationName} onChange={(e) => set('locationName', e.target.value)} placeholder="VD: Sân cầu lông Phú Thọ" />
+          </Field>
+          <Field id="ev-map" label="Link bản đồ" hint="Dán link Google Maps (không bắt buộc)">
+            <input id="ev-map" type="url" inputMode="url" maxLength={500} className={inputCls} value={f.locationUrl} onChange={(e) => set('locationUrl', e.target.value)} placeholder="https://maps.app.goo.gl/…" />
+          </Field>
+        </div>
+        <Field id="ev-sum" label="Tóm tắt một dòng" hint={`${f.summary.length}/300 · hiện trên thẻ ở trang chủ`}>
+          <input id="ev-sum" maxLength={300} className={inputCls} value={f.summary} onChange={(e) => set('summary', e.target.value)} />
+        </Field>
+        <Field id="ev-recap" label="Recap" hint="Dòng trống = đoạn mới · dòng bắt đầu bằng “- ” = gạch đầu dòng · “## ” = tiêu đề nhỏ">
+          <textarea id="ev-recap" rows={8} maxLength={20000} className={cx(inputCls, 'min-h-40 py-3 leading-relaxed')} value={f.recap} onChange={(e) => set('recap', e.target.value)} />
+        </Field>
+        {event && (
+          <Field id="ev-slug" label="Đường dẫn" hint={`/events/${f.slug || '…'}`}>
+            <input id="ev-slug" maxLength={60} className={inputCls} value={f.slug} onChange={(e) => set('slug', e.target.value)} />
+          </Field>
+        )}
+        <SwitchRow label="Hiện người tham dự của sự kiện này" checked={f.showAttendees} onChange={(v) => set('showAttendees', v)} />
+        <SwitchRow label="Công khai" desc="Tắt để ẩn sự kiện khỏi trang chủ (nháp)." checked={f.published} onChange={(v) => set('published', v)} />
+        <Button type="submit" loading={pending} icon={<Save className="size-5" aria-hidden />}>
+          {event ? 'Lưu thay đổi' : 'Tạo sự kiện'}
+        </Button>
+      </form>
+    </Card>
+  );
+}
+
+// ---- photos --------------------------------------------------------------------
+function Photos({ event }: { event: AdminEvent }) {
+  const toast = useToast();
+  const { pending, run } = useAction();
+  const input = useRef<HTMLInputElement>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+
+  async function upload(files: File[]) {
+    if (!files.length) return;
+    setProgress({ done: 0, total: files.length });
+    let ok = 0;
+    try {
+      const fmt = await outputFormat();
+      const sb = supabaseBrowser();
+      for (let i = 0; i < files.length; i += 10) {
+        const chunk = files.slice(i, i + 10);
+        const t = await createUploadTargets(event.id, chunk.length, fmt.ext);
+        if (!t.ok) throw new Error(t.error);
+        const saved = [];
+        for (let k = 0; k < chunk.length; k++) {
+          const target = t.targets[k];
+          try {
+            const img = await prepareImage(chunk[k], fmt.mime);
+            const a = await sb.storage.from(BUCKET).uploadToSignedUrl(target.full.path, target.full.token, img.full, { contentType: fmt.mime });
+            if (a.error) throw new Error(a.error.message);
+            const b = await sb.storage.from(BUCKET).uploadToSignedUrl(target.thumb.path, target.thumb.token, img.thumb, { contentType: fmt.mime });
+            if (b.error) throw new Error(b.error.message);
+            saved.push({ id: target.id, path: target.full.path, thumbPath: target.thumb.path, width: img.width, height: img.height });
+          } catch (e) {
+            toast(e instanceof Error ? e.message : `Lỗi ảnh ${chunk[k].name}`, 'error');
+          }
+          setProgress({ done: i + k + 1, total: files.length });
+        }
+        if (saved.length) {
+          const r = await addPhotos(event.id, saved);
+          if (!r.ok) throw new Error(r.error);
+          ok += saved.length;
+        }
+      }
+      if (ok) toast(`Đã tải lên ${ok} ảnh`, 'ok');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Lỗi tải ảnh', 'error');
+    } finally {
+      setProgress(null);
+      if (input.current) input.current.value = '';
+    }
+  }
+
+  return (
+    <Card
+      title={`Ảnh (${event.photos.length})`}
+      action={
+        <Button size="sm" loading={!!progress} onClick={() => input.current?.click()} icon={<ImagePlus className="size-4" aria-hidden />}>
+          Thêm ảnh
+        </Button>
+      }
+    >
+      <input ref={input} type="file" accept="image/*" multiple className="sr-only" aria-label="Chọn ảnh để tải lên" onChange={(e) => void upload([...(e.target.files ?? [])])} />
+      {progress && (
+        <div className="mb-3" role="status" aria-live="polite">
+          <div className="mb-1 text-sm text-muted">
+            Đang xử lý và tải lên {progress.done}/{progress.total}…
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-surface-3">
+            <div className="h-full bg-primary transition-[width] duration-300" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
+          </div>
+        </div>
+      )}
+      {event.photos.length === 0 && !progress && (
+        <button
+          type="button"
+          onClick={() => input.current?.click()}
+          className="flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-line p-8 text-muted hover:bg-surface-2"
+        >
+          <ImagePlus className="size-8" aria-hidden />
+          Chọn ảnh từ máy (ảnh được thu nhỏ trước khi tải lên)
+        </button>
+      )}
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {event.photos.map((p, i) => (
+          <PhotoTile
+            key={p.id}
+            photo={p}
+            isCover={(event.coverPhotoId ?? event.photos[0]?.id) === p.id}
+            first={i === 0}
+            last={i === event.photos.length - 1}
+            busy={pending}
+            onCover={() => void run(() => setCover(event.id, p.id), 'Đã đặt ảnh bìa')}
+            onMove={(d) => void run(() => movePhoto(event.id, p.id, d))}
+            onDelete={() => confirm('Xóa ảnh này?') && void run(() => deletePhoto(p.id), 'Đã xóa ảnh')}
+            onCaption={(c) => void run(() => updatePhotoCaption(p.id, c))}
+          />
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function PhotoTile({
+  photo,
+  isCover,
+  first,
+  last,
+  busy,
+  onCover,
+  onMove,
+  onDelete,
+  onCaption,
+}: {
+  photo: PhotoView;
+  isCover: boolean;
+  first: boolean;
+  last: boolean;
+  busy: boolean;
+  onCover: () => void;
+  onMove: (d: -1 | 1) => void;
+  onDelete: () => void;
+  onCaption: (c: string) => void;
+}) {
+  const [caption, setCaption] = useState(photo.caption ?? '');
+  const iconBtn = 'grid size-10 cursor-pointer place-items-center rounded-lg bg-black/55 text-white hover:bg-black/75 disabled:opacity-40';
+  return (
+    <li className="flex flex-col gap-1.5">
+      <div className="relative aspect-square overflow-hidden rounded-xl bg-surface-2">
+        <Image src={photo.thumbUrl} width={photo.width} height={photo.height} alt={photo.caption ?? ''} unoptimized className="size-full object-cover" />
+        {isCover && <span className="absolute left-2 top-2 rounded-full bg-moon px-2 py-0.5 text-xs font-bold text-bg">Ảnh bìa</span>}
+        <div className="absolute inset-x-1 bottom-1 flex justify-between gap-1">
+          <button type="button" className={iconBtn} disabled={busy || first} onClick={() => onMove(-1)} aria-label="Đưa ảnh lên trước">
+            <ArrowLeft className="size-4" aria-hidden />
+          </button>
+          {!isCover && (
+            <button type="button" className={iconBtn} disabled={busy} onClick={onCover} aria-label="Đặt làm ảnh bìa">
+              <Star className="size-4" aria-hidden />
+            </button>
+          )}
+          <button type="button" className={cx(iconBtn, 'text-danger-fg')} disabled={busy} onClick={onDelete} aria-label="Xóa ảnh">
+            <Trash2 className="size-4" aria-hidden />
+          </button>
+          <button type="button" className={iconBtn} disabled={busy || last} onClick={() => onMove(1)} aria-label="Đưa ảnh ra sau">
+            <ArrowRight className="size-4" aria-hidden />
+          </button>
+        </div>
+      </div>
+      <label className="sr-only" htmlFor={`cap-${photo.id}`}>
+        Chú thích ảnh
+      </label>
+      <input
+        id={`cap-${photo.id}`}
+        className={cx(inputCls, 'min-h-10 text-sm')}
+        placeholder="Chú thích…"
+        maxLength={200}
+        value={caption}
+        onChange={(e) => setCaption(e.target.value)}
+        onBlur={() => caption !== (photo.caption ?? '') && onCaption(caption)}
+      />
+    </li>
+  );
+}
+
+// ---- attendees -----------------------------------------------------------------
+function Attendees({ event, people }: { event: AdminEvent; people: AdminPerson[] }) {
+  const { pending, run } = useAction();
+  const [sel, setSel] = useState<Map<string, string>>(() => new Map(event.attendees.map((a) => [a.id, a.note ?? ''])));
+  const [q, setQ] = useState('');
+  const [extra, setExtra] = useState<AdminPerson[]>([]);
+  const all = useMemo(() => {
+    const m = new Map<string, AdminPerson>();
+    for (const p of [...people, ...extra]) m.set(p.id, p);
+    return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+  }, [people, extra]);
+  const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
+  const shown = q ? all.filter((p) => norm(p.name).includes(norm(q))) : all;
+  const exact = all.some((p) => norm(p.name) === norm(q.trim()));
+  const dirty =
+    sel.size !== event.attendees.length || event.attendees.some((a) => !sel.has(a.id) || (sel.get(a.id) ?? '') !== (a.note ?? ''));
+
+  const toggle = (id: string) =>
+    setSel((s) => {
+      const n = new Map(s);
+      if (n.has(id)) n.delete(id);
+      else n.set(id, '');
+      return n;
+    });
+
+  return (
+    <Card title={`Người tham dự (${sel.size})`}>
+      {!event.showAttendees && (
+        <div className="mb-3">
+          <Alert kind="info">Danh sách đang ẩn trên trang công khai (công tắc ở phần Thông tin).</Alert>
+        </div>
+      )}
+      <div className="relative mb-3">
+        <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
+        <label htmlFor="att-q" className="sr-only">
+          Tìm hoặc thêm thành viên
+        </label>
+        <input id="att-q" className={cx(inputCls, 'pl-10')} placeholder="Tìm hoặc thêm thành viên…" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
+      {q.trim() && !exact && (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="mb-3"
+          loading={pending}
+          icon={<Plus className="size-4" aria-hidden />}
+          onClick={async () => {
+            const name = q.trim();
+            let person: { id: string; name: string } | null = null;
+            const ok = await run(async () => {
+              const r = await addPerson(name);
+              if (r.ok) person = r.person;
+              return r;
+            }, `Đã thêm ${name}`);
+            if (ok && person) {
+              const p = person as { id: string; name: string };
+              setExtra((x) => [...x, { ...p, eventCount: 0 }]);
+              setSel((s) => new Map(s).set(p.id, ''));
+              setQ('');
+            }
+          }}
+        >
+          Thêm “{q.trim()}” làm thành viên mới
+        </Button>
+      )}
+      <ul className="flex max-h-[28rem] flex-col gap-1 overflow-y-auto">
+        {shown.map((p) => {
+          const on = sel.has(p.id);
+          return (
+            <li key={p.id} className={cx('flex flex-wrap items-center gap-2 rounded-xl px-2 py-1', on && 'bg-surface-2')}>
+              <label className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3">
+                <input type="checkbox" className="size-5 accent-primary" checked={on} onChange={() => toggle(p.id)} />
+                <Avatar name={p.name} size="sm" />
+                <span className="truncate font-semibold">{p.name}</span>
+              </label>
+              {on && (
+                <>
+                  <label htmlFor={`note-${p.id}`} className="sr-only">
+                    Ghi chú cho {p.name}
+                  </label>
+                  <input
+                    id={`note-${p.id}`}
+                    className={cx(inputCls, 'min-h-10 w-40 text-sm')}
+                    placeholder="VD: Vô địch"
+                    maxLength={60}
+                    value={sel.get(p.id) ?? ''}
+                    onChange={(e) => setSel((s) => new Map(s).set(p.id, e.target.value))}
+                  />
+                </>
+              )}
+            </li>
+          );
+        })}
+        {shown.length === 0 && <li className="py-4 text-center text-sm text-muted">Không tìm thấy.</li>}
+      </ul>
+      <Button
+        className="mt-3 w-full"
+        disabled={!dirty}
+        loading={pending}
+        icon={<Save className="size-5" aria-hidden />}
+        onClick={() => void run(() => setAttendees(event.id, [...sel].map(([personId, note]) => ({ personId, note }))), 'Đã lưu người tham dự')}
+      >
+        Lưu người tham dự
+      </Button>
+    </Card>
+  );
+}
+
+// ---- delete --------------------------------------------------------------------
+function DangerZone({ event }: { event: AdminEvent }) {
+  const router = useRouter();
+  const { pending, run } = useAction();
+  return (
+    <Card title="Xóa sự kiện" className="border-danger/40">
+      <p className="mb-3 text-sm text-muted">Xóa vĩnh viễn sự kiện, toàn bộ {event.photos.length} ảnh và danh sách người tham dự.</p>
+      <Button
+        variant="danger"
+        loading={pending}
+        icon={<Trash2 className="size-5" aria-hidden />}
+        onClick={async () => {
+          if (confirm(`Xóa vĩnh viễn “${event.title}”?`) && (await run(() => deleteEvent(event.id), 'Đã xóa sự kiện'))) router.replace('/admin');
+        }}
+      >
+        Xóa sự kiện
+      </Button>
+    </Card>
+  );
+}

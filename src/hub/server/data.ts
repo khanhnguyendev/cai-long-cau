@@ -1,0 +1,155 @@
+import 'server-only';
+import { cacheLife, cacheTag } from 'next/cache';
+import { supabaseAdmin } from '@/platform/server/supabaseAdmin';
+import {
+  DEFAULT_SETTINGS,
+  type EventCard,
+  type EventDetail,
+  type EventKind,
+  type HomeData,
+  type HubSettings,
+  type PersonHistory,
+  type PersonRef,
+  type PhotoView,
+} from '../types';
+
+/** Every public hub read is tagged with this; admin mutations call updateTag(HUB_TAG). */
+export const HUB_TAG = 'clc-hub';
+export const MEDIA_BUCKET = 'clc-media';
+
+export function hubConfigured(): boolean {
+  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
+export function mediaUrl(path: string): string {
+  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${MEDIA_BUCKET}/${path}`;
+}
+
+// ---- row shapes ------------------------------------------------------------
+export interface PhotoRow {
+  id: string;
+  path: string;
+  thumb_path: string;
+  width: number;
+  height: number;
+  caption: string | null;
+  sort: number;
+}
+export interface EventRow {
+  id: string;
+  slug: string;
+  title: string;
+  kind: EventKind;
+  starts_at: string;
+  ends_at: string | null;
+  location_name: string | null;
+  location_url: string | null;
+  summary: string | null;
+  recap: string | null;
+  cover_photo_id: string | null;
+  show_attendees: boolean;
+  published: boolean;
+  app_id: string | null;
+  app_ref: string | null;
+  photos: PhotoRow[];
+  people: { note: string | null; person: { id: string; name: string } | null }[];
+}
+
+/** PostgREST select with embeds. Photos use the FK hint because clc_events also references photos (cover). */
+export const EVENT_SELECT =
+  'id,slug,title,kind,starts_at,ends_at,location_name,location_url,summary,recap,cover_photo_id,show_attendees,published,app_id,app_ref,' +
+  'photos:clc_event_photos!clc_event_photos_event_id_fkey(id,path,thumb_path,width,height,caption,sort),' +
+  'people:clc_event_people(note,person:clc_people(id,name))';
+
+export function toPhoto(p: PhotoRow): PhotoView {
+  return { id: p.id, url: mediaUrl(p.path), thumbUrl: mediaUrl(p.thumb_path), width: p.width, height: p.height, caption: p.caption };
+}
+
+export function sortedPhotos(r: EventRow): PhotoRow[] {
+  return [...(r.photos ?? [])].sort((a, b) => a.sort - b.sort || a.id.localeCompare(b.id));
+}
+
+export function attendeesOf(r: EventRow): PersonRef[] {
+  return (r.people ?? [])
+    .filter((x) => x.person)
+    .map((x) => ({ id: x.person!.id, name: x.person!.name, note: x.note }))
+    .sort((a, b) => Number(!!b.note) - Number(!!a.note) || a.name.localeCompare(b.name, 'vi'));
+}
+
+function toCard(r: EventRow, settings: HubSettings): EventCard {
+  const photos = sortedPhotos(r);
+  const cover = photos.find((p) => p.id === r.cover_photo_id) ?? photos[0] ?? null;
+  return {
+    id: r.id,
+    slug: r.slug,
+    title: r.title,
+    kind: r.kind,
+    startsAt: r.starts_at,
+    endsAt: r.ends_at,
+    locationName: r.location_name,
+    summary: r.summary,
+    cover: cover ? toPhoto(cover) : null,
+    photoCount: photos.length,
+    attendees: settings.showAttendance && r.show_attendees ? attendeesOf(r) : null,
+  };
+}
+
+export async function readSettings(): Promise<HubSettings> {
+  const { data, error } = await supabaseAdmin().from('clc_settings').select('value').eq('key', 'home').maybeSingle();
+  if (error) throw new Error(error.message);
+  return { ...DEFAULT_SETTINGS, ...((data?.value as Partial<HubSettings> | undefined) ?? {}) };
+}
+
+// ---- public, cached reads ---------------------------------------------------
+export async function getHomeData(): Promise<HomeData> {
+  'use cache';
+  cacheTag(HUB_TAG);
+  cacheLife('days');
+  if (!hubConfigured()) return { configured: false, events: [], people: null };
+
+  const [settings, res] = await Promise.all([
+    readSettings(),
+    supabaseAdmin().from('clc_events').select(EVENT_SELECT).eq('published', true).order('starts_at', { ascending: false }),
+  ]);
+  if (res.error) throw new Error(res.error.message);
+  const rows = (res.data ?? []) as unknown as EventRow[];
+  const events = rows.map((r) => toCard(r, settings));
+
+  let people: PersonHistory[] | null = null;
+  if (settings.showAttendance) {
+    const byId = new Map<string, PersonHistory>();
+    // Only events whose attendees are visible count, so a hidden list never leaks via a person's history.
+    for (const ev of events) {
+      for (const a of ev.attendees ?? []) {
+        const p = byId.get(a.id) ?? { id: a.id, name: a.name, events: [] };
+        p.events.push({ slug: ev.slug, title: ev.title, startsAt: ev.startsAt, note: a.note });
+        byId.set(a.id, p);
+      }
+    }
+    people = [...byId.values()].sort((a, b) => b.events.length - a.events.length || a.name.localeCompare(b.name, 'vi'));
+  }
+  return { configured: true, events, people };
+}
+
+export async function getEvent(slug: string): Promise<EventDetail | null> {
+  'use cache';
+  cacheTag(HUB_TAG);
+  cacheLife('days');
+  if (!hubConfigured()) return null;
+
+  const [settings, res] = await Promise.all([
+    readSettings(),
+    supabaseAdmin().from('clc_events').select(EVENT_SELECT).eq('slug', slug).eq('published', true).maybeSingle(),
+  ]);
+  if (res.error) throw new Error(res.error.message);
+  if (!res.data) return null;
+  const r = res.data as unknown as EventRow;
+  return {
+    ...toCard(r, settings),
+    locationUrl: r.location_url,
+    recap: r.recap,
+    photos: sortedPhotos(r).map(toPhoto),
+    appId: r.app_id,
+    appRef: r.app_ref,
+  };
+}
