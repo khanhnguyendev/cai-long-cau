@@ -9,6 +9,7 @@ import { HubTabs } from '@/hub/components/HubTabs';
 import { Window } from '@/hub/components/SignBar';
 import { AccountNav } from '@/hub/components/AccountNav';
 import { Upcoming } from '@/hub/components/Upcoming';
+import { NavSkeleton } from '@/hub/components/Skeletons';
 import { cx } from '@/platform/ui/cx';
 import type { Metadata } from 'next';
 
@@ -83,7 +84,7 @@ export default async function Hub() {
 
       <footer className="mt-auto flex items-center justify-between gap-3 border-t border-line px-1 pt-4 text-sm text-muted">
         <span className="min-w-0 text-[13px] leading-snug">Cái Lồng Câu · chơi cùng nhau, nhớ cùng nhau</span>
-        <Suspense fallback={<span className="h-11" />}>
+        <Suspense fallback={<NavSkeleton />}>
           <AccountNav />
         </Suspense>
       </footer>

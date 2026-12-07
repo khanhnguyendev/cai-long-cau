@@ -87,7 +87,7 @@ export function CheckinBoard({ eventId }: { eventId: string }) {
               // eslint-disable-next-line @next/next/no-img-element
               <img key={qr} src={qr} alt="Mã QR check-in" className="tv-focus size-full" />
             ) : (
-              <div className="size-full animate-pulse rounded-2xl bg-black/10" />
+              <div className="skeleton size-full rounded-2xl" style={{ backgroundColor: 'rgb(0 0 0 / 0.06)', ['--sheen' as string]: 'rgb(255 255 255 / 0.9)' }} />
             )}
           </div>
           <p className="max-w-[34ch] text-pretty text-lg text-fg/80">Mở camera điện thoại, quét mã, đăng nhập Google là xong. Mã tự đổi mỗi phút.</p>

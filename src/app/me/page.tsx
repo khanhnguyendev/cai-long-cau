@@ -11,6 +11,7 @@ import { GoogleButton, SignOutButton } from '@/hub/components/auth';
 import { ClaimForm, WithdrawButton } from '@/hub/components/ClaimForm';
 import { ViewerFace } from '@/hub/components/AccountNav';
 import { DateLeaf } from '@/hub/components/DateLeaf';
+import { MeSkeleton } from '@/hub/components/Skeletons';
 
 export const metadata = { title: 'Tài khoản', robots: { index: false } };
 
@@ -159,7 +160,7 @@ export default function Page({ searchParams }: { searchParams: Promise<{ next?: 
       <Window>
         <SignBar />
         <main className="w-full flex-1 px-4 pb-10 pt-4 sm:px-8">
-          <Suspense fallback={null}>
+          <Suspense fallback={<MeSkeleton />}>
             <Me searchParams={searchParams} />
           </Suspense>
         </main>

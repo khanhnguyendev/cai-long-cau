@@ -2,6 +2,7 @@
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react';
+import { Loader } from '@/platform/ui/ui';
 import type { PhotoView } from '../types';
 
 /** Square thumbnail grid (space reserved → no layout shift) + full-screen viewer. */
@@ -16,7 +17,7 @@ export function Gallery({ photos, title }: { photos: PhotoView[]; title: string 
           <li key={p.id}>
             <button
               type="button"
-              className="block aspect-square w-full cursor-pointer overflow-hidden rounded-xl bg-surface-2"
+              className="skeleton block aspect-square w-full cursor-pointer overflow-hidden rounded-xl"
               onClick={(e) => {
                 lastTrigger.current = e.currentTarget;
                 setOpen(i);
@@ -66,6 +67,8 @@ function Lightbox({
   onClose: () => void;
 }) {
   const p = photos[index];
+  // Full-size photos can be slow on mobile data: spin until this one has arrived.
+  const [loadedId, setLoadedId] = useState<string | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const go = useCallback((d: number) => onIndex((index + d + photos.length) % photos.length), [index, onIndex, photos.length]);
@@ -139,7 +142,14 @@ function Lightbox({
           unoptimized
           className="photo-in max-h-full w-auto max-w-full select-none object-contain"
           draggable={false}
+          onLoad={() => setLoadedId(p.id)}
         />
+        {loadedId !== p.id && (
+          <span role="status" className="loader-late pointer-events-none absolute inset-0 grid place-items-center">
+            <Loader size={40} />
+            <span className="sr-only">Đang tải ảnh</span>
+          </span>
+        )}
         {photos.length > 1 && (
           <>
             <button type="button" className={`${btn} absolute left-2 top-1/2 -translate-y-1/2 max-sm:hidden`} onClick={() => go(-1)} aria-label="Ảnh trước">

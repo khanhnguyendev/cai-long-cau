@@ -219,7 +219,7 @@ function Photos({ event }: { event: AdminEvent }) {
             Đang xử lý và tải lên {progress.done}/{progress.total}…
           </div>
           <div className="h-2 overflow-hidden rounded-md bg-surface-3">
-            <div className="h-full bg-primary transition-[width] duration-300" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
+            <div className="bar-shine h-full bg-primary transition-[width] duration-300" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
           </div>
         </div>
       )}

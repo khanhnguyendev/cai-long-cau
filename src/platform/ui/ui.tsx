@@ -544,11 +544,23 @@ export function NoVoteChip() {
   );
 }
 
-export function Spinner({ label = 'Đang tải…' }: { label?: string }) {
+/** A spinning arc in the primary colour. Decorative: pair it with a text label. */
+export function Loader({ size = 40, className }: { size?: number; className?: string }) {
+  return <span aria-hidden className={cx('loader inline-block shrink-0', className)} style={{ '--s': `${size}px` } as React.CSSProperties} />;
+}
+
+/** A shimmering placeholder shaped like the content it stands for. */
+export function Skeleton({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  return <span aria-hidden className={cx('skeleton block rounded-xl', className)} style={style} />;
+}
+
+/** Waiting for a whole screen (or, `inline`, a section). Appears only after a beat, so fast loads don't flash. */
+export function Spinner({ label = 'Đang tải', inline = false }: { label?: string; inline?: boolean }) {
   return (
-    <div className="grid min-h-dvh place-items-center text-muted" role="status">
-      <div className="flex items-center gap-2">
-        <Loader2 className="size-5 animate-spin" aria-hidden /> {label}
+    <div className={cx('grid place-items-center text-muted', inline ? 'min-h-48 py-10' : 'min-h-dvh')} role="status">
+      <div className="loader-late flex flex-col items-center gap-4">
+        <Loader size={inline ? 32 : 44} />
+        <span className="loader-dots text-sm font-semibold">{label.replace(/…$/, '')}</span>
       </div>
     </div>
   );

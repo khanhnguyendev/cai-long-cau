@@ -10,8 +10,9 @@ import { RecapText } from '@/hub/components/RecapText';
 import { KindBadge } from '@/hub/components/EventTimeline';
 import { DateLeaf } from '@/hub/components/DateLeaf';
 import { SignBar, Window } from '@/hub/components/SignBar';
-import { Avatar, Spinner, ToastProvider } from '@/platform/ui/ui';
+import { Avatar, ToastProvider } from '@/platform/ui/ui';
 import { EnrollPanel, showsEnroll } from '@/hub/components/EnrollPanel';
+import { EventSkeleton, NavSkeleton } from '@/hub/components/Skeletons';
 import { AccountNav } from '@/hub/components/AccountNav';
 import { OG_BASE } from '@/platform/meta';
 
@@ -87,6 +88,7 @@ async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
         </dl>
 
         {ev.cover ? (
+          <span className="skeleton block rounded-[20px]">
           <ViewTransition name={`cover-${ev.slug}`} share="morph" default="none">
           <Image
             src={ev.cover.url}
@@ -95,9 +97,10 @@ async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
             alt={ev.cover.caption ?? `Ảnh bìa ${ev.title}`}
             unoptimized
             priority
-            className="aspect-[16/10] w-full rounded-[20px] bg-surface-2 object-cover"
+            className="aspect-[16/10] w-full rounded-[20px] object-cover"
           />
           </ViewTransition>
+          </span>
         ) : null}
       </header>
 
@@ -147,12 +150,12 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
     <ToastProvider>
     <Window>
       <SignBar>
-        <Suspense fallback={null}>
+        <Suspense fallback={<NavSkeleton />}>
           <AccountNav />
         </Suspense>
       </SignBar>
       <main className="w-full flex-1 px-4 pb-10 pt-4 sm:px-8">
-        <Suspense fallback={<Spinner />}>
+        <Suspense fallback={<EventSkeleton />}>
           <ViewTransition enter="rise" default="none">
             <EventPage params={params} />
           </ViewTransition>

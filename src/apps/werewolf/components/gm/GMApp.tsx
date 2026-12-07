@@ -79,7 +79,7 @@ function GM({ code }: { code: string }) {
       </main>
     );
   }
-  if (!g || !s || view?.as !== 'gm') return <Spinner />;
+  if (!g || !s || view?.as !== 'gm') return <Spinner label="Đang mở phòng" />;
   const isDemo = view.isDemo;
 
   const tabs: { id: Tab; label: string; Icon: typeof Users }[] = [
