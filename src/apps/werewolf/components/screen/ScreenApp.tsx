@@ -72,14 +72,14 @@ export default function ScreenApp({ code }: { code: string }) {
       {head}
       <div className="grid min-h-0 flex-1 gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <section className="flex min-h-0 min-w-0 flex-col gap-6">
-          <div className="flex max-h-full min-h-0 shrink-0 flex-col gap-6 overflow-y-auto xl:max-h-[68%]">
+          <div className="flex min-h-0 flex-initial flex-col gap-6 overflow-y-auto pb-2 [mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)]">
             {v.recaps.map((r) => (
               <RecapCard key={r.key} recap={r} big />
             ))}
             {v.phase === 'day' && <DayScreen v={v} />}
             {v.phase === 'end' && <EndScreen v={v} />}
           </div>
-          <div className="flex min-h-48 flex-1 flex-col rounded-2xl border border-line bg-surface p-6">
+          <div className="flex min-h-[36%] flex-1 flex-col rounded-2xl border border-line bg-surface p-6">
             <h2 className="mb-3 border-b border-line pb-2 font-title text-3xl">Nhật ký</h2>
             <div className="min-h-0 flex-1 overflow-y-auto pr-2">
               <PublicLog v={v} big limit={40} />
@@ -101,7 +101,7 @@ function FitCircle({ v, online }: { v: PublicView; online: Set<string> }) {
     if (!el) return;
     const ro = new ResizeObserver(([e]) => {
       const { width, height } = e.contentRect;
-      setSize(Math.max(360, Math.floor(Math.min(width, height || width))));
+      setSize(Math.max(300, Math.floor(Math.min(width, height || width))));
     });
     ro.observe(el);
     return () => ro.disconnect();
