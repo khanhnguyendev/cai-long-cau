@@ -107,7 +107,7 @@ async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
       {showsEnroll(ev) && <EnrollPanel ev={ev} />}
 
       {(ev.recap || ev.summary) && (
-        <section aria-labelledby="recap" className="flex flex-col gap-4">
+        <section aria-labelledby="recap" className="reveal flex flex-col gap-4">
           <H2 id="recap">Recap</H2>
           <div className="max-w-[65ch] text-[1.0625rem]">
             <RecapText text={ev.recap ?? ev.summary ?? ''} />
@@ -116,11 +116,11 @@ async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
       )}
 
       {ev.attendees && ev.attendees.length > 0 && (
-        <section aria-labelledby="people" className="flex flex-col gap-4">
+        <section aria-labelledby="people" className="reveal flex flex-col gap-4">
           <H2 id="people" count={ev.attendees.length}>
             Người tham dự
           </H2>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-x-2 gap-y-5">
+          <ul className="settle reveal-all grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-x-2 gap-y-5">
             {ev.attendees.map((a) => (
               <li key={a.id} className="flex flex-col items-center gap-1.5 text-center">
                 <Avatar name={a.name} size="lg" />

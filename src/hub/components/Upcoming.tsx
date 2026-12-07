@@ -20,10 +20,10 @@ export function Upcoming({ events }: { events: EventCard[] }) {
       </h2>
       <ul className="flex flex-col gap-2">
         {list.map((ev) => (
-          <li key={ev.id}>
+          <li key={ev.id} className="reveal">
             <Link
               href={`/events/${ev.slug}`}
-              className="group flex items-center gap-3.5 rounded-[20px] border border-line bg-surface p-3 transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[0_10px_30px_-18px_rgb(15_17_21/0.35)] sm:gap-4 sm:p-4"
+              className="lift group flex items-center gap-3.5 rounded-[20px] border border-line bg-surface p-3 transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[0_10px_30px_-18px_rgb(15_17_21/0.35)] sm:gap-4 sm:p-4"
             >
               <DateLeaf iso={ev.startsAt} size="lg" />
               <span className="flex min-w-0 flex-1 flex-col gap-1">

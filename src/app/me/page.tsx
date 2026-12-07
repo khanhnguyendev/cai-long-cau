@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Suspense } from 'react';
+import { Suspense, ViewTransition } from 'react';
 import { ArrowRight, CalendarCheck2, Clock, ShieldCheck } from 'lucide-react';
 import { supabaseAdmin } from '@/platform/server/supabaseAdmin';
 import { Alert, ToastProvider } from '@/platform/ui/ui';
@@ -126,7 +126,7 @@ async function Me({ searchParams }: { searchParams: Promise<{ next?: string; err
           {events.length === 0 ? (
             <p className="rounded-2xl bg-surface-2/60 p-6 text-center text-sm text-muted">Bạn chưa đăng ký sự kiện nào.</p>
           ) : (
-            <ul className="flex flex-col">
+            <ul className="settle flex flex-col">
               {events.map((e) => (
                 <li key={e.event.slug}>
                   <Link href={`/events/${e.event.slug}`} className="flex items-center gap-3.5 rounded-2xl p-2.5 hover:bg-surface-2">
@@ -161,7 +161,9 @@ export default function Page({ searchParams }: { searchParams: Promise<{ next?: 
         <SignBar />
         <main className="w-full flex-1 px-4 pb-10 pt-4 sm:px-8">
           <Suspense fallback={<MeSkeleton />}>
-            <Me searchParams={searchParams} />
+            <ViewTransition enter="rise" default="none">
+              <Me searchParams={searchParams} />
+            </ViewTransition>
           </Suspense>
         </main>
       </Window>

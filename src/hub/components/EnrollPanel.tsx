@@ -82,7 +82,7 @@ export function EnrollPanel({ ev }: { ev: EventDetail }) {
           {ev.enrollOpen ? 'Đang mở đăng ký' : 'Đã đóng đăng ký'}
         </h2>
         <p className="text-sm font-semibold tabular">
-          <span className="font-display text-2xl">{ev.enrollCount}</span> người đăng ký
+          <span key={ev.enrollCount} className="tv-pop inline-block font-display text-2xl">{ev.enrollCount}</span> người đăng ký
           {checked > 0 && <span className="text-muted"> · {checked} đã tới</span>}
         </p>
       </div>

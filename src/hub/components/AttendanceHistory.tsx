@@ -9,7 +9,7 @@ export function AttendanceHistory({ people, totalEvents }: { people: PersonHisto
   if (!people.length) return <p className="text-muted">Chưa có ai được ghi nhận tham dự.</p>;
   const max = people[0]?.events.length ?? 1;
   return (
-    <ol className="settle flex flex-col gap-1">
+    <ol className="settle reveal-all flex flex-col gap-1">
       {people.map((p, i) => (
         <li key={p.id}>
           <details className="group rounded-2xl transition-colors duration-200 open:bg-surface-2/70">

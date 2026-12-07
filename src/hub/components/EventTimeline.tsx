@@ -1,9 +1,10 @@
 'use client';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo, useState, ViewTransition } from 'react';
 import { CalendarDays, Camera, MapPin, Trophy } from 'lucide-react';
 import { cx } from '@/platform/ui/cx';
+import { LoadMore, useIncremental } from '@/platform/ui/ui';
+import { FadeImage } from './FadeImage';
 import { KIND_LABEL, type EventCard, type EventKind } from '../types';
 import { formatDate, yearOf } from '../format';
 import { AvatarStack } from './Avatar';
@@ -24,8 +25,8 @@ export function KindBadge({ kind, onPhoto }: { kind: EventKind; onPhoto?: boolea
 function Row({ ev }: { ev: EventCard }) {
   const people = ev.attendees?.length ?? 0;
   return (
-    <li>
-      <Link href={`/events/${ev.slug}`} className="group flex items-start gap-3.5 rounded-2xl p-2.5 transition-colors duration-150 hover:bg-surface-2 sm:gap-4 sm:p-3">
+    <li className="reveal">
+      <Link href={`/events/${ev.slug}`} className="lift group flex items-start gap-3.5 rounded-2xl p-2.5 transition-colors duration-150 hover:bg-surface-2 sm:gap-4 sm:p-3">
         <ViewTransition name={`leaf-${ev.slug}`} share="morph" default="none">
           <DateLeaf iso={ev.startsAt} />
         </ViewTransition>
@@ -58,7 +59,7 @@ function Row({ ev }: { ev: EventCard }) {
         <div className={cx('relative size-[4.5rem] shrink-0 overflow-hidden rounded-xl bg-surface-2 sm:h-24 sm:w-32', ev.cover && 'skeleton')}>
           {ev.cover ? (
             <ViewTransition name={`cover-${ev.slug}`} share="morph" default="none">
-              <Image
+              <FadeImage
                 src={ev.cover.thumbUrl}
                 width={ev.cover.width}
                 height={ev.cover.height}
@@ -82,15 +83,22 @@ function Row({ ev }: { ev: EventCard }) {
 export function EventTimeline({ events }: { events: EventCard[] }) {
   const [filter, setFilter] = useState<Filter>('all');
   const kinds = useMemo(() => (Object.keys(KIND_LABEL) as EventKind[]).filter((k) => events.some((e) => e.kind === k)), [events]);
-  const shown = filter === 'all' ? events : events.filter((e) => e.kind === filter);
+  const shown = useMemo(() => (filter === 'all' ? events : events.filter((e) => e.kind === filter)), [events, filter]);
+  // Long histories render a page at a time; the next page loads as you scroll near the end.
+  const { count, hasMore, more } = useIncremental(shown.length, 12, filter);
+  const yearTotals = useMemo(() => {
+    const t = new Map<string, number>();
+    for (const e of shown) t.set(yearOf(e.startsAt), (t.get(yearOf(e.startsAt)) ?? 0) + 1);
+    return t;
+  }, [shown]);
   const byYear = useMemo(() => {
     const m = new Map<string, EventCard[]>();
-    for (const e of shown) {
+    for (const e of shown.slice(0, count)) {
       const y = yearOf(e.startsAt);
       m.set(y, [...(m.get(y) ?? []), e]);
     }
     return [...m.entries()];
-  }, [shown]);
+  }, [shown, count]);
 
   if (!events.length) {
     return (
@@ -128,7 +136,7 @@ export function EventTimeline({ events }: { events: EventCard[] }) {
         <section key={year} aria-labelledby={`y-${year}`}>
           <h3 id={`y-${year}`} className="sticky top-0 z-10 -mx-1 flex items-baseline gap-2 bg-bg/90 px-1 py-2 backdrop-blur-md">
             <span className="font-display text-xl tabular">{year}</span>
-            <span className="text-sm text-muted">{list.length} sự kiện</span>
+            <span className="text-sm text-muted">{yearTotals.get(year) ?? list.length} sự kiện</span>
           </h3>
           <ul key={filter} className="settle -mx-2.5 flex flex-col gap-0.5 sm:-mx-3">
             {list.map((e) => (
@@ -137,6 +145,7 @@ export function EventTimeline({ events }: { events: EventCard[] }) {
           </ul>
         </section>
       ))}
+      {hasMore && <LoadMore onVisible={more} label="Đang tải thêm sự kiện" />}
     </div>
   );
 }

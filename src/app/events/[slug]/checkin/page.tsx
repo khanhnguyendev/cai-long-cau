@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Suspense } from 'react';
+import { Suspense, ViewTransition } from 'react';
 import { CircleCheck, Clock, QrCode } from 'lucide-react';
 import { supabaseAdmin } from '@/platform/server/supabaseAdmin';
 import { ToastProvider } from '@/platform/ui/ui';
@@ -118,7 +118,9 @@ export default function Page({ params, searchParams }: { params: Promise<{ slug:
         <SignBar />
         <main className="w-full flex-1 px-4 pb-10 pt-4 sm:px-8">
           <Suspense fallback={<CheckinSkeleton />}>
-            <Checkin params={params} searchParams={searchParams} />
+            <ViewTransition enter="rise" default="none">
+              <Checkin params={params} searchParams={searchParams} />
+            </ViewTransition>
           </Suspense>
         </main>
       </Window>
