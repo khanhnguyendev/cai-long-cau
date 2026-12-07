@@ -489,6 +489,18 @@ dialog[open]::backdrop {
   opacity: 1;
   filter: none;
 }
+/* Tiny preview of the photo, blurred and slightly enlarged so its soft edges stay hidden. */
+.lqip {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  filter: blur(12px);
+  transform: scale(1.15);
+}
+.skeleton:has(> .lqip)::after {
+  display: none;
+}
 
 /* Cards that lead somewhere lift a little under the pointer. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {

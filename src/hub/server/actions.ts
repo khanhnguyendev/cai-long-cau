@@ -7,7 +7,7 @@ import { EVENT_KINDS } from '../types';
 import { fromLocalInput, slugify } from '../format';
 import { requireAdmin } from './admin';
 import { getViewer } from './account';
-import { HUB_TAG, MEDIA_BUCKET } from './data';
+import { HUB_TAG, MEDIA_BUCKET, mediaUrl } from './data';
 import { makeToken } from './checkinToken';
 
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -144,6 +144,7 @@ const photoInput = z.object({
   thumbPath: z.string(),
   width: z.number().int().min(1).max(10000),
   height: z.number().int().min(1).max(10000),
+  placeholder: z.string().max(2000).startsWith('data:image/').optional(),
 });
 
 export async function addPhotos(eventId: string, photos: z.input<typeof photoInput>[]) {
@@ -161,9 +162,31 @@ export async function addPhotos(eventId: string, photos: z.input<typeof photoInp
     must(
       await db()
         .from('clc_event_photos')
-        .insert(list.map((p) => ({ id: p.id, event_id: eventId, path: p.path, thumb_path: p.thumbPath, width: p.width, height: p.height, sort: sort++ }))),
+        .insert(list.map((p) => ({ id: p.id, event_id: eventId, path: p.path, thumb_path: p.thumbPath, placeholder: p.placeholder ?? null, width: p.width, height: p.height, sort: sort++ }))),
       'Không lưu được ảnh',
     );
+    return {};
+  });
+}
+
+/** Photos uploaded before blurred previews existed (the admin page backfills them in the browser). */
+export async function photosWithoutPlaceholder(): Promise<Result<{ photos: { id: string; thumbUrl: string }[] }>> {
+  try {
+    await requireAdmin();
+    const rows = must(await db().from('clc_event_photos').select('id,thumb_path').is('placeholder', null).limit(200)) as { id: string; thumb_path: string }[];
+    return { ok: true, photos: rows.map((r) => ({ id: r.id, thumbUrl: mediaUrl(r.thumb_path) })) };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Lỗi không xác định' };
+  }
+}
+
+const placeholderInput = z.array(z.object({ id: uuid, placeholder: z.string().max(2000).startsWith('data:image/') })).min(1).max(50);
+
+export async function setPhotoPlaceholders(list: z.input<typeof placeholderInput>) {
+  return run(async () => {
+    for (const p of placeholderInput.parse(list)) {
+      must(await db().from('clc_event_photos').update({ placeholder: p.placeholder }).eq('id', p.id).is('placeholder', null));
+    }
     return {};
   });
 }

@@ -22,6 +22,7 @@ import {
 } from '../server/actions';
 import { SignOutButton } from '../components/auth';
 import { Avatar } from '../components/Avatar';
+import { usePlaceholderBackfill } from './usePlaceholderBackfill';
 
 type Tab = 'events' | 'people' | 'accounts' | 'settings';
 
@@ -44,6 +45,7 @@ export function useAction() {
 export function AdminHome({ events, people, settings, accounts, admins, me }: AdminOverview) {
   const pending = accounts.filter((a) => a.status === 'pending').length;
   const [tab, setTab] = useState<Tab>(pending ? 'accounts' : 'events');
+  usePlaceholderBackfill();
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">

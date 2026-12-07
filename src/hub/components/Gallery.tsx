@@ -29,6 +29,7 @@ export function Gallery({ photos, title }: { photos: PhotoView[]; title: string 
             >
               <FadeImage
                 src={p.thumbUrl}
+                lqip={p.placeholder}
                 width={p.width}
                 height={p.height}
                 alt=""

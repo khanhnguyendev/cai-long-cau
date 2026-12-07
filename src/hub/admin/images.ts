@@ -44,7 +44,34 @@ export async function prepareImage(file: File, mime: string) {
   try {
     const full = await encode(bmp, FULL_EDGE, mime, 0.82);
     const thumb = await encode(bmp, THUMB_EDGE, mime, 0.75);
-    return { full: full.blob, thumb: thumb.blob, width: full.w, height: full.h };
+    return { full: full.blob, thumb: thumb.blob, width: full.w, height: full.h, placeholder: await placeholderOf(bmp, mime) };
+  } finally {
+    bmp.close();
+  }
+}
+
+/** Long edge of the blurred preview: enough for the colours and shapes, a few hundred bytes. */
+export const PLACEHOLDER_EDGE = 16;
+
+/** Tiny preview as a data: URL (painted blurred while the real picture loads). */
+export async function placeholderOf(bmp: ImageBitmap, mime: string): Promise<string | undefined> {
+  const { blob } = await encode(bmp, PLACEHOLDER_EDGE, mime, 0.5);
+  const url = await new Promise<string>((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result));
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(blob);
+  });
+  return url.length <= 2000 ? url : undefined;
+}
+
+/** Preview for a photo that is already uploaded (backfill), made from its thumbnail. */
+export async function placeholderFromUrl(url: string): Promise<string | undefined> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Không tải được ảnh (${res.status})`);
+  const bmp = await createImageBitmap(await res.blob());
+  try {
+    return await placeholderOf(bmp, (await outputFormat()).mime);
   } finally {
     bmp.close();
   }

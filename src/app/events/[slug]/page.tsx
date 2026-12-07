@@ -14,6 +14,7 @@ import { Avatar, ToastProvider } from '@/platform/ui/ui';
 import { EnrollPanel, showsEnroll } from '@/hub/components/EnrollPanel';
 import { EventSkeleton, NavSkeleton } from '@/hub/components/Skeletons';
 import { AccountNav } from '@/hub/components/AccountNav';
+import { Lqip } from '@/hub/components/FadeImage';
 import { OG_BASE } from '@/platform/meta';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -89,6 +90,7 @@ async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
 
         {ev.cover ? (
           <span className="skeleton block rounded-[20px]">
+          {ev.cover.placeholder && <Lqip src={ev.cover.placeholder} />}
           <ViewTransition name={`cover-${ev.slug}`} share="morph" default="none">
           <Image
             src={ev.cover.url}
