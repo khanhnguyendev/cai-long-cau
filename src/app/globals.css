@@ -510,11 +510,12 @@ dialog[open]::backdrop {
 .lightbox-in {
   animation: fade-in var(--dur-base) var(--ease-out) both;
 }
-.photo-in {
-  animation: photo-arrive var(--dur-slow) var(--ease-out) both;
+.lightbox-full {
+  opacity: 0.001;
+  transition: opacity var(--dur-base) var(--ease-out);
 }
-@keyframes photo-arrive {
-  from { opacity: 0.001; transform: scale(0.985); filter: blur(4px); }
+.lightbox-full[data-loaded] {
+  opacity: 1;
 }
 
 /* route transitions: the leaf and cover morph; incoming page content rises */
@@ -768,7 +769,6 @@ dialog[open]::backdrop {
   .seat-in,
   .nightfall,
   .lightbox-in,
-  .photo-in,
   .toast-in {
     animation-name: fade-in !important;
     animation-delay: 0ms !important;
