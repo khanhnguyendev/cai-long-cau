@@ -108,7 +108,7 @@ function EventsTab({ events }: { events: AdminEvent[] }) {
               <Link href={`/admin/events/${e.id}`} className="flex items-center gap-3 border-b border-line py-2.5 hover:bg-surface/70 sm:px-2">
                 <span className={cx('grid size-16 shrink-0 place-items-center overflow-hidden rounded-md bg-surface-2', cover && 'skeleton')}>
                   {cover ? (
-                    <Image src={cover.thumbUrl} width={cover.width} height={cover.height} alt="" unoptimized className="size-full object-cover" />
+                    <Image src={cover.thumbUrl} width={cover.width} height={cover.height} alt="" unoptimized className={cx('size-full', e.ownCover && e.coverFit === 'contain' ? 'object-contain' : 'object-cover')} />
                   ) : (
                     <CalendarDays className="size-6 text-muted" aria-hidden />
                   )}

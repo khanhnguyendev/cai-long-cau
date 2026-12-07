@@ -67,7 +67,10 @@ function Row({ ev }: { ev: EventCard }) {
                 alt={ev.cover.caption ?? `Ảnh ${ev.title}`}
                 unoptimized
                 loading="lazy"
-                className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05] motion-reduce:transition-none"
+                className={cx(
+                  'size-full transition-transform duration-500 ease-out group-hover:scale-[1.05] motion-reduce:transition-none',
+                  ev.coverFit === 'contain' ? 'object-contain' : 'object-cover',
+                )}
               />
             </ViewTransition>
           ) : (

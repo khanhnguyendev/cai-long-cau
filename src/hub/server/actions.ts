@@ -293,6 +293,15 @@ export async function removeOwnCover(eventId: string) {
   });
 }
 
+/** "Hiện trọn ảnh": show the own cover whole (logos, posters) instead of cropping it to fill. */
+export async function setCoverFit(eventId: string, fit: 'cover' | 'contain') {
+  return run(async () => {
+    uuid.parse(eventId);
+    must(await db().from('clc_events').update({ cover_fit: z.enum(['cover', 'contain']).parse(fit) }).eq('id', eventId), 'Không lưu được');
+    return {};
+  });
+}
+
 // ---- attendees & people --------------------------------------------------------
 export async function setAttendees(eventId: string, list: { personId: string; note: string }[]) {
   return run(async () => {

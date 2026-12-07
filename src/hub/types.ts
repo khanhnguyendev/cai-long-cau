@@ -10,6 +10,9 @@ export const KIND_LABEL: Record<EventKind, string> = {
   trip: 'Đi chơi',
 };
 
+/** How a cover fills its frame: crop to fill, or show the whole image (logos, posters). */
+export type CoverFit = 'cover' | 'contain';
+
 export interface PhotoView {
   id: string;
   url: string;
@@ -37,6 +40,8 @@ export interface EventCard {
   locationName: string | null;
   summary: string | null;
   cover: PhotoView | null;
+  /** 'contain' only for an own cover marked "Hiện trọn ảnh". */
+  coverFit: CoverFit;
   photoCount: number;
   /** null when attendees are hidden (global setting off or hidden on this event). */
   attendees: PersonRef[] | null;

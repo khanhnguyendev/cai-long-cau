@@ -11,6 +11,7 @@ import { KindBadge } from '@/hub/components/EventTimeline';
 import { DateLeaf } from '@/hub/components/DateLeaf';
 import { SignBar, Window } from '@/hub/components/SignBar';
 import { Avatar, ToastProvider } from '@/platform/ui/ui';
+import { cx } from '@/platform/ui/cx';
 import { EnrollPanel, showsEnroll } from '@/hub/components/EnrollPanel';
 import { EventSkeleton, NavSkeleton } from '@/hub/components/Skeletons';
 import { AccountNav } from '@/hub/components/AccountNav';
@@ -99,7 +100,7 @@ async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
             alt={ev.cover.caption ?? `Ảnh bìa ${ev.title}`}
             unoptimized
             priority
-            className="aspect-[16/10] w-full rounded-[20px] object-cover"
+            className={cx('aspect-[16/10] w-full rounded-[20px]', ev.coverFit === 'contain' ? 'object-contain' : 'object-cover')}
           />
           </ViewTransition>
           </span>

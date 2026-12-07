@@ -24,12 +24,14 @@ import {
   setEnrollment,
   setAttendees,
   setCover,
+  setCoverFit,
   setOwnCover,
   updatePhotoCaption,
 } from '../server/actions';
 import { outputFormat, prepareImage } from './images';
 import { useAction } from './AdminHome';
 import { Avatar } from '../components/Avatar';
+import { Lqip } from '../components/FadeImage';
 
 const BUCKET = 'clc-media';
 
@@ -231,8 +233,25 @@ function OwnCover({ event }: { event: AdminEvent }) {
         Poster, logo… chỉ dùng làm ảnh đại diện ở trang chủ và đầu trang sự kiện, không hiện trong album. Để trống thì ảnh bìa lấy từ album.
       </p>
       {cover ? (
-        <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-surface-2">
-          <Image src={cover.thumbUrl} width={cover.width} height={cover.height} alt="Ảnh bìa riêng" unoptimized className="size-full object-cover" />
+        <div className="flex flex-col gap-3">
+          <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-surface-2">
+            {event.coverFit === 'contain' && cover.placeholder && <Lqip src={cover.placeholder} />}
+            <Image
+              src={cover.thumbUrl}
+              width={cover.width}
+              height={cover.height}
+              alt="Ảnh bìa riêng"
+              unoptimized
+              className={cx('relative size-full', event.coverFit === 'contain' ? 'object-contain' : 'object-cover')}
+            />
+          </div>
+          <SwitchRow
+            label="Hiện trọn ảnh"
+            desc="Cho logo, poster: không cắt ảnh cho vừa khung, phần trống phía sau là ảnh làm mờ."
+            checked={event.coverFit === 'contain'}
+            disabled={pending || uploading}
+            onChange={(v) => void run(() => setCoverFit(event.id, v ? 'contain' : 'cover'), v ? 'Đã bật hiện trọn ảnh' : 'Đã tắt hiện trọn ảnh')}
+          />
         </div>
       ) : (
         <button

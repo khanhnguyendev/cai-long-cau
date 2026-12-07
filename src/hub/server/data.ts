@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from 'next/cache';
 import { supabaseAdmin } from '@/platform/server/supabaseAdmin';
 import {
   DEFAULT_SETTINGS,
+  type CoverFit,
   type EventCard,
   type EventDetail,
   type EventKind,
@@ -54,6 +55,7 @@ export interface EventRow {
   cover_width: number | null;
   cover_height: number | null;
   cover_placeholder: string | null;
+  cover_fit: CoverFit;
   show_attendees: boolean;
   published: boolean;
   app_id: string | null;
@@ -67,7 +69,7 @@ export interface EventRow {
 
 /** PostgREST select with embeds. Photos use the FK hint because clc_events also references photos (cover). */
 export const EVENT_SELECT =
-  'id,slug,title,kind,starts_at,ends_at,location_name,location_url,summary,recap,cover_photo_id,cover_path,cover_thumb_path,cover_width,cover_height,cover_placeholder,show_attendees,published,app_id,app_ref,enroll_open,enroll_deadline,' +
+  'id,slug,title,kind,starts_at,ends_at,location_name,location_url,summary,recap,cover_photo_id,cover_path,cover_thumb_path,cover_width,cover_height,cover_placeholder,cover_fit,show_attendees,published,app_id,app_ref,enroll_open,enroll_deadline,' +
   'photos:clc_event_photos!clc_event_photos_event_id_fkey(id,path,thumb_path,placeholder,width,height,caption,sort),' +
   'people:clc_event_people(note,person:clc_people(id,name)),' +
   'enrolls:clc_event_enrollments(created_at,checked_in_at,person:clc_people(id,name))';
@@ -96,6 +98,11 @@ export function coverOf(r: EventRow, photos: PhotoRow[] = sortedPhotos(r)): Phot
   if (own) return own;
   const p = photos.find((x) => x.id === r.cover_photo_id) ?? photos[0];
   return p ? toPhoto(p) : null;
+}
+
+/** Only an own cover can be shown whole; a cover picked from the photos always fills its frame. */
+export function coverFitOf(r: EventRow): CoverFit {
+  return ownCover(r) && r.cover_fit === 'contain' ? 'contain' : 'cover';
 }
 
 export function sortedPhotos(r: EventRow): PhotoRow[] {
@@ -130,6 +137,7 @@ function toCard(r: EventRow, settings: HubSettings): EventCard {
     locationName: r.location_name,
     summary: r.summary,
     cover: coverOf(r, photos),
+    coverFit: coverFitOf(r),
     photoCount: photos.length,
     attendees: visible ? attendeesOf(r) : null,
     enrollOpen: r.enroll_open,
