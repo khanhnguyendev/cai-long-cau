@@ -107,19 +107,19 @@ function Player({ code }: { code: string }) {
   const night = v.phase === 'night';
 
   return (
-    <div className={cx('mx-auto flex min-h-dvh max-w-lg flex-col', night && 'bg-black')}>
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-line bg-bg/90 px-4 py-3 backdrop-blur">
+    <div className={cx('mx-auto flex min-h-dvh max-w-lg flex-col transition-colors duration-700', night ? 'bg-black' : 'bg-bg')}>
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-line bg-bg px-4 py-3">
         <div className="min-w-0">
-          <p className="truncate text-lg font-bold">{v.me.name}{view.demo && <span className="ml-2 text-xs text-warn">(thử)</span>}</p>
+          <p className="truncate font-title text-xl leading-tight">{v.me.name}{view.demo && <span className="ml-2 text-xs text-warn">(thử)</span>}</p>
           <p className="text-xs text-muted">Phòng {view.code} · {phaseTitle(v)} · còn {v.aliveCount} người</p>
         </div>
         <div className="flex items-center gap-2">
           {!connected && <span className="flex items-center gap-1 text-xs text-warn"><WifiOff className="size-4" aria-hidden />Mất kết nối</span>}
-          {dead && <span className="flex items-center gap-1 rounded-full bg-surface-2 px-2 py-1 text-xs font-semibold text-muted"><Skull className="size-4" aria-hidden />Đã chết</span>}
+          {dead && <span className="flex items-center gap-1 rounded-md bg-surface-2 px-2 py-1 text-xs font-semibold text-muted"><Skull className="size-4" aria-hidden />Đã chết</span>}
         </div>
       </header>
 
-      <main className="flex-1 space-y-4 px-4 py-4 pb-28">
+      <main key={tab} className="tab-in flex-1 space-y-4 px-4 py-4 pb-28">
         {tab === 'game' && (
           <>
             {v.recaps.map((r) => (
@@ -177,16 +177,16 @@ function Player({ code }: { code: string }) {
         )}
       </main>
 
-      <nav className="safe-pad fixed inset-x-0 bottom-0 z-10 mx-auto grid max-w-lg border-t border-line bg-bg/95 pt-1 backdrop-blur" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }} aria-label="Điều hướng">
+      <nav className="safe-pad fixed inset-x-0 bottom-0 z-10 mx-auto grid max-w-lg border-t border-line bg-bg" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }} aria-label="Điều hướng">
         {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
             aria-current={tab === t.id ? 'page' : undefined}
-            className={cx('flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-semibold', tab === t.id ? 'text-moon' : 'text-muted')}
+            className={cx('flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 border-t-2 text-xs font-semibold transition-colors duration-150', tab === t.id ? 'border-primary text-fg [&>svg]:-translate-y-0.5 [&>svg]:text-primary' : 'border-transparent text-muted hover:text-fg')}
           >
-            <t.Icon className="size-5" aria-hidden />
+            <t.Icon className="size-5 transition-transform duration-200" aria-hidden />
             {t.label}
           </button>
         ))}

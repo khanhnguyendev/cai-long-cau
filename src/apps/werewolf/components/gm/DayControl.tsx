@@ -81,7 +81,7 @@ export function DayControl({ g, act, online, isDemo }: { g: GMView; act: GmAct; 
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm text-muted">{sp.kind === 'intro' ? 'Tự giới thiệu' : sp.kind === 'defense' ? 'Biện hộ' : 'Tranh luận'} {sp.auto ? '· tự động' : '· thủ công'}</p>
-                  <p className="truncate text-2xl font-extrabold">{sp.current !== null ? seatName(pub, sp.current) : 'Đã hết lượt'}</p>
+                  <p className="truncate text-2xl font-title">{sp.current !== null ? seatName(pub, sp.current) : 'Đã hết lượt'}</p>
                   {sp.current !== null && sp.order[sp.idx + 1] !== undefined && <p className="text-sm text-muted">Tiếp: {seatName(pub, sp.order[sp.idx + 1])}</p>}
                 </div>
                 <Countdown deadline={sp.deadline} paused={sp.pausedRemaining} size="md" />
@@ -133,7 +133,7 @@ export function DayControl({ g, act, online, isDemo }: { g: GMView; act: GmAct; 
             {vote.eligible.map((id) => {
               const b = vote.ballots[id];
               return (
-                <li key={id} className="flex items-center justify-between gap-2 rounded-lg bg-surface-2 px-3 py-2 text-sm">
+                <li key={id} className="flex items-center justify-between gap-2 rounded-xl bg-surface-2 px-3 py-2 text-sm">
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="truncate font-semibold">{seatName(pub, id)}</span>
                     <OfflineDot offline={offline(id)} />
@@ -142,7 +142,7 @@ export function DayControl({ g, act, online, isDemo }: { g: GMView; act: GmAct; 
                     <span className={cx('text-xs', b === undefined ? 'text-muted' : 'text-ok')}>
                       {b === undefined ? 'chưa bỏ' : b === 'blank' ? 'trắng' : b === 'live' ? 'Sống' : b === 'die' ? 'Chết' : `→ ${seatName(pub, b as number)}`}
                     </span>
-                    <button type="button" className="min-h-9 cursor-pointer rounded-lg border border-line px-2 text-xs" onClick={() => setProxySeat(proxySeat === id ? null : id)}>
+                    <button type="button" className="min-h-9 cursor-pointer rounded-xl border border-line px-2 text-xs" onClick={() => setProxySeat(proxySeat === id ? null : id)}>
                       Bỏ thay
                     </button>
                   </span>

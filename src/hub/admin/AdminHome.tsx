@@ -34,7 +34,7 @@ export function AdminHome({ events, people, settings }: { events: AdminEvent[]; 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-extrabold">Quản trị CLC</h1>
+        <h1 className="font-display text-4xl">Quản trị CLC</h1>
         <form action={logout}>
           <Button type="submit" variant="ghost" size="sm" icon={<LogOut className="size-4" aria-hidden />}>
             Đăng xuất
@@ -63,19 +63,19 @@ function EventsTab({ events }: { events: AdminEvent[] }) {
     <div className="flex flex-col gap-3">
       <Link
         href="/admin/events/new"
-        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-on-primary hover:bg-primary-hover"
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-on-primary shadow-[0_1px_0_rgb(0_0_0/0.25)] hover:bg-primary-hover"
       >
         <Plus className="size-5" aria-hidden />
         Thêm sự kiện
       </Link>
       {events.length === 0 && <p className="py-6 text-center text-muted">Chưa có sự kiện nào.</p>}
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col border-t border-line">
         {events.map((e) => {
           const cover = e.photos.find((p) => p.id === e.coverPhotoId) ?? e.photos[0];
           return (
             <li key={e.id}>
-              <Link href={`/admin/events/${e.id}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-2 hover:bg-surface-2">
-                <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface-2">
+              <Link href={`/admin/events/${e.id}`} className="flex items-center gap-3 border-b border-line py-2.5 hover:bg-surface/70 sm:px-2">
+                <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-md bg-surface-2">
                   {cover ? (
                     <Image src={cover.thumbUrl} width={cover.width} height={cover.height} alt="" unoptimized className="size-full object-cover" />
                   ) : (
@@ -83,7 +83,7 @@ function EventsTab({ events }: { events: AdminEvent[] }) {
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{e.title}</span>
+                  <span className="block truncate font-title text-lg leading-tight">{e.title}</span>
                   <span className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
                     <span>{formatDate(e.startsAt)}</span>
                     <span>{KIND_LABEL[e.kind]}</span>
@@ -136,9 +136,9 @@ function PeopleTab({ people }: { people: AdminPerson[] }) {
         </Button>
       </form>
       {people.length === 0 && <p className="py-6 text-center text-muted">Chưa có thành viên.</p>}
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col border-t border-line">
         {people.map((p) => (
-          <li key={p.id} className="flex min-h-14 items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2">
+          <li key={p.id} className="flex min-h-16 items-center gap-3 border-b border-line py-2 sm:px-2">
             <Avatar name={p.name} />
             {editing?.id === p.id ? (
               <form
@@ -165,13 +165,13 @@ function PeopleTab({ people }: { people: AdminPerson[] }) {
                   <span className="block truncate font-semibold">{p.name}</span>
                   <span className="text-xs text-muted">{p.eventCount} sự kiện</span>
                 </span>
-                <button type="button" aria-label={`Đổi tên ${p.name}`} className="grid size-11 cursor-pointer place-items-center rounded-lg hover:bg-surface-3" onClick={() => setEditing({ id: p.id, name: p.name })}>
+                <button type="button" aria-label={`Đổi tên ${p.name}`} className="grid size-11 cursor-pointer place-items-center rounded-xl hover:bg-surface-2" onClick={() => setEditing({ id: p.id, name: p.name })}>
                   <Pencil className="size-5" aria-hidden />
                 </button>
                 <button
                   type="button"
                   aria-label={`Xóa ${p.name}`}
-                  className="grid size-11 cursor-pointer place-items-center rounded-lg text-danger-fg hover:bg-surface-3"
+                  className="grid size-11 cursor-pointer place-items-center rounded-xl text-danger-fg hover:bg-danger/10"
                   onClick={() => {
                     const msg = p.eventCount ? `Xóa ${p.name}? Người này sẽ bị gỡ khỏi ${p.eventCount} sự kiện.` : `Xóa ${p.name}?`;
                     if (confirm(msg)) void run(() => deletePerson(p.id), `Đã xóa ${p.name}`);

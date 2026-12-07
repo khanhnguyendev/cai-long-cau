@@ -32,9 +32,9 @@ export function EventEditor({ event, people }: { event: AdminEvent | null; peopl
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-extrabold">{event ? 'Sửa sự kiện' : 'Sự kiện mới'}</h1>
+        <h1 className="font-display text-4xl">{event ? 'Sửa sự kiện' : 'Sự kiện mới'}</h1>
         {event?.published && (
-          <Link href={`/events/${event.slug}`} target="_blank" className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-moon">
+          <Link href={`/events/${event.slug}`} target="_blank" className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm font-semibold text-primary underline">
             Xem trang công khai
             <ExternalLink className="size-4" aria-hidden />
           </Link>
@@ -105,8 +105,8 @@ function InfoForm({ event }: { event: AdminEvent | null }) {
                 aria-pressed={f.kind === k}
                 onClick={() => set('kind', k)}
                 className={cx(
-                  'min-h-11 cursor-pointer rounded-full border px-4 text-sm font-semibold',
-                  f.kind === k ? 'border-primary bg-primary text-on-primary' : 'border-line bg-surface-2 hover:bg-surface-3',
+                  'min-h-11 cursor-pointer rounded-xl border px-4 text-sm font-semibold',
+                  f.kind === k ? 'border-fg bg-fg text-bg' : 'border-line bg-surface hover:border-line-strong',
                 )}
               >
                 {KIND_LABEL[k]}
@@ -214,7 +214,7 @@ function Photos({ event }: { event: AdminEvent }) {
           <div className="mb-1 text-sm text-muted">
             Đang xử lý và tải lên {progress.done}/{progress.total}…
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-surface-3">
+          <div className="h-2 overflow-hidden rounded-md bg-surface-3">
             <div className="h-full bg-primary transition-[width] duration-300" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
           </div>
         </div>
@@ -223,7 +223,7 @@ function Photos({ event }: { event: AdminEvent }) {
         <button
           type="button"
           onClick={() => input.current?.click()}
-          className="flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-line p-8 text-muted hover:bg-surface-2"
+          className="flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-line p-8 text-muted hover:border-line-strong hover:bg-surface-2"
         >
           <ImagePlus className="size-8" aria-hidden />
           Chọn ảnh từ máy (ảnh được thu nhỏ trước khi tải lên)
@@ -271,12 +271,12 @@ function PhotoTile({
   onCaption: (c: string) => void;
 }) {
   const [caption, setCaption] = useState(photo.caption ?? '');
-  const iconBtn = 'grid size-10 cursor-pointer place-items-center rounded-lg bg-black/55 text-white hover:bg-black/75 disabled:opacity-40';
+  const iconBtn = 'grid size-10 cursor-pointer place-items-center rounded-full bg-black/55 text-white backdrop-blur-md hover:bg-black/75 disabled:opacity-40';
   return (
     <li className="flex flex-col gap-1.5">
-      <div className="relative aspect-square overflow-hidden rounded-xl bg-surface-2">
+      <div className="relative aspect-square overflow-hidden rounded-md bg-surface-2">
         <Image src={photo.thumbUrl} width={photo.width} height={photo.height} alt={photo.caption ?? ''} unoptimized className="size-full object-cover" />
-        {isCover && <span className="absolute left-2 top-2 rounded-full bg-moon px-2 py-0.5 text-xs font-bold text-bg">Ảnh bìa</span>}
+        {isCover && <span className="absolute left-1.5 top-1.5 rounded-full bg-white/90 px-2 py-0.5 text-xs font-semibold text-fg shadow-sm backdrop-blur">Ảnh bìa</span>}
         <div className="absolute inset-x-1 bottom-1 flex justify-between gap-1">
           <button type="button" className={iconBtn} disabled={busy || first} onClick={() => onMove(-1)} aria-label="Đưa ảnh lên trước">
             <ArrowLeft className="size-4" aria-hidden />
@@ -286,7 +286,7 @@ function PhotoTile({
               <Star className="size-4" aria-hidden />
             </button>
           )}
-          <button type="button" className={cx(iconBtn, 'text-danger-fg')} disabled={busy} onClick={onDelete} aria-label="Xóa ảnh">
+          <button type="button" className={cx(iconBtn, 'hover:bg-danger')} disabled={busy} onClick={onDelete} aria-label="Xóa ảnh">
             <Trash2 className="size-4" aria-hidden />
           </button>
           <button type="button" className={iconBtn} disabled={busy || last} onClick={() => onMove(1)} aria-label="Đưa ảnh ra sau">
@@ -379,7 +379,7 @@ function Attendees({ event, people }: { event: AdminEvent; people: AdminPerson[]
         {shown.map((p) => {
           const on = sel.has(p.id);
           return (
-            <li key={p.id} className={cx('flex flex-wrap items-center gap-2 rounded-xl px-2 py-1', on && 'bg-surface-2')}>
+            <li key={p.id} className={cx('flex flex-wrap items-center gap-2 rounded-xl px-2 py-1', on && 'bg-primary/10')}>
               <label className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3">
                 <input type="checkbox" className="size-5 accent-primary" checked={on} onChange={() => toggle(p.id)} />
                 <Avatar name={p.name} size="sm" />
@@ -423,7 +423,7 @@ function DangerZone({ event }: { event: AdminEvent }) {
   const router = useRouter();
   const { pending, run } = useAction();
   return (
-    <Card title="Xóa sự kiện" className="border-danger/40">
+    <Card title="Xóa sự kiện" className="border border-danger/50">
       <p className="mb-3 text-sm text-muted">Xóa vĩnh viễn sự kiện, toàn bộ {event.photos.length} ảnh và danh sách người tham dự.</p>
       <Button
         variant="danger"

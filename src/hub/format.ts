@@ -11,6 +11,15 @@ export function formatDate(iso: string): string {
   return dateFmt.format(new Date(iso));
 }
 
+const partsFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, day: '2-digit', month: 'numeric', weekday: 'short' });
+const WEEKDAY_VI: Record<string, string> = { Sun: 'CN', Mon: 'T2', Tue: 'T3', Wed: 'T4', Thu: 'T5', Fri: 'T6', Sat: 'T7' };
+
+/** A tear-off calendar leaf in Vietnam time: { day: "07", month: "12", weekday: "T7", sunday: false }. */
+export function leafOf(iso: string): { day: string; month: string; weekday: string; sunday: boolean } {
+  const p = Object.fromEntries(partsFmt.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return { day: p.day ?? '', month: p.month ?? '', weekday: WEEKDAY_VI[p.weekday ?? ''] ?? '', sunday: p.weekday === 'Sun' };
+}
+
 export function yearOf(iso: string): string {
   return yearFmt.format(new Date(iso));
 }

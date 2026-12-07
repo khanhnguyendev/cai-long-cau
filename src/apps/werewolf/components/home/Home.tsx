@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, ViewTransition } from 'react';
 import { ChevronLeft, FlaskConical, KeyRound, Moon, Sparkles, Tv, UserRound } from 'lucide-react';
 import { api } from '@/platform/client/api';
 import { ensureSession } from '@/platform/client/supabaseBrowser';
@@ -29,18 +29,20 @@ export default function Home() {
   }
 
   return (
-    <main className="safe-pad mx-auto flex min-h-dvh max-w-lg flex-col gap-5 pt-4">
-      <Link href="/" className="inline-flex min-h-11 w-fit items-center gap-1 rounded-lg pr-3 text-sm font-semibold text-muted hover:text-fg">
-        <ChevronLeft className="size-5" aria-hidden />
+    <main className="safe-pad mx-auto flex min-h-dvh max-w-lg flex-col gap-5 pt-3">
+      <Link href="/" className="-ml-1 inline-flex min-h-11 w-fit items-center gap-1 rounded-full bg-surface-2 pl-2 pr-3.5 text-sm font-semibold text-muted transition-colors duration-150 hover:bg-surface-3 hover:text-fg">
+        <ChevronLeft className="size-4" aria-hidden />
         CLC
       </Link>
-      <header className="text-center">
-        <div className="mx-auto mb-3 grid size-16 place-items-center rounded-2xl bg-surface-2">
-          <Moon className="size-9 text-moon" aria-hidden />
-        </div>
-        <h1 className="text-3xl font-extrabold tracking-tight">Ma Sói</h1>
-        <p className="mt-1 text-muted">Ngồi cùng nhau, chơi trên điện thoại. Không cần thẻ bài.</p>
-      </header>
+      <ViewTransition name="space-werewolf" share="morph" default="none">
+        <header className="space space-werewolf flex min-h-48 flex-col justify-between gap-6 rounded-[20px] p-5 sm:p-6">
+          <Moon className="size-5 text-white/75" aria-hidden />
+          <span>
+            <h1 className="font-display text-[3.25rem] leading-none">Ma Sói</h1>
+            <p className="mt-2 max-w-[34ch] text-sm text-white/75">Ngồi cùng nhau, chơi trên điện thoại. Không cần thẻ bài.</p>
+          </span>
+        </header>
+      </ViewTransition>
 
       {err && <Alert kind="error">{err}</Alert>}
 
@@ -49,7 +51,7 @@ export default function Home() {
           <Field id="code" label="Mã phòng" hint="6 ký tự, xem trên màn hình chung hoặc quét mã QR.">
             <input
               id="code"
-              className={`${inputCls} text-center text-2xl font-bold tracking-[0.3em] uppercase`}
+              className={`${inputCls} text-center font-title text-3xl tracking-[0.3em] uppercase`}
               inputMode="text"
               autoCapitalize="characters"
               autoComplete="off"
@@ -59,10 +61,10 @@ export default function Home() {
             />
           </Field>
           <div className="grid grid-cols-2 gap-2">
-            <Button icon={<UserRound className="size-5" aria-hidden />} disabled={clean.length < 6} onClick={() => router.push(`/werewolf/r/${clean}/play`)}>
+            <Button className="whitespace-nowrap" icon={<UserRound className="size-5" aria-hidden />} disabled={clean.length < 6} onClick={() => router.push(`/werewolf/r/${clean}/play`)}>
               Người chơi
             </Button>
-            <Button variant="secondary" icon={<Tv className="size-5" aria-hidden />} disabled={clean.length < 6} onClick={() => router.push(`/werewolf/r/${clean}/screen`)}>
+            <Button variant="secondary" className="whitespace-nowrap" icon={<Tv className="size-5" aria-hidden />} disabled={clean.length < 6} onClick={() => router.push(`/werewolf/r/${clean}/screen`)}>
               Màn hình TV
             </Button>
           </div>

@@ -1,5 +1,6 @@
 import { Check, Hourglass, Moon, UserPlus, WifiOff } from 'lucide-react';
 import { cx } from '@/platform/ui/cx';
+import { Avatar } from '@/platform/ui/ui';
 import type { PublicSeat } from '@/apps/werewolf/engine/projections';
 
 /** The game needs at least this many players (see validateDeck). Empty slots are shown up to it. */
@@ -55,32 +56,23 @@ export function LobbyCards({
         const body = (
           <>
             <span className={cx('absolute left-2.5 top-2 font-bold text-muted tabular', xl ? 'text-xl' : 'text-xs')}>{i + 1}</span>
-            {me && <span className={cx('absolute right-2 top-2 rounded-full bg-primary px-2 font-bold text-on-primary', xl ? 'text-base' : 'text-[10px]')}>Bạn</span>}
-            <span
-              aria-hidden
-              className={cx(
-                'grid place-items-center rounded-full font-extrabold transition-colors duration-200',
-                xl ? 'size-20 text-4xl' : 'size-12 text-xl',
-                st === 'ready' ? 'bg-ok/20 text-ok' : 'bg-surface-3 text-fg',
-              )}
-            >
-              {s.name.trim().charAt(0).toUpperCase()}
-            </span>
+            {me && <span className={cx('absolute right-2 top-2 rounded-full bg-primary px-2 font-semibold text-on-primary', xl ? 'text-base' : 'text-[10px]')}>Bạn</span>}
+            <Avatar name={s.name} index={s.id} size={xl ? 'xl' : 'md'} className={xl ? 'size-24 text-4xl' : 'size-12 text-lg'} />
             <span className={cx('w-full truncate px-1 text-center font-bold', xl ? 'text-2xl' : 'text-sm')}>{s.name}</span>
-            <span className={cx('inline-flex max-w-full items-center gap-1 font-semibold leading-tight', S.cls, xl ? 'rounded-full px-3 py-1 text-lg' : 'rounded-xl px-2 py-0.5 text-[11px]')}>
+            <span className={cx('inline-flex max-w-full items-center gap-1 font-semibold leading-tight', S.cls, xl ? 'rounded-xl px-3 py-1 text-lg' : 'rounded-md px-1.5 py-0.5 text-[11px]')}>
               <S.Icon className={xl ? 'size-5 shrink-0' : 'size-3 shrink-0'} aria-hidden />
               <span className="text-center">{s.bot && st === 'ready' ? 'Bot' : S.label}</span>
             </span>
           </>
         );
         const cardCls = cx(
-          'relative flex aspect-[3/4] w-full flex-col items-center justify-center rounded-2xl border-2 bg-surface transition-[border-color,box-shadow] duration-200',
+          'relative flex aspect-[3/4] w-full flex-col items-center justify-center rounded-2xl border bg-surface transition-[border-color,box-shadow] duration-200',
           xl ? 'gap-3 p-4' : 'gap-1.5 p-2',
-          st === 'ready' ? 'border-ok/60 shadow-[0_0_0_3px_rgb(74_222_128/0.12)]' : st === 'offline' ? 'border-warn/50' : 'border-line',
-          me && 'ring-2 ring-primary ring-offset-2 ring-offset-bg',
+          st === 'ready' ? 'border-ok bg-ok/[0.06]' : st === 'offline' ? 'border-warn/60' : 'border-line',
+          me && 'outline-2 outline-offset-2 outline-primary',
         );
         return (
-          <li key={s.id}>
+          <li key={s.id} className="seat-in" data-ready={st === 'ready' || undefined}>
             {onToggle ? (
               <button
                 type="button"
@@ -102,7 +94,7 @@ export function LobbyCards({
         <li key={`empty-${i}`} aria-hidden>
           <div
             className={cx(
-              'flex aspect-[3/4] w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-line text-muted/70',
+              'flex aspect-[3/4] w-full flex-col items-center justify-center rounded-2xl border border-dashed border-line text-muted/70',
               'bg-[repeating-linear-gradient(135deg,rgb(255_255_255/0.025)_0_10px,transparent_10px_20px)]',
               xl ? 'gap-3' : 'gap-1.5',
             )}

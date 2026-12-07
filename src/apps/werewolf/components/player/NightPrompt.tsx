@@ -50,8 +50,8 @@ export function NightPrompt({ v, act }: { v: PlayerView; act: Act }) {
   const header = (
     <div className="mb-4 flex items-center justify-between gap-3">
       <div>
-        <p className="text-sm font-semibold uppercase tracking-wider text-moon">Đến lượt bạn</p>
-        <h2 className="text-2xl font-extrabold">{p.label}</h2>
+        <h2 className="font-display text-4xl">{p.label}</h2>
+        <p className="mt-1 text-sm font-semibold text-moon">Đến lượt bạn</p>
       </div>
       <Countdown deadline={p.deadline} paused={null} vibrate size="sm" label="Thời gian còn lại" />
     </div>
@@ -123,7 +123,7 @@ export function NightPrompt({ v, act }: { v: PlayerView; act: Act }) {
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
               {(p.actorCards ?? []).map((c) => (
-                <button key={c} type="button" onClick={() => setCard(c)} className={cx('min-h-11 cursor-pointer rounded-full border px-4 font-semibold', card === c ? 'border-primary bg-primary/25' : 'border-line bg-surface-2')}>
+                <button key={c} type="button" onClick={() => setCard(c)} className={cx('min-h-11 cursor-pointer rounded-xl border px-4 font-semibold', card === c ? 'border-primary bg-primary/25' : 'border-line bg-surface-2')}>
                   {ROLES[c].name}
                 </button>
               ))}
@@ -155,7 +155,7 @@ export function NightPrompt({ v, act }: { v: PlayerView; act: Act }) {
               hint={(s) => {
                 const n = Object.values(votes).filter((x) => x === s.id).length;
                 return n ? (
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-wolf/20 px-2 text-sm font-bold text-wolf">
+                  <span className="inline-flex items-center gap-0.5 rounded-md bg-wolf/20 px-2 text-sm font-bold text-wolf">
                     <PawPrint className="size-3.5" aria-hidden />
                     {n}
                   </span>
@@ -192,7 +192,7 @@ export function NightPrompt({ v, act }: { v: PlayerView; act: Act }) {
               {p.witchHeal && victims.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {victims.map((x) => (
-                    <button key={x} type="button" onClick={() => setHeal(heal === x ? null : x)} className={cx('min-h-11 cursor-pointer rounded-full border px-4 font-semibold', heal === x ? 'border-ok bg-ok/20 text-ok' : 'border-line bg-surface-2')}>
+                    <button key={x} type="button" onClick={() => setHeal(heal === x ? null : x)} className={cx('min-h-11 cursor-pointer rounded-xl border px-4 font-semibold', heal === x ? 'border-ok bg-ok/20 text-ok' : 'border-line bg-surface-2')}>
                       Cứu {seatName(v, x)}
                     </button>
                   ))}

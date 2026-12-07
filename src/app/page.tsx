@@ -1,99 +1,103 @@
 import Link from 'next/link';
-import { ChevronRight, History, Moon, Settings2, Trophy, Users } from 'lucide-react';
+import { ViewTransition } from 'react';
+import { ArrowRight, Moon, Settings2, Trophy } from 'lucide-react';
 import { APPS, type ClcApp } from '@/apps/registry';
 import { getHomeData } from '@/hub/server/data';
 import { EventTimeline } from '@/hub/components/EventTimeline';
 import { AttendanceHistory } from '@/hub/components/AttendanceHistory';
+import { HubTabs } from '@/hub/components/HubTabs';
+import { Window } from '@/hub/components/SignBar';
+import { cx } from '@/platform/ui/cx';
 
 const ICONS: Record<ClcApp['icon'], typeof Moon> = { moon: Moon, trophy: Trophy };
 
-function AppTile({ app }: { app: ClcApp }) {
+/** Each app owns a colour space. A live app's space is big and opens with a morph into the app. */
+function AppSpace({ app }: { app: ClcApp }) {
   const Icon = ICONS[app.icon];
-  const live = app.status === 'live';
-  const inner = (
-    <>
-      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-surface-3">
-        <Icon className={live ? 'size-6 text-moon' : 'size-6 text-muted'} aria-hidden />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-bold leading-tight">{app.name}</span>
-        <span className="block truncate text-xs text-muted">{live ? 'Mở app' : 'Sắp có'}</span>
-      </span>
-      {live && <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />}
-    </>
-  );
-  const cls = 'flex min-h-16 items-center gap-3 rounded-2xl border border-line bg-surface p-3';
-  return live ? (
-    <Link href={app.href} className={`${cls} transition-colors duration-200 hover:bg-surface-2`} title={app.tagline}>
-      {inner}
-    </Link>
-  ) : (
-    <div className={`${cls} opacity-60`} aria-disabled="true" title={app.tagline}>
-      {inner}
-    </div>
-  );
-}
-
-function SectionTitle({ id, icon: Icon, children, aside }: { id: string; icon: typeof Moon; children: React.ReactNode; aside?: React.ReactNode }) {
+  const space = `space-${app.id === 'werewolf' ? 'werewolf' : 'badminton'}`;
+  if (app.status === 'live') {
+    return (
+      <ViewTransition name={`space-${app.id}`} share="morph" default="none">
+        <Link href={app.href} title={app.tagline} className={cx('space group flex min-h-48 flex-col justify-between rounded-[20px] p-5 sm:min-h-56 sm:p-6', space)}>
+          <Icon className="size-5 text-white/75" aria-hidden />
+          <span>
+            <span className="block font-display text-[2.5rem] sm:text-5xl">{app.name}</span>
+            <span className="mt-1 block max-w-[34ch] text-sm text-white/75">{app.tagline}</span>
+          </span>
+          <span className="space-pill inline-flex min-h-10 items-center gap-1.5 self-start rounded-full px-4 text-sm font-semibold">
+            Mở phòng
+            <ArrowRight className="size-4 transition-transform duration-300 ease-out group-hover:translate-x-0.5" aria-hidden />
+          </span>
+        </Link>
+      </ViewTransition>
+    );
+  }
   return (
-    <div className="flex items-end justify-between gap-3">
-      <h2 id={id} className="flex items-center gap-2 text-xl font-extrabold">
-        <Icon className="size-5 text-moon" aria-hidden />
-        {children}
-      </h2>
-      {aside}
+    <div className={cx('space flex min-h-[4.5rem] items-center gap-3 rounded-[20px] px-5 py-3', space)} aria-disabled="true" title={app.tagline}>
+      <Icon className="size-5 shrink-0" aria-hidden />
+      <span className="min-w-0 flex-1">
+        <span className="block font-title leading-tight">{app.name}</span>
+        <span className="line-clamp-2 block text-[13px] leading-snug opacity-75">{app.tagline}</span>
+      </span>
+      <span className="shrink-0 rounded-full bg-white/55 px-2.5 py-1 text-xs font-semibold">Sắp có</span>
     </div>
   );
 }
 
 export default async function Hub() {
   const data = await getHomeData();
-  return (
-    <main className="safe-pad mx-auto flex min-h-dvh max-w-3xl flex-col gap-8 pt-10">
-      <header className="text-center">
-        <h1 className="text-4xl font-extrabold tracking-tight">CLC</h1>
-        <p className="mt-1 text-muted">Cái Lồng Câu · chơi cùng nhau, nhớ cùng nhau</p>
-      </header>
+  const showPeople = !!data.people && data.people.length > 0;
 
-      <section aria-labelledby="apps" className="flex flex-col gap-3">
+  const home = (
+    <div className="flex flex-1 flex-col gap-8 px-3 pb-4 pt-2 sm:px-6">
+      <h1 className="sr-only">CLC · Cái Lồng Câu: chơi cùng nhau, nhớ cùng nhau</h1>
+      <section aria-labelledby="apps" className="flex flex-col gap-2.5">
         <h2 id="apps" className="sr-only">
           Ứng dụng
         </h2>
-        <div className="grid grid-cols-2 gap-3">
-          {APPS.map((a) => (
-            <AppTile key={a.id} app={a} />
-          ))}
-        </div>
+        {APPS.map((a) => (
+          <AppSpace key={a.id} app={a} />
+        ))}
       </section>
 
-      <section aria-labelledby="history" className="flex flex-col gap-4">
-        <SectionTitle id="history" icon={History}>
+      <section aria-labelledby="history" className="flex flex-col gap-3 px-1">
+        <h2 id="history" className="font-title text-lg">
           Hành trình của nhóm
-        </SectionTitle>
+        </h2>
         {data.configured ? (
           <EventTimeline events={data.events} />
         ) : (
-          <p className="rounded-2xl border border-dashed border-line p-6 text-center text-muted">
-            Chưa kết nối Supabase (thiếu biến môi trường), nên chưa có lịch sử sự kiện.
-          </p>
+          <p className="rounded-2xl bg-surface-2/60 p-6 text-center text-sm text-muted">Chưa kết nối Supabase (thiếu biến môi trường), nên chưa có lịch sử sự kiện.</p>
         )}
       </section>
 
-      {data.people && data.people.length > 0 && (
-        <section aria-labelledby="attendance" className="flex flex-col gap-4">
-          <SectionTitle id="attendance" icon={Users} aside={<span className="text-sm text-muted">{data.people.length} thành viên</span>}>
-            Lịch sử tham dự
-          </SectionTitle>
-          <AttendanceHistory people={data.people} totalEvents={data.events.filter((e) => e.attendees !== null).length} />
-        </section>
-      )}
-
-      <footer className="mt-auto flex justify-center pt-4">
-        <Link href="/admin" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm text-muted hover:text-fg">
+      <footer className="mt-auto flex items-center justify-between gap-3 border-t border-line px-1 pt-4 text-sm text-muted">
+        <span className="min-w-0 text-[13px] leading-snug">Cái Lồng Câu · chơi cùng nhau, nhớ cùng nhau</span>
+        <Link href="/admin" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-semibold transition-colors duration-150 hover:bg-surface-2 hover:text-fg">
           <Settings2 className="size-4" aria-hidden />
           Quản trị
         </Link>
       </footer>
-    </main>
+    </div>
+  );
+
+  const members = showPeople ? (
+    <section aria-labelledby="attendance" className="flex flex-col gap-3 px-3 pb-6 pt-2 sm:px-6">
+      <div className="flex items-baseline justify-between gap-3 px-1">
+        <h2 id="attendance" className="font-title text-lg">
+          Lịch sử tham dự
+        </h2>
+        <span className="text-sm text-muted">{data.people!.length} thành viên</span>
+      </div>
+      <AttendanceHistory people={data.people!} totalEvents={data.events.filter((e) => e.attendees !== null).length} />
+    </section>
+  ) : (
+    <div className="mx-3 mb-6 mt-2 rounded-2xl bg-surface-2/60 p-8 text-center text-sm text-muted sm:mx-6">Chưa có lịch sử tham dự để hiển thị.</div>
+  );
+
+  return (
+    <Window>
+      <HubTabs home={home} members={members} />
+    </Window>
   );
 }

@@ -1,0 +1,972 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T04:03:35.579Z",
+  "title": "Design System: CLC · Cái Lồng Câu",
+  "extensions": {
+    "colorMeta": {
+      "page": {
+        "role": "neutral",
+        "displayName": "Cool Grey Page",
+        "canonical": "#eceef3",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#232426",
+          "#3e4043",
+          "#5c5d61",
+          "#7e8084",
+          "#a3a4a8",
+          "#c9cace",
+          "#edeef1"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Window White",
+        "canonical": "#fbfbfd",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242425",
+          "#3f3f41",
+          "#5d5d5f",
+          "#808082",
+          "#a4a4a6",
+          "#cacacc",
+          "#eeeeef"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "surface-2": {
+        "role": "neutral",
+        "displayName": "Wash",
+        "canonical": "#f0f1f5",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#232426",
+          "#3f4042",
+          "#5d5d60",
+          "#7f8083",
+          "#a4a4a7",
+          "#cacacd",
+          "#eeeef0"
+        ]
+      },
+      "surface-3": {
+        "role": "neutral",
+        "displayName": "Deep Wash",
+        "canonical": "#e3e5ec",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#232427",
+          "#3e3f44",
+          "#5c5d63",
+          "#7e8086",
+          "#a3a4aa",
+          "#c9cacf",
+          "#edeef2"
+        ]
+      },
+      "plate": {
+        "role": "neutral",
+        "displayName": "Plate",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgb(15 17 21 / 0.08)"
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "rgb(15 17 21 / 0.16)"
+      },
+      "fg": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0f1115",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222427",
+          "#3e4044",
+          "#5b5e62",
+          "#7e8085",
+          "#a2a5a9",
+          "#c8cacf",
+          "#edeef2"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#5f6474",
+        "tonalRamp": [
+          "#090b11",
+          "#21242d",
+          "#3c3f4b",
+          "#595d6c",
+          "#7b808f",
+          "#a0a4b2",
+          "#c6cad7",
+          "#ebeef9"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "#0f1115",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222427",
+          "#3e4044",
+          "#5b5e62",
+          "#7e8085",
+          "#a2a5a9",
+          "#c8cacf",
+          "#edeef2"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "Ink Hover",
+        "canonical": "#2a2d35",
+        "tonalRamp": [
+          "#0a0b0f",
+          "#222429",
+          "#3d4046",
+          "#5a5d66",
+          "#7d8089",
+          "#a1a4ad",
+          "#c8cad1",
+          "#eceef4"
+        ]
+      },
+      "on-primary": {
+        "role": "neutral",
+        "displayName": "On Primary",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "danger": {
+        "role": "status",
+        "displayName": "Danger",
+        "canonical": "#d92d3a",
+        "tonalRamp": [
+          "#2c0000",
+          "#550000",
+          "#81000d",
+          "#b00823",
+          "#dc3e45",
+          "#fc7471",
+          "#ffa49f",
+          "#ffd0ca"
+        ]
+      },
+      "danger-fg": {
+        "role": "status",
+        "displayName": "Danger Text",
+        "canonical": "#c21f2c",
+        "tonalRamp": [
+          "#2b0000",
+          "#530000",
+          "#7e000f",
+          "#ac1825",
+          "#d84446",
+          "#f87772",
+          "#ffa7a0",
+          "#ffd2cb"
+        ]
+      },
+      "warn": {
+        "role": "status",
+        "displayName": "Warn",
+        "canonical": "#a15c00",
+        "tonalRamp": [
+          "#1e0200",
+          "#3f1700",
+          "#633000",
+          "#8a4c00",
+          "#b16f2a",
+          "#d29660",
+          "#f3bf91",
+          "#ffe5bf"
+        ]
+      },
+      "ok": {
+        "role": "status",
+        "displayName": "Ok",
+        "canonical": "#1a7f45",
+        "tonalRamp": [
+          "#001200",
+          "#002f0d",
+          "#004e23",
+          "#13703b",
+          "#3e945c",
+          "#70b785",
+          "#a0dbb0",
+          "#cbfdd8"
+        ]
+      },
+      "ww-1": {
+        "role": "secondary",
+        "displayName": "Ma Sói Field",
+        "canonical": "#3b2a8f",
+        "tonalRamp": [
+          "#0a002e",
+          "#201655",
+          "#3a317f",
+          "#554dab",
+          "#7671d5",
+          "#9a99f2",
+          "#c1c2ff",
+          "#e6e8ff"
+        ]
+      },
+      "ww-2": {
+        "role": "secondary",
+        "displayName": "Ma Sói Field Deep",
+        "canonical": "#1d1546",
+        "tonalRamp": [
+          "#0a071f",
+          "#221f3f",
+          "#3c3a63",
+          "#595789",
+          "#7b79b0",
+          "#9f9fd0",
+          "#c6c6f1",
+          "#eaebff"
+        ]
+      },
+      "ww-light": {
+        "role": "secondary",
+        "displayName": "Ma Sói Light",
+        "canonical": "#7b61ff",
+        "tonalRamp": [
+          "#0f003c",
+          "#240068",
+          "#3e1f98",
+          "#593cca",
+          "#7962f6",
+          "#9b90ff",
+          "#c1bbff",
+          "#e5e3ff"
+        ]
+      },
+      "bt-1": {
+        "role": "tertiary",
+        "displayName": "Grass Field",
+        "canonical": "#d7f0c4",
+        "tonalRamp": [
+          "#060e01",
+          "#1c2811",
+          "#364529",
+          "#516542",
+          "#738862",
+          "#99ac8a",
+          "#c0d1b4",
+          "#e6f4db"
+        ]
+      },
+      "bt-2": {
+        "role": "tertiary",
+        "displayName": "Grass Field Deep",
+        "canonical": "#a6d98a",
+        "tonalRamp": [
+          "#001000",
+          "#102c00",
+          "#284a0f",
+          "#416b26",
+          "#628f48",
+          "#8ab275",
+          "#b4d7a2",
+          "#dcf9cd"
+        ]
+      },
+      "bt-ink": {
+        "role": "tertiary",
+        "displayName": "Grass Ink",
+        "canonical": "#16330a",
+        "tonalRamp": [
+          "#030f01",
+          "#172a10",
+          "#304727",
+          "#4a6740",
+          "#6c8a61",
+          "#92ae89",
+          "#bbd3b3",
+          "#e1f6db"
+        ]
+      },
+      "night-page": {
+        "role": "neutral",
+        "displayName": "Night Page",
+        "canonical": "#08060f",
+        "tonalRamp": [
+          "#0b0a10",
+          "#24232a",
+          "#403e48",
+          "#5e5c68",
+          "#817e8b",
+          "#a5a3af",
+          "#cbc9d3",
+          "#efedf6"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      },
+      "night-bg": {
+        "role": "neutral",
+        "displayName": "Night Bg",
+        "canonical": "#0c0a18",
+        "tonalRamp": [
+          "#0b0a12",
+          "#24232d",
+          "#3f3e4c",
+          "#5d5b6c",
+          "#7f7e90",
+          "#a4a2b3",
+          "#cac9d7",
+          "#eeedf9"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      },
+      "night-surface": {
+        "role": "neutral",
+        "displayName": "Night Surface",
+        "canonical": "#15122a",
+        "tonalRamp": [
+          "#0a0916",
+          "#232233",
+          "#3e3d53",
+          "#5c5a75",
+          "#7e7d9a",
+          "#a2a1bc",
+          "#c9c8df",
+          "#edecff"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      },
+      "night-surface-2": {
+        "role": "neutral",
+        "displayName": "Night Surface 2",
+        "canonical": "#1d1938",
+        "tonalRamp": [
+          "#0a0918",
+          "#232136",
+          "#3e3c57",
+          "#5b597b",
+          "#7d7ca0",
+          "#a2a1c1",
+          "#c8c7e4",
+          "#ececff"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      },
+      "night-surface-3": {
+        "role": "neutral",
+        "displayName": "Night Surface 3",
+        "canonical": "#2a2550",
+        "tonalRamp": [
+          "#0a081c",
+          "#22203c",
+          "#3d3b5e",
+          "#5a5884",
+          "#7c7aaa",
+          "#a19fca",
+          "#c7c6ec",
+          "#ebebff"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      },
+      "night-plate": {
+        "role": "neutral",
+        "displayName": "Night Plate",
+        "canonical": "#342e66",
+        "tonalRamp": [
+          "#0a0620",
+          "#211e42",
+          "#3c3966",
+          "#59568d",
+          "#7b78b4",
+          "#9f9ed4",
+          "#c5c5f4",
+          "#eaeaff"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      },
+      "night-fg": {
+        "role": "neutral",
+        "displayName": "Night Fg",
+        "canonical": "#efecff",
+        "tonalRamp": [
+          "#0b0a11",
+          "#24232c",
+          "#403e4a",
+          "#5e5b6a",
+          "#807e8e",
+          "#a5a2b1",
+          "#cbc9d5",
+          "#eeedf8"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      },
+      "night-muted": {
+        "role": "neutral",
+        "displayName": "Night Muted",
+        "canonical": "#a7a2c9",
+        "tonalRamp": [
+          "#0b0917",
+          "#242135",
+          "#403c56",
+          "#5d5979",
+          "#807b9e",
+          "#a4a0c0",
+          "#cac7e2",
+          "#eeebff"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      },
+      "night-primary": {
+        "role": "primary",
+        "displayName": "Night Violet",
+        "canonical": "#6c55f0",
+        "tonalRamp": [
+          "#0e003c",
+          "#230268",
+          "#3b2198",
+          "#563eca",
+          "#7664f6",
+          "#9891ff",
+          "#bebcff",
+          "#e3e4ff"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      },
+      "night-primary-hover": {
+        "role": "primary",
+        "displayName": "Night Violet Hover",
+        "canonical": "#5d46e0",
+        "tonalRamp": [
+          "#0d003c",
+          "#210368",
+          "#392398",
+          "#543fca",
+          "#7365f7",
+          "#9592ff",
+          "#bcbdff",
+          "#e1e4ff"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      },
+      "night-accent": {
+        "role": "primary",
+        "displayName": "Night Accent",
+        "canonical": "#9c8cff",
+        "tonalRamp": [
+          "#0d002e",
+          "#241355",
+          "#3f2e80",
+          "#5c4aad",
+          "#7d6dd6",
+          "#a196f3",
+          "#c6bfff",
+          "#eae6ff"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      },
+      "night-danger": {
+        "role": "neutral",
+        "displayName": "Night Danger",
+        "canonical": "#e5484d",
+        "tonalRamp": [
+          "#2a0000",
+          "#530000",
+          "#7e0012",
+          "#ac1a29",
+          "#d84549",
+          "#f77875",
+          "#ffa7a2",
+          "#ffd2cc"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      },
+      "night-danger-fg": {
+        "role": "neutral",
+        "displayName": "Night Danger Fg",
+        "canonical": "#ff8b92",
+        "tonalRamp": [
+          "#230002",
+          "#480512",
+          "#6f1f29",
+          "#993842",
+          "#c25b63",
+          "#e3868b",
+          "#ffb1b4",
+          "#ffdadb"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      },
+      "night-warn": {
+        "role": "neutral",
+        "displayName": "Night Warn",
+        "canonical": "#ffc24b",
+        "tonalRamp": [
+          "#1c0400",
+          "#3c1b00",
+          "#5f3500",
+          "#845200",
+          "#ab7500",
+          "#cb9c41",
+          "#edc47c",
+          "#ffe9af"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      },
+      "night-ok": {
+        "role": "neutral",
+        "displayName": "Night Ok",
+        "canonical": "#5fd39a",
+        "tonalRamp": [
+          "#001301",
+          "#003013",
+          "#00502a",
+          "#007243",
+          "#209765",
+          "#61ba8c",
+          "#95ddb6",
+          "#c3ffdd"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      },
+      "night-ok-strong": {
+        "role": "neutral",
+        "displayName": "Night Ok Strong",
+        "canonical": "#1f8a55",
+        "tonalRamp": [
+          "#001301",
+          "#002f11",
+          "#004e28",
+          "#037041",
+          "#379562",
+          "#6cb88a",
+          "#9ddcb4",
+          "#c9fddb"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      },
+      "night-wolf": {
+        "role": "team",
+        "displayName": "Wolf Team",
+        "canonical": "#ff8b92",
+        "tonalRamp": [
+          "#230002",
+          "#480512",
+          "#6f1f29",
+          "#993842",
+          "#c25b63",
+          "#e3868b",
+          "#ffb1b4",
+          "#ffdadb"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      },
+      "night-village": {
+        "role": "team",
+        "displayName": "Village Team",
+        "canonical": "#6fe0aa",
+        "tonalRamp": [
+          "#001302",
+          "#003015",
+          "#00502c",
+          "#007146",
+          "#239667",
+          "#62b98f",
+          "#96ddb8",
+          "#c4fedf"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      },
+      "night-solo": {
+        "role": "team",
+        "displayName": "Solo Team",
+        "canonical": "#c6b8ff",
+        "tonalRamp": [
+          "#0d0520",
+          "#261c41",
+          "#423666",
+          "#60538d",
+          "#8275b3",
+          "#a69bd3",
+          "#ccc3f4",
+          "#efe8ff"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      },
+      "night-moon": {
+        "role": "team",
+        "displayName": "Captain Moon",
+        "canonical": "#b9acff",
+        "tonalRamp": [
+          "#0d0424",
+          "#251b47",
+          "#40356d",
+          "#5e5196",
+          "#8074bd",
+          "#a49adc",
+          "#cac2fb",
+          "#eee8ff"
+        ],
+        "scope": ".theme-night (Ma Sói only)"
+      }
+    },
+    "typographyMeta": {
+      "display-tv": {
+        "displayName": "Display TV",
+        "purpose": "TV screen only: night number and room code, read across a room."
+      },
+      "display-app": {
+        "displayName": "Display App",
+        "purpose": "The Ma Sói header title inside its space."
+      },
+      "display-space": {
+        "displayName": "Display Space",
+        "purpose": "Live app title on its hub space (3rem from sm)."
+      },
+      "display-page": {
+        "displayName": "Display Page",
+        "purpose": "Event page title (3rem from sm)."
+      },
+      "display-mark": {
+        "displayName": "Display Mark",
+        "purpose": "CLC wordmark and timeline year numerals."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Event-page section headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Hub section headings and modal titles."
+      },
+      "title-row": {
+        "displayName": "Title Row",
+        "purpose": "Card titles, timeline row titles, recap reading size."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text, inputs, buttons."
+      },
+      "body-sm": {
+        "displayName": "Body Small",
+        "purpose": "Summaries, taglines, chips, segmented labels."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Timeline meta lines, counts, footer."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Hints, Sắp có pill, notes."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "Status chips and empty-seat labels."
+      },
+      "micro-tile": {
+        "displayName": "Micro Tile",
+        "purpose": "Date tile weekday · month line (uppercase data, not an eyebrow) and xs avatar initials."
+      }
+    },
+    "shadows": [
+      {
+        "name": "window",
+        "value": "0 0 0 1px rgb(15 17 21 / 0.06), 0 24px 48px -24px rgb(15 17 21 / 0.22)",
+        "purpose": "The floating hub window only (--shadow-window)."
+      },
+      {
+        "name": "raised",
+        "value": "0 1px 2px rgb(15 17 21 / 0.08), 0 8px 20px -12px rgb(15 17 21 / 0.25)",
+        "purpose": "Cards and raised tiles (--shadow-raised)."
+      },
+      {
+        "name": "raised-night",
+        "value": "0 1px 0 rgb(255 255 255 / 0.06) inset, 0 12px 28px -14px rgb(0 0 0 / 0.7)",
+        "purpose": "--shadow-raised re-pointed in .theme-night."
+      },
+      {
+        "name": "button-primary",
+        "value": "inset 0 1px 0 rgb(255 255 255 / 0.18), 0 6px 16px -8px rgb(15 17 21 / 0.35)",
+        "purpose": "Filled primary button."
+      },
+      {
+        "name": "plate",
+        "value": "0 1px 2px rgb(0 0 0 / 0.12), 0 2px 8px -4px rgb(0 0 0 / 0.2)",
+        "purpose": "Segmented control sliding plate."
+      },
+      {
+        "name": "dialog",
+        "value": "0 24px 60px -20px rgb(0 0 0 / 0.6)",
+        "purpose": "Modals; backdrop black 65%."
+      },
+      {
+        "name": "toast",
+        "value": "0 6px 20px -6px rgb(0 0 0 / 0.45)",
+        "purpose": "Toasts."
+      },
+      {
+        "name": "space-light",
+        "value": "260px disc, var(--color-ww-light), blur(56px), opacity 0.55, right -70px top -100px",
+        "purpose": "The Ma Sói space light (::after); drifts translate(-18px,14px) scale(1.08) on hover over 900ms."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "All arrivals."
+      },
+      {
+        "name": "ease-in",
+        "value": "cubic-bezier(0.4, 0, 1, 1)",
+        "purpose": "Exits (dialogs, backdrops), at dur-fast."
+      },
+      {
+        "name": "dur-fast",
+        "value": "150ms",
+        "purpose": "Hover, press, exits."
+      },
+      {
+        "name": "dur-base",
+        "value": "240ms",
+        "purpose": "Tab swap, dialog in, toast, accordion."
+      },
+      {
+        "name": "dur-slow",
+        "value": "420ms",
+        "purpose": "List settle, seat in, photo arrive, page content rise."
+      },
+      {
+        "name": "settle-stagger",
+        "value": "40ms per item, capped at 160ms",
+        "purpose": "Lists that appear as lists."
+      },
+      {
+        "name": "segmented-slide",
+        "value": "220ms ease-out",
+        "purpose": "Segmented plate travel."
+      },
+      {
+        "name": "stool-set",
+        "value": "520ms ease-out",
+        "purpose": "Ma Sói seat avatar set down / lifted on ready."
+      },
+      {
+        "name": "bar-grow",
+        "value": "700ms ease-out",
+        "purpose": "Vote and attendance bars counted out."
+      },
+      {
+        "name": "nightfall",
+        "value": "900ms ease-out fade",
+        "purpose": "TV going dark."
+      },
+      {
+        "name": "morph",
+        "value": "460ms ease-out, blur(2px) at 35%",
+        "purpose": "View-transition morphs: space-<appId>, leaf-<slug>, cover-<slug>; root crossfade 200ms; incoming content rises after 80ms."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "fade-only",
+        "purpose": "No travel, scale or blur; morphs instant; fades and colour changes remain."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ink in the hub, night violet in Ma Sói; 48px default.",
+      "html": "<button class=\"ds-btn-primary\">Người chơi</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;border:0;border-radius:12px;background:var(--color-primary,#0f1115);color:var(--color-on-primary,#fff);font:600 16px/1.5 var(--font-sans,\"Mona Sans\",system-ui,sans-serif);box-shadow:inset 0 1px 0 rgb(255 255 255/.18),0 6px 16px -8px rgb(15 17 21/.35);cursor:pointer;transition:background-color 150ms,transform 150ms}.ds-btn-primary:hover{background:var(--color-primary-hover,#2a2d35)}.ds-btn-primary:active{transform:scale(.98)}.ds-btn-primary:focus-visible{outline:2px solid var(--color-primary,#0f1115);outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "White surface with a strong hairline.",
+      "html": "<button class=\"ds-btn-secondary\">Màn hình TV</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border:1px solid var(--color-line-strong,rgb(15 17 21/.16));border-radius:12px;background:var(--color-surface,#fff);color:var(--color-fg,#0f1115);font:600 16px/1.5 var(--font-sans,\"Mona Sans\",system-ui,sans-serif);box-shadow:0 1px 2px rgb(0 0 0/.06);cursor:pointer;transition:background-color 150ms,transform 150ms}.ds-btn-secondary:hover{background:var(--color-surface-2,#f0f1f5)}.ds-btn-secondary:active{transform:scale(.98)}.ds-btn-secondary:focus-visible{outline:2px solid var(--color-primary,#0f1115);outline-offset:2px}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "48px field; focus turns the border primary with a soft ring.",
+      "html": "<input class=\"ds-input\" placeholder=\"ABC123\">",
+      "css": ".ds-input{width:100%;min-height:48px;padding:0 16px;border:1px solid var(--color-line-strong,rgb(15 17 21/.16));border-radius:12px;background:var(--color-surface,#fff);color:var(--color-fg,#0f1115);font:400 16px/1.5 var(--font-sans,\"Mona Sans\",system-ui,sans-serif);transition:border-color 150ms,box-shadow 150ms}.ds-input::placeholder{color:var(--color-muted,#5f6474)}.ds-input:focus{outline:none;border-color:var(--color-primary,#0f1115);box-shadow:0 0 0 4px color-mix(in oklab,var(--color-primary,#0f1115) 15%,transparent)}"
+    },
+    {
+      "name": "Hub Tabs (Segmented)",
+      "kind": "nav",
+      "refersTo": "segmented",
+      "description": "Trang chủ / Thành viên; a white plate slides between options. Both tabs always render.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\"><span class=\"ds-seg-plate\"></span><button class=\"ds-seg-opt is-on\" role=\"radio\" aria-checked=\"true\">Trang chủ</button><button class=\"ds-seg-opt\" role=\"radio\" aria-checked=\"false\">Thành viên</button></div>",
+      "css": ".ds-seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:208px;padding:4px;border-radius:12px;background:var(--color-surface-2,#f0f1f5);box-shadow:inset 0 0 0 1px var(--color-line,rgb(15 17 21/.08))}.ds-seg-plate{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/2);border-radius:8px;background:var(--color-plate,#fff);box-shadow:0 1px 2px rgb(0 0 0/.12),0 2px 8px -4px rgb(0 0 0/.2);transition:transform 220ms cubic-bezier(.16,1,.3,1)}.ds-seg:has(.ds-seg-opt:nth-of-type(2):hover) .ds-seg-plate{transform:translateX(100%)}.ds-seg-opt{position:relative;min-height:44px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--color-muted,#5f6474);font:600 14px/1.4 var(--font-sans,\"Mona Sans\",system-ui,sans-serif);cursor:pointer;transition:color 120ms}.ds-seg-opt.is-on,.ds-seg-opt:hover{color:var(--color-fg,#0f1115)}.ds-seg-opt:focus-visible{outline:2px solid var(--color-primary,#0f1115);outline-offset:2px}"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "44px pill on wash; selected inverts to ink.",
+      "html": "<button class=\"ds-chip is-on\" aria-pressed=\"true\">Tất cả (12)</button><button class=\"ds-chip\" aria-pressed=\"false\">Ma Sói</button>",
+      "css": ".ds-chip{min-height:44px;padding:0 16px;margin-right:6px;border:0;border-radius:9999px;background:var(--color-surface-2,#f0f1f5);color:color-mix(in oklab,var(--color-fg,#0f1115) 80%,transparent);font:600 14px/1.4 var(--font-sans,\"Mona Sans\",system-ui,sans-serif);cursor:pointer;transition:background-color 200ms}.ds-chip:hover{background:var(--color-surface-3,#e3e5ec)}.ds-chip.is-on{background:var(--color-fg,#0f1115);color:var(--color-bg,#fbfbfd)}.ds-chip:focus-visible{outline:2px solid var(--color-primary,#0f1115);outline-offset:2px}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "16px radius surface with hairline and raised shadow.",
+      "html": "<section class=\"ds-card\"><h2 class=\"ds-card-title\">Vào phòng</h2><p class=\"ds-card-body\">6 ký tự, xem trên màn hình chung.</p></section>",
+      "css": ".ds-card{padding:16px;border:1px solid var(--color-line,rgb(15 17 21/.08));border-radius:16px;background:var(--color-surface,#fff);box-shadow:var(--shadow-raised,0 1px 2px rgb(15 17 21/.08),0 8px 20px -12px rgb(15 17 21/.25));font-family:var(--font-sans,\"Mona Sans\",system-ui,sans-serif)}.ds-card-title{margin:0 0 12px;font-size:17px;font-weight:650;letter-spacing:-.015em;line-height:1.25;color:var(--color-fg,#0f1115)}.ds-card-body{margin:0;font-size:12px;color:var(--color-muted,#5f6474)}"
+    },
+    {
+      "name": "Ma Sói Space",
+      "kind": "custom",
+      "refersTo": "space-werewolf",
+      "description": "Signature: the violet colour field with its own light and a frosted pill; morph source space-werewolf.",
+      "html": "<a class=\"ds-space-ww\" href=\"#\"><span class=\"ds-space-title\">Ma Sói</span><span class=\"ds-space-tag\">Ngồi cùng nhau, chơi trên điện thoại.</span><span class=\"ds-space-pill\">Mở phòng →</span></a>",
+      "css": ".ds-space-ww{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;min-height:192px;padding:20px;border-radius:20px;color:#fff;text-decoration:none;background:linear-gradient(140deg,#3b2a8f,#1d1546 72%);font-family:var(--font-sans,\"Mona Sans\",system-ui,sans-serif)}.ds-space-ww::after{content:\"\";position:absolute;z-index:-1;width:260px;height:260px;right:-70px;top:-100px;border-radius:9999px;background:#7b61ff;filter:blur(56px);opacity:.55;transition:transform 900ms cubic-bezier(.16,1,.3,1)}.ds-space-ww:hover::after{transform:translate(-18px,14px) scale(1.08)}.ds-space-title{font-size:2.5rem;font-weight:800;letter-spacing:-.035em;line-height:1.04}.ds-space-tag{font-size:14px;color:rgb(255 255 255/.75);max-width:34ch}.ds-space-pill{align-self:flex-start;display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:9999px;font-size:14px;font-weight:600;background:rgb(255 255 255/.16);border:1px solid rgb(255 255 255/.28);backdrop-filter:blur(8px)}.ds-space-ww:focus-visible{outline:2px solid #0f1115;outline-offset:2px}"
+    },
+    {
+      "name": "Badminton Space (coming soon)",
+      "kind": "custom",
+      "refersTo": "space-badminton",
+      "description": "Slim grass-green field with a Sắp có pill.",
+      "html": "<div class=\"ds-space-bt\"><span class=\"ds-bt-name\">Giải cầu lông</span><span class=\"ds-bt-soon\">Sắp có</span></div>",
+      "css": ".ds-space-bt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:72px;padding:12px 20px;border-radius:20px;color:#16330a;background:linear-gradient(140deg,#d7f0c4,#a6d98a);font-family:var(--font-sans,\"Mona Sans\",system-ui,sans-serif)}.ds-bt-name{font-weight:650;letter-spacing:-.015em}.ds-bt-soon{padding:4px 10px;border-radius:9999px;background:rgb(255 255 255/.55);font-size:12px;font-weight:600}"
+    },
+    {
+      "name": "Timeline Row with Date Tile",
+      "kind": "custom",
+      "refersTo": "date-leaf",
+      "description": "Signature: date tile, title, 13px meta; tile and cover morph as leaf-<slug> / cover-<slug>.",
+      "html": "<a class=\"ds-row\" href=\"#\"><span class=\"ds-leaf\"><b>14</b><small>T7 · Th 9</small></span><span class=\"ds-row-text\"><span class=\"ds-row-title\">Ma Sói đêm thứ bảy</span><span class=\"ds-row-meta\">Ma Sói · 9 người · 12 ảnh</span></span></a>",
+      "css": ".ds-row{display:flex;align-items:flex-start;gap:14px;padding:10px;border-radius:16px;color:var(--color-fg,#0f1115);text-decoration:none;font-family:var(--font-sans,\"Mona Sans\",system-ui,sans-serif);transition:background-color 150ms}.ds-row:hover{background:var(--color-surface-2,#f0f1f5)}.ds-row:focus-visible{outline:2px solid var(--color-primary,#0f1115);outline-offset:2px}.ds-leaf{display:flex;flex-direction:column;align-items:center;justify-content:center;width:48px;height:52px;flex-shrink:0;border-radius:12px;background:var(--color-surface-2,#f0f1f5)}.ds-row:hover .ds-leaf{background:var(--color-surface-3,#e3e5ec)}.ds-leaf b{font-size:20px;font-weight:800;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums}.ds-leaf small{margin-top:4px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.025em;color:var(--color-muted,#5f6474)}.ds-row-text{display:flex;flex-direction:column;gap:2px;padding-top:2px}.ds-row-title{font-size:17px;font-weight:650;letter-spacing:-.015em;line-height:1.375}.ds-row-meta{font-size:13px;color:var(--color-muted,#5f6474)}"
+    },
+    {
+      "name": "Avatar",
+      "kind": "custom",
+      "refersTo": "avatar",
+      "description": "Soft hue disc from seat id or name via hueFor; decorative, never role or team.",
+      "html": "<span class=\"ds-avatar\" style=\"--h:260\">TA</span><span class=\"ds-avatar\" style=\"--h:307\">MN</span><span class=\"ds-avatar\" style=\"--h:354\">LH</span>",
+      "css": ".ds-avatar{--h:260;display:inline-grid;place-items:center;width:40px;height:40px;margin-right:6px;border-radius:9999px;background:oklch(.92 .05 var(--h));color:oklch(.38 .11 var(--h));font:700 14px/1 var(--font-sans,\"Mona Sans\",system-ui,sans-serif);letter-spacing:-.01em;transition:background-color 400ms cubic-bezier(.16,1,.3,1)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Spaces",
+    "overview": "The hub is a sharp, neutral shell: a cool grey page holding one floating white window, set in ink and hairlines, with nothing coloured except what belongs to an app. Each app owns a living colour space: Ma Sói a deep violet field lit by a blurred violet light, Giải cầu lông a grass-green field. Opening an app carries you into its space; the hub's violet card morphs into the Ma Sói header and the whole app then lives inside the violet night.\n\nDensity is calm and phone-first: one column, generous row padding, a single heavy display face used tightly and a quieter title weight. Depth is a hairline plus a soft long shadow; glass appears only on a space's own pill. The craft bar is Linear / Apple / Arc; the world is its own. It replaced the earlier \"Quán Vỉa Hè\" signboard-and-plastic-stools costume, which read as old and cheap, and it equally refuses the one-accent grey dashboard.\n\nThe group is in one room with phones in hand and a TV on the wall, so the same system has to scale from a 390px phone to an 11rem number read across a living room, and it must never leak secret game information through layout or colour.",
+    "keyCharacteristics": [
+      "Neutral ink-on-white hub shell; colour lives only inside app spaces.",
+      "One floating window per hub page (26px corners, hairline + long soft shadow).",
+      "App spaces: gradient colour fields with their own light, morphing into the app via view transitions.",
+      "Ma Sói re-points every semantic token to a violet night (`.theme-night`).",
+      "Mona Sans throughout: 800 display with tight tracking, 650 titles, sentence case.",
+      "People as soft hue discs tinted by seat or name, never by role.",
+      "Things arrive slow on an expo-out curve and leave faster than they came."
+    ],
+    "rules": [
+      {
+        "name": "The Neutral Shell Rule",
+        "body": "In the light hub, `primary` is ink (#0f1115). No brand hue is introduced into the shell; a hub control that wants emphasis uses ink, inverted ink, or weight.",
+        "section": "colors"
+      },
+      {
+        "name": "The Owned Colour Rule",
+        "body": "Violet belongs to Ma Sói (its space and its night theme); green belongs to badminton. Neither colour appears anywhere else, and a new app gets its own space colour rather than borrowing one.",
+        "section": "colors"
+      },
+      {
+        "name": "The Re-point Rule",
+        "body": "Components use only the semantic token names. `.theme-night` re-points them; components never hardcode a night value or branch on theme.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Secret Colour Rule",
+        "body": "Colour and layout never reveal hidden game state. Team colours appear only on surfaces where that role is already known to the viewer.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Eyebrow Rule",
+        "body": "No small uppercase or tracked label sits above a title. Headings stand on their own; context lives in a meta line below the title or in a count pill beside it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "Display and titles are sentence case. Uppercase is reserved for room codes and the date tile's micro line.",
+        "section": "typography"
+      },
+      {
+        "name": "The Glass Belongs To Spaces Rule",
+        "body": "The frosted pill (16% white, 28% white border, 8px blur) appears only on a colour space. The one other blur in the system is the sticky year scrim over the timeline.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep the hub shell neutral: `primary` is ink (#0f1115) outside Ma Sói.",
+      "Do put Ma Sói screens inside `.theme-night` and let the semantic tokens re-point; night primary is #6c55f0.",
+      "Do give every new app its own space colour, gradient and on-space text colour, fixed across themes.",
+      "Do keep every touch target at least 44px tall.",
+      "Do derive avatar hue from seat id or name with `hueFor`, and always show the name beside the disc.",
+      "Do always render both hub tabs, Trang chủ and Thành viên, with an empty state rather than a hidden tab.",
+      "Do name shared-element morphs `space-<appId>`, `leaf-<slug>` and `cover-<slug>`, and keep the reduced-motion fallbacks.",
+      "Do use `tabular-nums` for counts, years, dates, codes and timers."
+    ],
+    "donts": [
+      "Don't use violet anywhere except the Ma Sói space and its night theme, or green except badminton.",
+      "Don't let avatar hue, seat order, layout or any colour encode a role or team.",
+      "Don't put an eyebrow (small uppercase or tracked label) above a title.",
+      "Don't use frosted glass outside a colour space.",
+      "Don't hardcode hex values in components; use the semantic tokens so the night theme can re-point them.",
+      "Don't bring back the signboard, condensed caps or plastic-stool costume of the discarded \"Quán Vỉa Hè\" world."
+    ]
+  }
+}

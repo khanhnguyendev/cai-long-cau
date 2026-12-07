@@ -1,20 +1,19 @@
 'use client';
-import Link from 'next/link';
 import { useActionState } from 'react';
-import { ChevronLeft, KeyRound } from 'lucide-react';
+import { KeyRound } from 'lucide-react';
 import { Alert, Button, Card, Field, ToastProvider, inputCls } from '@/platform/ui/ui';
 import { login } from '../server/actions';
+import { SignBar, Window } from '../components/SignBar';
 
 export function AdminFrame({ children, back = { href: '/', label: 'CLC' } }: { children: React.ReactNode; back?: { href: string; label: string } }) {
   return (
     <ToastProvider>
-      <main className="safe-pad mx-auto flex min-h-dvh max-w-3xl flex-col gap-4 pt-3">
-        <Link href={back.href} className="inline-flex min-h-11 w-fit items-center gap-1 rounded-lg pr-3 text-sm font-semibold text-muted hover:text-fg">
-          <ChevronLeft className="size-5" aria-hidden />
-          {back.label}
-        </Link>
-        {children}
-      </main>
+      <Window>
+        <SignBar back={back}>
+          <span className="font-title text-sm text-muted">Quản trị</span>
+        </SignBar>
+        <main className="flex w-full flex-1 flex-col gap-4 px-3 pb-8 pt-3 sm:px-6">{children}</main>
+      </Window>
     </ToastProvider>
   );
 }
@@ -22,7 +21,7 @@ export function AdminFrame({ children, back = { href: '/', label: 'CLC' } }: { c
 export function LoginForm() {
   const [state, action, pending] = useActionState(login, { error: null });
   return (
-    <Card title="Đăng nhập quản trị" className="mx-auto w-full max-w-sm">
+    <Card title="Đăng nhập quản trị" className="mx-auto mt-6 w-full max-w-sm">
       <form action={action} className="flex flex-col gap-4">
         <Field id="passcode" label="Mã quản trị" error={state.error ?? undefined} hint="Mã được đặt trong biến môi trường CLC_ADMIN_PASSCODE.">
           <input id="passcode" name="passcode" type="password" autoComplete="current-password" required className={inputCls} />

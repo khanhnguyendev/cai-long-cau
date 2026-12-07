@@ -11,12 +11,12 @@ export function Gallery({ photos, title }: { photos: PhotoView[]; title: string 
 
   return (
     <>
-      <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
+      <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-2">
         {photos.map((p, i) => (
           <li key={p.id}>
             <button
               type="button"
-              className="block aspect-square w-full cursor-pointer overflow-hidden rounded-lg bg-surface-2"
+              className="block aspect-square w-full cursor-pointer overflow-hidden rounded-xl bg-surface-2"
               onClick={(e) => {
                 lastTrigger.current = e.currentTarget;
                 setOpen(i);
@@ -97,14 +97,14 @@ function Lightbox({
     }
   }, [index, photos]);
 
-  const btn = 'grid size-12 cursor-pointer place-items-center rounded-full bg-white/10 text-white hover:bg-white/20';
+  const btn = 'grid size-12 cursor-pointer place-items-center rounded-xl bg-white/10 text-white hover:bg-white/25';
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={`Ảnh ${index + 1}/${photos.length} – ${title}`}
-      className="fixed inset-0 z-50 flex flex-col bg-black text-white"
+      className="lightbox-in fixed inset-0 z-50 flex flex-col bg-[#0b0c0d] text-white"
       onPointerDown={(e) => (swipe.current = { x: e.clientX, y: e.clientY })}
       onPointerUp={(e) => {
         const s = swipe.current;
@@ -117,7 +117,7 @@ function Lightbox({
       }}
     >
       <div className="flex items-center justify-between gap-2 p-3" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
-        <span className="px-2 text-sm font-semibold tabular" aria-live="polite">
+        <span className="px-2 font-title text-lg tabular" aria-live="polite">
           {index + 1} / {photos.length}
         </span>
         <div className="flex gap-2">
@@ -137,7 +137,7 @@ function Lightbox({
           height={p.height}
           alt={p.caption ?? `Ảnh ${index + 1} – ${title}`}
           unoptimized
-          className="max-h-full w-auto max-w-full select-none object-contain"
+          className="photo-in max-h-full w-auto max-w-full select-none object-contain"
           draggable={false}
         />
         {photos.length > 1 && (

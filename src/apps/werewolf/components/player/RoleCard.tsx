@@ -40,13 +40,13 @@ export function RoleCard({ v }: { v: PlayerView }) {
         onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && !e.repeat && start()}
         onKeyUp={stop}
         onBlur={stop}
-        className="relative block aspect-[3/4] w-full max-w-sm cursor-pointer touch-none select-none overflow-hidden rounded-3xl border border-line bg-gradient-to-b from-surface-3 to-surface p-6 text-left mx-auto"
+        className="relative mx-auto block aspect-[3/4] w-full max-w-sm cursor-pointer touch-none select-none overflow-hidden rounded-2xl border border-line-strong bg-surface-2 p-6 text-left shadow-[0_18px_40px_-18px_rgb(0_0_0/0.8)]"
       >
-        <div className={cx('flex h-full flex-col transition-[filter,opacity] duration-150', shown ? 'opacity-100 blur-0' : 'opacity-0 blur-xl')} aria-hidden={!shown}>
+        <div className={cx('flex h-full flex-col transition-[filter,opacity,transform] duration-200 ease-out', shown ? 'scale-100 opacity-100 blur-0' : 'scale-[0.97] opacity-0 blur-xl')} aria-hidden={!shown}>
           {def ? (
             <>
-              <p className="text-sm font-semibold uppercase tracking-widest text-muted">Vai của bạn</p>
-              <h2 className="mt-2 text-4xl font-extrabold leading-tight">{def.name}</h2>
+              <p className="font-title text-sm text-muted">Vai của bạn</p>
+              <h2 className="mt-1 font-display text-6xl">{def.name}</h2>
               <div className="mt-3">{v.me.team && <TeamBadge team={v.me.team} />}</div>
               <p className="mt-6 text-lg leading-relaxed text-fg/90">{def.short}</p>
               {v.knowledge.length > 0 && (
@@ -65,7 +65,7 @@ export function RoleCard({ v }: { v: PlayerView }) {
           <div className="absolute inset-0 grid place-items-center text-center">
             <div>
               <Eye className="mx-auto size-12 text-moon" aria-hidden />
-              <p className="mt-3 text-xl font-bold">Nhấn giữ để xem</p>
+              <p className="mt-3 font-display text-4xl">Nhấn giữ để xem</p>
               <p className="mt-1 text-sm text-muted">Che màn hình khỏi người bên cạnh</p>
             </div>
           </div>
