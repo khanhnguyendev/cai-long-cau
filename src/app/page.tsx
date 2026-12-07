@@ -92,14 +92,11 @@ export default async function Hub() {
   );
 
   const members = showPeople ? (
-    <section aria-labelledby="attendance" className="flex flex-col gap-3 px-3 pb-6 pt-2 sm:px-6">
-      <div className="flex items-baseline justify-between gap-3 px-1">
-        <h2 id="attendance" className="font-title text-lg">
-          Lịch sử tham dự
-        </h2>
-        <span className="text-sm text-muted">{data.people!.length} thành viên</span>
-      </div>
-      <AttendanceHistory people={data.people!} totalEvents={data.events.filter((e) => e.attendees !== null).length} />
+    <section aria-labelledby="attendance" className="flex flex-col gap-4 px-3 pb-6 pt-2 sm:px-6">
+      <h2 id="attendance" className="px-1 font-title text-lg">
+        Lịch sử tham dự
+      </h2>
+      <AttendanceHistory people={data.people!} events={data.events.filter((e) => !!e.attendees?.length)} />
     </section>
   ) : (
     <div className="mx-3 mb-6 mt-2 rounded-2xl bg-surface-2/60 p-8 text-center text-sm text-muted sm:mx-6">Chưa có lịch sử tham dự để hiển thị.</div>
