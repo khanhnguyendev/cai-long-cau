@@ -11,10 +11,10 @@ export const TEAM_STYLE: Record<Team, { label: string; cls: string; Icon: typeof
 };
 
 export function RoleChip({ role, team, className }: { role: RoleId | null; team?: Team; className?: string }) {
-  if (!role) return <span className={cx('rounded-full border border-line px-2 py-0.5 text-xs text-muted', className)}>Chưa rõ</span>;
+  if (!role) return <span className={cx('rounded-md border border-line px-1.5 py-0.5 text-xs text-muted', className)}>Chưa rõ</span>;
   const t = TEAM_STYLE[team ?? ROLES[role].team];
   return (
-    <span className={cx('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold', t.cls, className)}>
+    <span className={cx('inline-flex items-center gap-1 rounded-xl border px-2 py-0.5 text-xs font-semibold', t.cls, className)}>
       <t.Icon className="size-3.5" aria-hidden />
       {ROLES[role].name}
     </span>
@@ -24,7 +24,7 @@ export function RoleChip({ role, team, className }: { role: RoleId | null; team?
 export function TeamBadge({ team }: { team: Team }) {
   const t = TEAM_STYLE[team];
   return (
-    <span className={cx('inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold', t.cls)}>
+    <span className={cx('inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 font-title text-sm', t.cls)}>
       <t.Icon className="size-4" aria-hidden />
       {t.label}
     </span>

@@ -29,6 +29,7 @@ export default function Rejoin() {
 
   return (
     <main className="safe-pad mx-auto max-w-lg pt-10">
+      <h1 className="mb-4 border-b border-line pb-2 font-display text-5xl">Ma Sói</h1>
       <Card title="Vào lại bằng mã">
         <form className="space-y-4" onSubmit={submit}>
           <p className="text-sm text-muted">Đổi sang thiết bị khác? Xin quản trò một mã vào lại (dùng một lần, hết hạn sau 10 phút).</p>

@@ -30,7 +30,7 @@ export function PlayersPanel({ g, code, online, isDemo }: { g: GMView; code: str
               {!p.bot && <OfflineDot offline={!online.has(`p:${p.id}`)} />}
               <span className="ml-auto flex gap-1">
                 {isDemo && p.bot && (
-                  <a className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-moon" href={`/werewolf/r/${code}/play?as=${p.id}`} target="_blank" rel="noreferrer">
+                  <a className="inline-flex min-h-10 items-center gap-1 rounded-xl px-2 text-sm font-semibold text-moon" href={`/werewolf/r/${code}/play?as=${p.id}`} target="_blank" rel="noreferrer">
                     <ExternalLink className="size-4" aria-hidden /> Mở
                   </a>
                 )}
@@ -59,7 +59,7 @@ export function PlayersPanel({ g, code, online, isDemo }: { g: GMView; code: str
         {issued && (
           <div className="mt-3 rounded-xl border border-moon/40 bg-moon/10 p-3 text-center">
             <p className="text-sm">Mã vào lại cho {s.seats.find((p) => p.id === issued.seat)?.name} (dùng một lần, 10 phút):</p>
-            <p className="tabular text-4xl font-extrabold tracking-[0.3em]">{issued.code}</p>
+            <p className="tabular text-4xl font-title tracking-[0.3em]">{issued.code}</p>
             <p className="text-xs text-muted">Người chơi vào trang chủ → “Vào lại bằng mã”. Thiết bị cũ sẽ mất quyền truy cập.</p>
           </div>
         )}

@@ -19,7 +19,7 @@ export function RecapText({ text }: { text: string }) {
         }
         if (lines.length === 1 && b.startsWith('## ')) {
           return (
-            <h3 key={i} className="pt-2 text-lg font-bold">
+            <h3 key={i} className="pt-3 font-title text-xl">
               {b.slice(3)}
             </h3>
           );

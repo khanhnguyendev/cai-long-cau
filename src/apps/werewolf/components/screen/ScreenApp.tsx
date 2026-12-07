@@ -42,8 +42,8 @@ export default function ScreenApp({ code }: { code: string }) {
       <section className="flex min-w-0 flex-col gap-6">
         <header className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-2xl text-muted">Phòng {code}</p>
-            <h1 className="text-6xl font-extrabold">{phaseTitle(v)}</h1>
+            <p className="font-title text-2xl text-muted">Phòng <span className="tracking-[0.15em] text-fg">{code}</span></p>
+            <h1 className="mt-3 font-display text-8xl">{phaseTitle(v)}</h1>
           </div>
           <div className="flex items-center gap-3">
             {!connected && <span className="flex items-center gap-2 text-xl text-warn"><WifiOff className="size-6" aria-hidden />Mất kết nối</span>}
@@ -65,7 +65,7 @@ export default function ScreenApp({ code }: { code: string }) {
             <SeatCircle v={v} online={online} size={600} />
           </div>
           <div className="rounded-2xl border border-line bg-surface p-6">
-            <h2 className="mb-3 text-2xl font-bold">Nhật ký</h2>
+            <h2 className="mb-3 border-b border-line pb-2 font-title text-3xl">Nhật ký</h2>
             <div className="max-h-[32vh] overflow-y-auto pr-2">
               <PublicLog v={v} big limit={20} />
             </div>
@@ -78,12 +78,12 @@ export default function ScreenApp({ code }: { code: string }) {
 
 function NightScreen({ v }: { v: PublicView }) {
   return (
-    <main className="grid min-h-dvh place-items-center bg-black text-center" aria-live="polite">
-      <div>
-        <Moon className="mx-auto size-40 text-moon/80" aria-hidden />
-        <h1 className="mt-8 text-8xl font-extrabold">Đêm {v.nightNum}</h1>
-        <p className="mt-6 text-5xl text-muted">Đêm xuống, mọi người nhắm mắt.</p>
-        <p className="mt-10 text-3xl text-muted">Còn {v.aliveCount} người</p>
+    <main className="grid min-h-dvh place-items-center bg-[#070a0b] text-center" aria-live="polite">
+      <div className="nightfall">
+        <Moon className="mx-auto size-32 text-moon" aria-hidden />
+        <h1 className="mt-8 font-display text-[11rem] leading-[0.85]">Đêm {v.nightNum}</h1>
+        <p className="mt-8 text-5xl text-muted">Đêm xuống, mọi người nhắm mắt.</p>
+        <p className="mt-10 font-title text-3xl text-muted">Còn {v.aliveCount} người</p>
       </div>
     </main>
   );
@@ -94,24 +94,24 @@ function Lobby({ v, code, online }: { v: PublicView; code: string; online: Set<s
   const [qr, setQr] = useState<string | null>(null);
   const url = typeof window !== 'undefined' ? `${window.location.origin}/werewolf/j/${code}` : '';
   useEffect(() => {
-    if (url) QRCode.toDataURL(url, { margin: 1, width: 480, color: { dark: '#0b1020', light: '#ffffff' } }).then(setQr);
+    if (url) QRCode.toDataURL(url, { margin: 1, width: 480, color: { dark: '#0d1214', light: '#ffffff' } }).then(setQr);
   }, [url]);
   return (
     <div className="grid gap-8 lg:grid-cols-[auto_1fr]">
-      <div className="rounded-3xl bg-white p-5 text-center">
+      <div className="rounded-xl bg-white p-5 text-center shadow-[0_18px_40px_-18px_rgb(0_0_0/0.8)]">
         {/* eslint-disable-next-line @next/next/no-img-element -- data: URL QR */}
         {qr ? <img src={qr} alt={`Mã QR vào phòng ${code}`} className="size-80" /> : <div className="size-80" />}
       </div>
       <div className="space-y-6">
         <div>
-          <p className="text-3xl text-muted">Mã phòng</p>
-          <p className="text-[9rem] font-extrabold leading-none tracking-[0.15em] tabular">{code}</p>
+          <p className="font-title text-3xl text-muted">Mã phòng</p>
+          <p className="font-display text-[11rem] leading-[0.9] tracking-[0.08em] tabular">{code}</p>
           <p className="mt-2 text-2xl text-muted">Quét mã QR hoặc vào trang chủ và nhập mã.</p>
         </div>
       </div>
       <div className="space-y-4 lg:col-span-2">
         <div className="flex items-baseline justify-between gap-4">
-          <p className="text-4xl font-bold">Người chơi ({sum.total})</p>
+          <p className="font-display text-5xl">Người chơi ({sum.total})</p>
           <p className={cx('text-3xl font-semibold', sum.missing ? 'text-warn' : sum.allReady ? 'text-ok' : 'text-muted')}>
             {sum.missing ? `Cần thêm ${sum.missing} người` : sum.allReady ? 'Tất cả đã sẵn sàng!' : `${sum.ready}/${sum.total} sẵn sàng`}
           </p>
@@ -135,7 +135,7 @@ function DayScreen({ v }: { v: PublicView }) {
       {vote && (
         <div className="rounded-2xl border border-line bg-surface p-8">
           <div className="mb-6 flex items-center justify-between gap-4">
-            <h2 className="flex items-center gap-3 text-5xl font-extrabold">
+            <h2 className="flex items-center gap-3 font-display text-6xl">
               {vote.kind === 'captain' && <Crown className="size-12 text-moon" aria-hidden />}
               {vote.kind === 'captain' ? 'Bầu Đội Trưởng' : vote.kind === 'confirm' ? `${seatName(v, d.accused)}: Sống hay Chết?` : vote.round > 1 ? 'Bỏ phiếu lại' : 'Bỏ phiếu treo cổ'}
             </h2>
@@ -158,10 +158,10 @@ function DayScreen({ v }: { v: PublicView }) {
 function EndScreen({ v }: { v: PublicView }) {
   return (
     <div className="space-y-6">
-      <div className="rounded-3xl border border-moon/40 bg-moon/10 p-10 text-center">
-        <Trophy className="mx-auto size-24 text-moon" aria-hidden />
-        <h2 className="mt-4 text-7xl font-extrabold">{v.winner ? WINNER_LABEL[v.winner] : 'Kết thúc'}</h2>
-        {v.winners.length > 0 && <p className="mt-4 text-3xl text-muted">{v.winners.map((id) => seatName(v, id)).join(', ')}</p>}
+      <div className="space space-werewolf rounded-[28px] p-10 text-center text-white">
+        <Trophy className="mx-auto size-24" aria-hidden />
+        <h2 className="mt-4 font-display text-8xl">{v.winner ? WINNER_LABEL[v.winner] : 'Kết thúc'}</h2>
+        {v.winners.length > 0 && <p className="mt-4 text-3xl font-semibold">{v.winners.map((id) => seatName(v, id)).join(', ')}</p>}
       </div>
       <ul className="grid grid-cols-2 gap-3 2xl:grid-cols-3">
         {v.seats.map((s) => (

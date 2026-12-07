@@ -26,7 +26,7 @@ export function Lobby({ g, act, code, online }: { g: GMView; act: GmAct; code: s
       <Card
         title={`Người chơi (${n})`}
         action={
-          <a href={`/werewolf/r/${code}/screen`} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-moon">
+          <a href={`/werewolf/r/${code}/screen`} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1 rounded-xl px-2 text-sm font-semibold text-moon">
             <Tv className="size-4" aria-hidden /> Mở màn hình chung
           </a>
         }
@@ -47,7 +47,7 @@ export function Lobby({ g, act, code, online }: { g: GMView; act: GmAct; code: s
                 aria-label={`${p.name}: ${p.ready ? 'sẵn sàng' : 'chưa sẵn sàng'}. Bấm để đổi`}
                 title="Đánh dấu thay cho người không có điện thoại"
                 className={cx(
-                  'inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-semibold',
+                  'inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-xl px-2 text-xs font-semibold',
                   p.ready ? 'bg-ok/15 text-ok' : 'bg-surface-3 text-muted hover:text-fg',
                 )}
                 onClick={() => act({ type: 'set_ready', seat: p.id, ready: !p.ready })}
@@ -55,13 +55,13 @@ export function Lobby({ g, act, code, online }: { g: GMView; act: GmAct; code: s
                 {p.ready ? <Check className="size-4" aria-hidden /> : <Hourglass className="size-4" aria-hidden />}
                 <span className="max-sm:sr-only">{p.ready ? 'Sẵn sàng' : 'Chưa'}</span>
               </button>
-              <button type="button" aria-label={`Đưa ${p.name} lên`} className="grid size-10 cursor-pointer place-items-center rounded-lg hover:bg-surface-3" onClick={() => act({ type: 'move_seat', seat: p.id, dir: -1 })}>
+              <button type="button" aria-label={`Đưa ${p.name} lên`} className="grid size-10 cursor-pointer place-items-center rounded-2xl hover:bg-surface-3" onClick={() => act({ type: 'move_seat', seat: p.id, dir: -1 })}>
                 <ArrowUp className="size-4" aria-hidden />
               </button>
-              <button type="button" aria-label={`Đưa ${p.name} xuống`} className="grid size-10 cursor-pointer place-items-center rounded-lg hover:bg-surface-3" onClick={() => act({ type: 'move_seat', seat: p.id, dir: 1 })}>
+              <button type="button" aria-label={`Đưa ${p.name} xuống`} className="grid size-10 cursor-pointer place-items-center rounded-2xl hover:bg-surface-3" onClick={() => act({ type: 'move_seat', seat: p.id, dir: 1 })}>
                 <ArrowDown className="size-4" aria-hidden />
               </button>
-              <button type="button" aria-label={`Xóa ${p.name}`} className="grid size-10 cursor-pointer place-items-center rounded-lg text-danger-fg hover:bg-surface-3" onClick={() => confirm(`Xóa ${p.name} khỏi phòng?`) && act({ type: 'remove_seat', seat: p.id })}>
+              <button type="button" aria-label={`Xóa ${p.name}`} className="grid size-10 cursor-pointer place-items-center rounded-2xl text-danger-fg hover:bg-surface-3" onClick={() => confirm(`Xóa ${p.name} khỏi phòng?`) && act({ type: 'remove_seat', seat: p.id })}>
                 <Trash2 className="size-4" aria-hidden />
               </button>
             </li>
@@ -107,11 +107,11 @@ export function Lobby({ g, act, code, online }: { g: GMView; act: GmAct; code: s
                     <RoleChip role={r} />
                     <p className="mt-0.5 truncate text-xs text-muted">{ROLES[r].short}</p>
                   </div>
-                  <button type="button" aria-label={`Bớt ${ROLES[r].name}`} disabled={c === 0} className="grid size-11 cursor-pointer place-items-center rounded-lg bg-surface-2 disabled:opacity-30" onClick={() => setCount(r, c - step)}>
+                  <button type="button" aria-label={`Bớt ${ROLES[r].name}`} disabled={c === 0} className="grid size-11 cursor-pointer place-items-center rounded-2xl bg-surface-2 disabled:opacity-30" onClick={() => setCount(r, c - step)}>
                     <Minus className="size-4" aria-hidden />
                   </button>
                   <span className="tabular w-6 text-center font-bold">{c}</span>
-                  <button type="button" aria-label={`Thêm ${ROLES[r].name}`} className="grid size-11 cursor-pointer place-items-center rounded-lg bg-surface-2" onClick={() => setCount(r, c + step)}>
+                  <button type="button" aria-label={`Thêm ${ROLES[r].name}`} className="grid size-11 cursor-pointer place-items-center rounded-2xl bg-surface-2" onClick={() => setCount(r, c + step)}>
                     <Plus className="size-4" aria-hidden />
                   </button>
                 </li>
@@ -130,7 +130,7 @@ export function Lobby({ g, act, code, online }: { g: GMView; act: GmAct; code: s
                       type="button"
                       aria-pressed={on}
                       onClick={() => act({ type: 'update_settings', patch: { actorCards: on ? s.settings.actorCards.filter((x) => x !== r) : [...s.settings.actorCards, r].slice(0, 3) } })}
-                      className={cx('min-h-10 cursor-pointer rounded-full border px-3 text-sm font-semibold', on ? 'border-primary bg-primary/25' : 'border-line')}
+                      className={cx('min-h-10 cursor-pointer rounded-xl border px-3 text-sm font-semibold', on ? 'border-primary bg-primary/25' : 'border-line')}
                     >
                       {ROLES[r].name}
                     </button>

@@ -39,7 +39,7 @@ export function SpeakerBox({ v, me, big }: { v: PublicView; me?: number; big?: b
       ) : (
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <p className={cx('flex items-center gap-2 truncate font-extrabold', big ? 'text-6xl' : 'text-2xl')}>
+            <p className={cx('flex items-center gap-2 truncate font-title', big ? 'text-6xl' : 'text-2xl')}>
               <Mic className={cx('shrink-0 text-moon', big ? 'size-12' : 'size-6')} aria-hidden />
               {mine ? 'Đến lượt bạn!' : seatName(v, sp.current)}
             </p>

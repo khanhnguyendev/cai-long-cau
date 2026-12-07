@@ -42,7 +42,7 @@ export function NightControl({ g, act, isDemo }: { g: GMView; act: GmAct; isDemo
           <li
             key={st.key}
             className={cx(
-              'flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold',
+              'flex items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-semibold',
               i === night.idx ? 'border-moon bg-moon/15 text-moon' : i < night.idx ? 'border-line text-muted line-through' : 'border-line text-muted',
             )}
           >
@@ -56,7 +56,7 @@ export function NightControl({ g, act, isDemo }: { g: GMView; act: GmAct; isDemo
         title={
           <span className="flex items-center gap-2">
             Đêm {night.n} · {STEP_LABEL[step.key]}
-            {!step.actors.length && step.key !== 'identify' && <span className="rounded-full bg-surface-3 px-2 py-0.5 text-xs text-muted">mồi giả</span>}
+            {!step.actors.length && step.key !== 'identify' && <span className="rounded-md bg-surface-3 px-2 py-0.5 text-xs text-muted">mồi giả</span>}
           </span>
         }
         action={auto ? <Countdown deadline={step.endAt ?? step.deadline} paused={null} size="sm" /> : null}

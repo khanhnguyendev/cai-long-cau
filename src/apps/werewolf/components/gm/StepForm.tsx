@@ -55,7 +55,7 @@ export function StepForm({ s, step, witchVictims, onSubmit, busy, submitLabel = 
           <p className="text-sm text-muted">Gọi từng vai giơ tay, chọn vai rồi chạm vào người giơ tay. Người không được chọn sẽ là Dân Làng.</p>
           <div className="flex flex-wrap gap-2">
             {identRoles.map((r) => (
-              <button key={r} type="button" onClick={() => setIdentRole(r)} className={cx('min-h-11 cursor-pointer rounded-full border px-3 text-sm font-semibold', identRole === r ? 'border-primary bg-primary/25' : 'border-line bg-surface-2')}>
+              <button key={r} type="button" onClick={() => setIdentRole(r)} className={cx('min-h-11 cursor-pointer rounded-xl border px-3 text-sm font-semibold', identRole === r ? 'border-primary bg-primary/25' : 'border-line bg-surface-2')}>
                 {roleName(r)} {(ident[r] ?? []).length}/{s.deck[r]}
               </button>
             ))}
@@ -216,7 +216,7 @@ export function StepForm({ s, step, witchVictims, onSubmit, busy, submitLabel = 
             {actor?.witchHeal && (
               <div className="mt-2 flex flex-wrap gap-2">
                 {witchVictims.map((id) => (
-                  <button key={id} type="button" onClick={() => setHeal(heal === id ? null : id)} className={cx('min-h-11 cursor-pointer rounded-full border px-4 font-semibold', heal === id ? 'border-ok bg-ok/20 text-ok' : 'border-line bg-surface-2')}>
+                  <button key={id} type="button" onClick={() => setHeal(heal === id ? null : id)} className={cx('min-h-11 cursor-pointer rounded-xl border px-4 font-semibold', heal === id ? 'border-ok bg-ok/20 text-ok' : 'border-line bg-surface-2')}>
                     Cứu {s.seats.find((p) => p.id === id)?.name}
                   </button>
                 ))}

@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { Be_Vietnam_Pro } from 'next/font/google';
+import { Mona_Sans } from 'next/font/google';
 import './globals.css';
 
-const font = Be_Vietnam_Pro({
-  variable: '--font-be-vietnam',
+const font = Mona_Sans({
+  variable: '--font-mona',
   subsets: ['vietnamese', 'latin'],
-  weight: ['400', '500', '600', '700', '800'],
+  axes: ['wdth'],
   display: 'swap',
 });
 
@@ -18,13 +18,13 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#0b1020',
+  themeColor: '#eceef3',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi" className={`${font.variable} h-full antialiased`}>
-      <body className="min-h-full night-sky">{children}</body>
+      <body className="min-h-full">{children}</body>
     </html>
   );
 }

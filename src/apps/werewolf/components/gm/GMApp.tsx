@@ -68,9 +68,9 @@ function GM({ code }: { code: string }) {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-2xl flex-col">
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-line bg-bg/90 px-4 py-3 backdrop-blur">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-line bg-bg px-4 py-3">
         <div>
-          <p className="text-lg font-bold">Quản trò · {phase}</p>
+          <p className="font-title text-xl leading-tight">Quản trò · {phase}</p>
           <p className="text-xs text-muted">
             Phòng <b className="tracking-widest text-fg">{code}</b> · {s.settings.nightMode === 'auto' ? 'đêm tự động' : 'đêm thủ công'} · còn {s.seats.filter((p) => p.alive).length}/{s.seats.length}
             {isDemo && <span className="ml-1 text-warn">· phòng thử</span>}
@@ -79,7 +79,7 @@ function GM({ code }: { code: string }) {
         {!connected && <span className="flex items-center gap-1 text-xs text-warn"><WifiOff className="size-4" aria-hidden />Mất kết nối</span>}
       </header>
 
-      <main className="flex-1 space-y-4 px-4 py-4 pb-28">
+      <main key={tab} className="tab-in flex-1 space-y-4 px-4 py-4 pb-28">
         {tab === 'control' && (
           <>
             {s.phase === 'lobby' && <Lobby g={g} act={act} code={code} online={online} />}
@@ -127,16 +127,16 @@ function GM({ code }: { code: string }) {
         {tab === 'settings' && <SettingsPanel st={s.settings} act={act} phase={s.phase} />}
       </main>
 
-      <nav className="safe-pad fixed inset-x-0 bottom-0 z-10 mx-auto grid max-w-2xl grid-cols-5 border-t border-line bg-bg/95 pt-1 backdrop-blur" aria-label="Điều hướng quản trò">
+      <nav className="safe-pad fixed inset-x-0 bottom-0 z-10 mx-auto grid max-w-2xl grid-cols-5 border-t border-line bg-bg" aria-label="Điều hướng quản trò">
         {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
             aria-current={tab === t.id ? 'page' : undefined}
-            className={cx('flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-semibold', tab === t.id ? 'text-moon' : 'text-muted')}
+            className={cx('flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 border-t-2 text-xs font-semibold transition-colors duration-150', tab === t.id ? 'border-primary text-fg [&>svg]:-translate-y-0.5 [&>svg]:text-primary' : 'border-transparent text-muted hover:text-fg')}
           >
-            <t.Icon className="size-5" aria-hidden />
+            <t.Icon className="size-5 transition-transform duration-200" aria-hidden />
             {t.label}
           </button>
         ))}

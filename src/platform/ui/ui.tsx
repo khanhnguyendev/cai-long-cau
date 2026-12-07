@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { AlertTriangle, CheckCircle2, Crown, Loader2, Skull, VoteIcon, WifiOff, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Crown, Info, Loader2, Skull, VoteIcon, WifiOff, X, XCircle } from 'lucide-react';
 import { serverNow } from '@/platform/client/api';
 
 import { cx } from './cx';
@@ -9,11 +9,11 @@ export { cx };
 // ---------- Button ----------
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
 const VARIANT: Record<Variant, string> = {
-  primary: 'bg-primary text-on-primary hover:bg-primary-hover',
-  secondary: 'bg-surface-2 text-fg hover:bg-surface-3 border border-line',
+  primary: 'bg-primary text-on-primary hover:bg-primary-hover shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_6px_16px_-8px_rgb(15_17_21/0.35)]',
+  secondary: 'bg-surface text-fg border border-line-strong shadow-[0_1px_2px_rgb(0_0_0/0.06)] hover:bg-surface-2',
   ghost: 'bg-transparent text-fg hover:bg-surface-2',
-  danger: 'bg-danger text-white hover:bg-red-700',
-  success: 'bg-emerald-600 text-white hover:bg-emerald-700',
+  danger: 'bg-danger text-white hover:brightness-110 shadow-[inset_0_1px_0_rgb(255_255_255/0.18)]',
+  success: 'bg-ok-strong text-white hover:brightness-110 shadow-[inset_0_1px_0_rgb(255_255_255/0.18)]',
 };
 
 export function Button({
@@ -26,12 +26,12 @@ export function Button({
   disabled,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg' | 'xl'; loading?: boolean; icon?: ReactNode }) {
-  const sz = { sm: 'min-h-10 px-3 text-sm', md: 'min-h-12 px-4 text-base', lg: 'min-h-14 px-5 text-lg', xl: 'min-h-16 px-6 text-xl' }[size];
+  const sz = { sm: 'min-h-11 px-3 text-sm', md: 'min-h-12 px-4 text-base', lg: 'min-h-14 px-5 text-lg', xl: 'min-h-16 px-6 text-xl' }[size];
   return (
     <button
       type="button"
       className={cx(
-        'inline-flex cursor-pointer select-none items-center justify-center gap-2 rounded-xl font-semibold transition-colors duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45',
+        'inline-flex cursor-pointer select-none items-center justify-center gap-2 rounded-xl font-semibold transition-[background-color,filter,transform,box-shadow] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45',
         VARIANT[variant],
         sz,
         className,
@@ -49,10 +49,10 @@ export function Button({
 // ---------- Card ----------
 export function Card({ className, children, title, action }: { className?: string; children: ReactNode; title?: ReactNode; action?: ReactNode }) {
   return (
-    <section className={cx('rounded-2xl border border-line bg-surface p-4', className)}>
+    <section className={cx('rounded-2xl border border-line bg-surface p-4 shadow-raised', className)}>
       {(title || action) && (
         <div className="mb-3 flex items-center justify-between gap-2">
-          {title && <h2 className="text-base font-bold text-fg">{title}</h2>}
+          {title && <h2 className="font-title text-[1.0625rem] leading-tight text-fg">{title}</h2>}
           {action}
         </div>
       )}
@@ -77,9 +77,9 @@ export function SwitchRow({ label, desc, checked, onChange, disabled }: { label:
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={cx('relative h-7 w-12 shrink-0 rounded-full transition-colors duration-150', checked ? 'bg-primary' : 'bg-surface-3')}
+        className={cx('relative h-7 w-12 shrink-0 rounded-full transition-colors duration-150', checked ? 'bg-primary' : 'bg-surface-3 ring-1 ring-inset ring-line')}
       >
-        <span className={cx('absolute top-1 size-5 rounded-full bg-white transition-transform duration-150', checked ? 'translate-x-6' : 'translate-x-1')} />
+        <span className={cx('absolute left-0 top-1 size-5 rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.3)] transition-transform duration-150', checked ? 'translate-x-6' : 'translate-x-1')} />
       </button>
     </label>
   );
@@ -87,8 +87,15 @@ export function SwitchRow({ label, desc, checked, onChange, disabled }: { label:
 
 // ---------- Segmented ----------
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+  const idx = Math.max(0, options.findIndex((o) => o.value === value));
   return (
-    <div role="radiogroup" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-surface-2 p-1">
+    <div role="radiogroup" aria-label={label} className="relative grid auto-cols-fr grid-flow-col rounded-xl bg-surface-2 p-1 ring-1 ring-inset ring-line">
+      {/* the selected plate slides between options */}
+      <span
+        aria-hidden
+        className="absolute inset-y-1 left-1 rounded-lg bg-plate shadow-[0_1px_2px_rgb(0_0_0/0.12),0_2px_8px_-4px_rgb(0_0_0/0.2)] transition-transform duration-[220ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+        style={{ width: `calc((100% - 0.5rem) / ${options.length})`, transform: `translateX(${idx * 100}%)` }}
+      />
       {options.map((o) => (
         <button
           key={o.value}
@@ -96,7 +103,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cx('min-h-11 cursor-pointer rounded-lg px-2 text-sm font-semibold transition-colors duration-150', value === o.value ? 'bg-primary text-white' : 'text-muted hover:text-fg')}
+          className={cx('relative min-h-11 cursor-pointer rounded-lg px-2 text-sm font-semibold transition-colors duration-[120ms] ease-[cubic-bezier(0.16,1,0.3,1)]', value === o.value ? 'text-fg' : 'text-muted hover:text-fg')}
         >
           {o.label}
         </button>
@@ -124,15 +131,15 @@ export function Field({ label, hint, error, children, id }: { label: string; hin
 }
 
 export const inputCls =
-  'w-full min-h-12 rounded-xl border border-line bg-surface-2 px-4 text-base text-fg placeholder:text-muted/70 focus:border-primary focus:outline-none';
+  'w-full min-h-12 rounded-xl border border-line-strong bg-surface px-4 text-base text-fg placeholder:text-muted transition-[border-color,box-shadow] duration-150 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15';
 
 // ---------- Alerts ----------
 export function Alert({ kind, children }: { kind: 'error' | 'warn' | 'ok' | 'info'; children: ReactNode }) {
   const map = {
-    error: { cls: 'border-danger/50 bg-danger/10 text-danger-fg', Icon: XCircle },
-    warn: { cls: 'border-warn/40 bg-warn/10 text-warn', Icon: AlertTriangle },
-    ok: { cls: 'border-ok/40 bg-ok/10 text-ok', Icon: CheckCircle2 },
-    info: { cls: 'border-line bg-surface-2 text-fg', Icon: AlertTriangle },
+    error: { cls: 'border-danger/60 bg-danger/10 text-danger-fg', Icon: XCircle },
+    warn: { cls: 'border-warn/50 bg-warn/10 text-warn', Icon: AlertTriangle },
+    ok: { cls: 'border-ok/50 bg-ok/10 text-ok', Icon: CheckCircle2 },
+    info: { cls: 'border-line bg-surface-2 text-fg', Icon: Info },
   }[kind];
   return (
     <div role={kind === 'error' ? 'alert' : 'status'} className={cx('flex gap-2 rounded-xl border p-3 text-sm', map.cls)}>
@@ -156,7 +163,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-3 z-50 flex flex-col items-center gap-2 px-3">
         {items.map((t) => (
-          <div key={t.id} className={cx('pointer-events-auto max-w-md rounded-xl border px-4 py-3 text-sm font-medium shadow-lg', t.kind === 'error' ? 'border-danger/50 bg-[#2a1216] text-danger-fg' : 'border-ok/40 bg-[#10261b] text-ok')}>
+          <div key={t.id} role={t.kind === 'error' ? 'alert' : undefined} className={cx('toast-in pointer-events-auto flex max-w-md items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-[0_6px_20px_-6px_rgb(0_0_0/0.45)]', t.kind === 'error' ? 'bg-danger' : 'bg-ok-strong')}>
+            {t.kind === 'error' ? <XCircle className="size-4 shrink-0" aria-hidden /> : <CheckCircle2 className="size-4 shrink-0" aria-hidden />}
             {t.msg}
           </div>
         ))}
@@ -179,11 +187,11 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
     <dialog
       ref={ref}
       onClose={onClose}
-      className="m-auto w-[min(32rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-surface p-0 text-fg backdrop:bg-black/70"
+      className="m-auto w-[min(32rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-surface p-0 text-fg shadow-[0_24px_60px_-20px_rgb(0_0_0/0.6)] backdrop:bg-black/65"
     >
-      <div className="flex items-center justify-between border-b border-line px-4 py-3">
-        <h2 className="text-lg font-bold">{title}</h2>
-        <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-11 cursor-pointer place-items-center rounded-lg hover:bg-surface-2">
+      <div className="flex items-center justify-between border-b border-line px-4 py-2">
+        <h2 className="font-title text-lg">{title}</h2>
+        <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-11 cursor-pointer place-items-center rounded-xl hover:bg-surface-2">
           <X className="size-5" aria-hidden />
         </button>
       </div>
@@ -242,7 +250,7 @@ export function Countdown({
     <span
       role="timer"
       aria-label={label ? `${label}: còn ${Math.ceil(ms / 1000)} giây` : undefined}
-      className={cx('tabular font-extrabold', cls, warn ? 'pulse-warn text-warn' : ms === 0 ? 'text-danger-fg' : 'text-fg', paused !== null && 'opacity-60')}
+      className={cx('tabular font-title', cls, warn ? 'pulse-warn text-warn' : ms === 0 ? 'text-danger-fg' : 'text-fg', paused !== null && 'opacity-60')}
     >
       {fmt(ms)}
     </span>
@@ -287,13 +295,14 @@ export function SeatPicker({
             disabled={dis}
             onClick={() => onToggle(s.id)}
             className={cx(
-              'flex min-h-14 cursor-pointer items-center gap-2 rounded-xl border px-3 text-left transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-35',
-              sel ? 'border-primary bg-primary/25 text-white' : 'border-line bg-surface-2 hover:bg-surface-3',
+              'flex min-h-14 cursor-pointer items-center gap-2.5 rounded-xl border px-2.5 text-left transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-35',
+              sel ? 'border-primary bg-primary/20' : 'border-line bg-surface-2 hover:border-line-strong',
             )}
           >
-            {!s.alive && <Skull className="size-4 shrink-0 text-muted" aria-label="đã chết" />}
-            {s.captain && <Crown className="size-4 shrink-0 text-moon" aria-label="Đội Trưởng" />}
+            {s.alive ? <Avatar name={s.name} index={s.id} size="sm" /> : <span className="avatar size-8" data-empty aria-hidden><Skull className="size-4" /></span>}
             <span className="min-w-0 flex-1 truncate font-semibold">{s.name}</span>
+            {!s.alive && <span className="sr-only">đã chết</span>}
+            {s.captain && <Crown className="size-4 shrink-0 text-moon" aria-label="Đội Trưởng" />}
             {hint?.(s)}
           </button>
         );
@@ -302,11 +311,38 @@ export function SeatPicker({
   );
 }
 
+// ---------- Avatar (people and seats) ----------
+/** Stable hue per person: seats by number, people by name. Never encodes role or team. */
+export function hueFor(name: string, index?: number): number {
+  if (index !== undefined) return (index * 47 + 260) % 360;
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.codePointAt(0)!) % 360;
+  return h;
+}
+
+function initialsOf(name: string, one: boolean): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const last = parts[parts.length - 1] ?? '';
+  if (one || parts.length < 2) return last.slice(0, 1).toUpperCase();
+  return ((parts[0][0] ?? '') + (last[0] ?? '')).toUpperCase();
+}
+
+const AVATAR_SIZE = { xs: 'size-6 text-[10px]', sm: 'size-8 text-xs', md: 'size-10 text-sm', lg: 'size-14 text-lg', xl: 'size-20 text-3xl' } as const;
+
+/** A soft disc tinted by name (or seat number) with initials. Decorative: the name is always shown next to it. */
+export function Avatar({ name, index, size = 'md', className }: { name: string; index?: number; size?: keyof typeof AVATAR_SIZE; className?: string }) {
+  return (
+    <span aria-hidden className={cx('avatar', AVATAR_SIZE[size], className)} style={{ '--h': hueFor(name, index) } as React.CSSProperties}>
+      {initialsOf(name, size === 'xs' || size === 'sm')}
+    </span>
+  );
+}
+
 // ---------- Status chips ----------
 export function OfflineDot({ offline }: { offline: boolean }) {
   if (!offline) return null;
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-warn/15 px-1.5 py-0.5 text-[11px] font-semibold text-warn">
+    <span className="inline-flex items-center gap-1 rounded-lg bg-warn/15 px-1.5 py-0.5 text-[11px] font-semibold text-warn">
       <WifiOff className="size-3" aria-hidden /> mất kết nối
     </span>
   );
@@ -314,7 +350,7 @@ export function OfflineDot({ offline }: { offline: boolean }) {
 
 export function NoVoteChip() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-danger/15 px-1.5 py-0.5 text-[11px] font-semibold text-danger-fg">
+    <span className="inline-flex items-center gap-1 rounded-lg bg-danger/15 px-1.5 py-0.5 text-[11px] font-semibold text-danger-fg">
       <VoteIcon className="size-3" aria-hidden /> mất quyền bỏ phiếu
     </span>
   );

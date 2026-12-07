@@ -5,7 +5,7 @@ import type { PublicView, PublicVoteResult } from '@/apps/werewolf/engine/projec
 import { recapToText, type Recap } from '@/apps/werewolf/engine/recap';
 import { ROLES } from '@/apps/werewolf/engine/roles';
 import type { RoleId } from '@/apps/werewolf/engine/types';
-import { Button, cx } from '@/platform/ui/ui';
+import { Button, cx, hueFor } from '@/platform/ui/ui';
 import { RoleChip } from '@/apps/werewolf/components/roleUi';
 
 export function seatName(v: { seats: { id: number; name: string }[] }, id: number | null | undefined) {
@@ -26,7 +26,7 @@ export function RecapCard({ recap, big, actions }: { recap: Recap; big?: boolean
   return (
     <article className={cx('rounded-2xl border border-line bg-surface p-4', big && 'p-8')}>
       <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className={cx('font-extrabold', big ? 'text-4xl' : 'text-lg')}>{recap.title}</h3>
+        <h3 className={cx(big ? 'font-display text-5xl' : 'font-title text-lg')}>{recap.title}</h3>
         <div className="flex flex-wrap gap-2">
           {actions}
           {!big && (
@@ -48,7 +48,7 @@ export function RecapCard({ recap, big, actions }: { recap: Recap; big?: boolean
       <div className={cx('space-y-3', big && 'grid grid-cols-2 gap-6 space-y-0')}>
         {recap.sections.map((s, i) => (
           <section key={i}>
-            <h4 className={cx('font-bold text-moon', big ? 'text-2xl' : 'text-sm')}>{s.title}</h4>
+            <h4 className={cx('font-title text-moon', big ? 'text-3xl' : 'text-sm')}>{s.title}</h4>
             <ul className={cx('mt-1 space-y-0.5 text-muted', big ? 'text-xl' : 'text-sm')}>
               {s.lines.map((l, j) => (
                 <li key={j} className="text-fg/90">
@@ -84,7 +84,7 @@ export function VoteStatus({ v, big }: { v: PublicView; big?: boolean }) {
                 big && 'text-2xl',
               )}
             >
-              {done ? <Check className="size-5 shrink-0" aria-hidden /> : <span className="size-5 shrink-0 rounded-full border-2 border-current opacity-60" aria-hidden />}
+              {done ? <Check className="size-5 shrink-0" aria-hidden /> : <span className="size-5 shrink-0 rounded-full border border-current opacity-60" aria-hidden />}
               <span className="truncate font-semibold">{seatName(v, id)}</span>
               <span className="sr-only">{done ? 'đã bỏ phiếu' : 'chưa bỏ phiếu'}</span>
             </li>
@@ -108,8 +108,8 @@ export function VoteResult({ v, r, big }: { v: PublicView; r: PublicVoteResult; 
         {rows.map(([k, n]) => (
           <li key={k} className={cx('flex items-center gap-3', big ? 'text-2xl' : 'text-sm')}>
             <span className="w-32 shrink-0 truncate font-semibold">{label(k)}</span>
-            <span className="h-3 flex-1 overflow-hidden rounded-full bg-surface-2">
-              <span className={cx('block h-full rounded-full', k === 'blank' ? 'bg-muted/60' : 'bg-accent')} style={{ width: `${(n / max) * 100}%` }} />
+            <span className="h-3 flex-1 overflow-hidden rounded-md bg-surface-2">
+              <span className={cx('bar-grow block h-full', k === 'blank' ? 'bg-muted/60' : k === 'die' ? 'bg-danger' : 'bg-primary')} style={{ width: `${(n / max) * 100}%` }} />
             </span>
             <span className="tabular w-8 text-right font-bold">{n}</span>
           </li>
@@ -165,9 +165,9 @@ export function SeatCircle({
   const r = size / 2 - 58;
   return (
     <div className="relative mx-auto" style={{ width: size, height: size }} aria-label="Sơ đồ chỗ ngồi">
-      <div className="absolute inset-[22%] grid place-items-center rounded-full border border-line bg-surface/60 text-center">
+      <div className="absolute inset-[24%] grid place-items-center rounded-full border border-line bg-surface text-center">
         <div>
-          <p className="text-5xl font-extrabold tabular">{v.aliveCount}</p>
+          <p className="font-display text-7xl tabular">{v.aliveCount}</p>
           <p className="text-lg text-muted">còn sống / {n}</p>
           {v.wolvesRemaining !== null && <p className="mt-1 text-lg font-semibold text-wolf">Sói còn: {v.wolvesRemaining}</p>}
         </div>
@@ -183,15 +183,16 @@ export function SeatCircle({
             <li key={s.id} className="absolute w-28 -translate-x-1/2 -translate-y-1/2 text-center" style={{ left: x, top: y }}>
               <div
                 className={cx(
-                  'relative mx-auto grid size-16 place-items-center rounded-full border-2 text-2xl font-extrabold transition-colors duration-200',
-                  s.alive ? 'border-primary/70 bg-surface-2' : 'border-line bg-surface opacity-50',
-                  speaking === s.id && 'border-moon ring-4 ring-moon/40',
-                  voted.has(s.id) && 'border-ok',
+                  'avatar mx-auto size-16 text-2xl font-semibold outline-offset-[3px] transition-[outline-color] duration-200',
+                  !s.alive && 'opacity-60',
+                  speaking === s.id ? 'outline-4 outline-moon' : voted.has(s.id) ? 'outline-3 outline-ok' : 'outline-0',
                 )}
+                data-empty={s.alive ? undefined : ''}
+                style={{ '--h': hueFor(s.name, s.id) } as React.CSSProperties}
               >
-                {s.alive ? s.name.slice(0, 1).toUpperCase() : <Skull className="size-7 text-muted" aria-label="đã chết" />}
+                {s.alive ? s.name.slice(0, 1).toUpperCase() : <Skull className="size-7" aria-label="đã chết" />}
                 {s.captain && <Crown className="absolute -top-3 size-6 text-moon" aria-label="Đội Trưởng" />}
-                {speaking === s.id && <Mic className="absolute -bottom-2 -right-1 size-5 rounded-full bg-moon p-0.5 text-bg" aria-label="đang nói" />}
+                {speaking === s.id && <Mic className="absolute -bottom-2 -right-1 size-6 rounded-full bg-moon p-1 text-bg" aria-label="đang nói" />}
                 {off && <WifiOff className="absolute -left-1 -top-1 size-5 rounded-full bg-warn p-0.5 text-bg" aria-label="mất kết nối" />}
                 {s.lostVote && <VoteIcon className="absolute -bottom-2 -left-1 size-5 rounded-full bg-danger p-0.5 text-white" aria-label="mất quyền bỏ phiếu" />}
               </div>

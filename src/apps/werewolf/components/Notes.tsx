@@ -68,7 +68,7 @@ export function Notes({ code, as, seat, seats }: { code: string; as: 'gm' | 'pla
               <input
                 aria-label={`Đoán vai của ${s.name}`}
                 placeholder="Đoán vai…"
-                className="min-h-10 w-36 rounded-lg border border-line bg-surface-2 px-2 text-sm"
+                className="min-h-10 w-36 rounded-xl border border-line bg-surface-2 px-2 text-sm"
                 value={data.guess[s.id] ?? ''}
                 onChange={(e) => save({ ...data, guess: { ...data.guess, [s.id]: e.target.value.slice(0, 30) } })}
               />
@@ -82,7 +82,7 @@ export function Notes({ code, as, seat, seats }: { code: string; as: 'gm' | 'pla
                     type="button"
                     aria-pressed={on}
                     onClick={() => save({ ...data, tags: { ...data.tags, [s.id]: on ? '' : t.v } })}
-                    className={cx('min-h-9 cursor-pointer rounded-full border px-3 text-xs font-semibold', on ? t.cls : 'border-line text-muted')}
+                    className={cx('min-h-9 cursor-pointer rounded-xl border px-3 text-xs font-semibold', on ? t.cls : 'border-line text-muted')}
                   >
                     {t.label}
                   </button>
