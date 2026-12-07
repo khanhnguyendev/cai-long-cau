@@ -6,7 +6,7 @@ import type { PlayerView } from '@/apps/werewolf/engine/projections';
 import { ROLES } from '@/apps/werewolf/engine/roles';
 import type { RoleId } from '@/apps/werewolf/engine/types';
 import type { ActResult } from '@/apps/werewolf/client/useRoom';
-import { Alert, Button, Countdown, SeatPicker, cx } from '@/platform/ui/ui';
+import { Alert, Button, Countdown, SeatPicker, cx, useToast } from '@/platform/ui/ui';
 import { RoleChip } from '@/apps/werewolf/components/roleUi';
 import { seatName } from '@/apps/werewolf/components/shared';
 
@@ -37,12 +37,17 @@ export function NightPrompt({ v, act }: { v: PlayerView; act: Act }) {
   const living = v.seats.filter((s) => s.alive);
   const pack = new Set(v.pack);
 
+  const toast = useToast();
   const send = async (step: string, data: Record<string, unknown>) => {
     setBusy(true);
     setErr(null);
     const r = await act({ type: 'night_act', step, data } as Action);
-    if (!r.ok) setErr(r.error ?? 'Lỗi');
     setBusy(false);
+    if (!r.ok) {
+      setErr(r.error ?? 'Lỗi');
+      toast(r.error ?? 'Không gửi được, thử lại nhé');
+    } else toast('Đã gửi lựa chọn', 'ok');
+    return r;
   };
   const toggle = (max: number) => (id: number) =>
     setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : max === 1 ? [id] : s.length < max ? [...s, id] : s));
@@ -149,7 +154,10 @@ export function NightPrompt({ v, act }: { v: PlayerView; act: Act }) {
               onToggle={async (id) => {
                 setErr(null);
                 const r = await act({ type: 'wolf_vote', target: id });
-                if (!r.ok) setErr(r.error ?? 'Lỗi');
+                if (!r.ok) {
+                  setErr(r.error ?? 'Lỗi');
+                  toast(r.error ?? 'Không gửi được, thử lại nhé');
+                }
               }}
               disabled={(s) => pack.has(s.id) || s.id === me || p.done}
               hint={(s) => {

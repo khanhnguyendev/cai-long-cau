@@ -15,6 +15,29 @@ import { SettingsPanel } from './SettingsPanel';
 import { RecapsPanel } from './RecapsPanel';
 import { PlayersPanel } from './PlayersPanel';
 
+/** Short confirmation toasts for GM actions whose effect may not be obvious on the GM's own screen. */
+const OK_TOAST: Partial<Record<string, string>> = {
+  deal: 'Đã chia bài',
+  start_day: 'Trời sáng',
+  start_night: 'Màn đêm buông xuống',
+  speak_start: 'Bắt đầu lượt nói',
+  speaker_timer: 'Đã bắt đầu tính giờ',
+  speaker_next: 'Chuyển người tiếp theo',
+  timer_pause: 'Đã tạm dừng',
+  timer_resume: 'Tiếp tục tính giờ',
+  timer_add: 'Đã cộng thêm giờ',
+  defense_end: 'Kết thúc biện hộ',
+  vote_start: 'Đã mở bỏ phiếu',
+  vote_close: 'Đã công bố kết quả',
+  vote_cast: 'Đã bỏ phiếu hộ',
+  pending_resolve: 'Đã xác nhận',
+  night_submit: 'Đã ghi nhận',
+  night_skip: 'Đã bỏ qua bước này',
+  gm_kill: 'Đã cập nhật',
+  demo_bots: 'Bot đã hành động',
+  restart: 'Đã tạo ván mới',
+};
+
 export type GmAct = (a: Action | { type: 'demo_bots' }, opts?: { silent?: boolean }) => Promise<ActResult>;
 type Tab = 'control' | 'players' | 'recaps' | 'notes' | 'settings';
 
@@ -41,6 +64,7 @@ function GM({ code }: { code: string }) {
       if (!opts?.silent) {
         if (r.error) toast(r.error);
         else if (r.warnings?.length) toast(r.warnings.join(' '));
+        else if (r.ok && OK_TOAST[a.type]) toast(OK_TOAST[a.type]!, 'ok');
       }
       return r;
     },
