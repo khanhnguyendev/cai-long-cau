@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
+import { Logo } from '@/hub/components/Logo';
 
 /** Top of an inner hub page: the way back on the left, page context on the right. */
 export function SignBar({ back = { href: '/', label: 'CLC' }, children }: { back?: { href: string; label: string }; children?: React.ReactNode }) {
@@ -10,7 +11,7 @@ export function SignBar({ back = { href: '/', label: 'CLC' }, children }: { back
         className="inline-flex min-h-11 items-center gap-1 rounded-full bg-surface-2 py-1 pl-2 pr-4 text-sm font-semibold transition-colors duration-150 hover:bg-surface-3"
       >
         <ChevronLeft className="size-5" aria-hidden />
-        {back.label}
+        {back.label === 'CLC' ? <Logo className="-my-0.5 h-10" /> : back.label}
       </Link>
       {children}
     </div>
