@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
-import QRCode from 'qrcode';
 import { api } from '@/platform/client/api';
+import { qrDataUrl } from '@/platform/client/qr';
 import { ensureSession } from '@/platform/client/supabaseBrowser';
 import { useRoom, useTicker } from '@/apps/werewolf/client/useRoom';
 import type { PublicView } from '@/apps/werewolf/engine/projections';
@@ -98,7 +98,7 @@ function Lobby({ v, code, online }: { v: PublicView; code: string; online: Set<s
   const [qr, setQr] = useState<string | null>(null);
   const url = typeof window !== 'undefined' ? `${window.location.origin}/werewolf/j/${code}` : '';
   useEffect(() => {
-    if (url) QRCode.toDataURL(url, { margin: 1, width: 480, color: { dark: '#0d1214', light: '#ffffff' } }).then(setQr);
+    if (url) void qrDataUrl(url, 480).then(setQr);
   }, [url]);
   return (
     <div className="grid gap-10 lg:grid-cols-[auto_1fr]">

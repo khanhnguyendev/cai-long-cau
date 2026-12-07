@@ -1,9 +1,9 @@
 'use client';
-import QRCode from 'qrcode';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Maximize } from 'lucide-react';
 import { Alert } from '@/platform/ui/ui';
+import { qrDataUrl } from '@/platform/client/qr';
 import { checkinBoard } from '../server/actions';
 import { Avatar } from '../components/Avatar';
 
@@ -39,7 +39,7 @@ export function CheckinBoard({ eventId }: { eventId: string }) {
       known.current = ids;
       if (r.path !== lastPath.current) {
         lastPath.current = r.path;
-        setQr(await QRCode.toDataURL(new URL(r.path, location.origin).toString(), { margin: 1, width: 720, color: { dark: '#0d1214', light: '#ffffff' } }));
+        setQr(await qrDataUrl(new URL(r.path, location.origin).toString(), 720));
       }
     };
     void tick();
