@@ -5,7 +5,7 @@ import { Bot, BookOpen, Gamepad2, RotateCcw, ScrollText, Settings2, Trophy, User
 import { useRoom, useTicker, type ActResult } from '@/apps/werewolf/client/useRoom';
 import type { Action } from '@/apps/werewolf/engine/game';
 import { WINNER_LABEL } from '@/apps/werewolf/engine/win';
-import { Alert, Button, Card, Spinner, ToastProvider, cx, useToast } from '@/platform/ui/ui';
+import { Alert, Button, Card, Spinner, ToastProvider, cx, useConfirm, useToast } from '@/platform/ui/ui';
 import { Notes } from '@/apps/werewolf/components/Notes';
 import { DeadChat } from '@/apps/werewolf/components/player/DeadChat';
 import { Lobby } from './Lobby';
@@ -27,6 +27,7 @@ export default function GMApp({ code }: { code: string }) {
 }
 
 function GM({ code }: { code: string }) {
+  const ask = useConfirm();
   const { view, error, act: rawAct, online, connected, chatPing } = useRoom(code, 'gm', null);
   const toast = useToast();
   const [tab, setTab] = useState<Tab>('control');
@@ -88,7 +89,7 @@ function GM({ code }: { code: string }) {
             {s.phase === 'end' && (
               <Card title={<span className="flex items-center gap-2"><Trophy className="size-5 text-moon" aria-hidden />{s.winner ? WINNER_LABEL[s.winner] : 'Kết thúc'}</span>}>
                 <p className="mb-3 text-sm text-muted">Mở tab Tóm tắt để chiếu bản tóm tắt cả ván lên TV.</p>
-                <Button variant="secondary" className="w-full" icon={<RotateCcw className="size-5" aria-hidden />} onClick={() => confirm('Chơi ván mới với cùng người chơi?') && act({ type: 'restart' })}>
+                <Button variant="secondary" className="w-full" icon={<RotateCcw className="size-5" aria-hidden />} onClick={async () => (await ask({ title: 'Chơi ván mới với cùng người chơi?', confirmLabel: 'Ván mới' })) && act({ type: 'restart' })}>
                   Ván mới
                 </Button>
               </Card>

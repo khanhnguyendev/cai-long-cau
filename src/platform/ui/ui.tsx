@@ -160,7 +160,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
   return (
     <ToastCtx.Provider value={push}>
-      {children}
+      <ConfirmHost>{children}</ConfirmHost>
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-3 z-50 flex flex-col items-center gap-2 px-3">
         {items.map((t) => (
           <div key={t.id} role={t.kind === 'error' ? 'alert' : undefined} className={cx('toast-in pointer-events-auto flex max-w-md items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-[0_6px_20px_-6px_rgb(0_0_0/0.45)]', t.kind === 'error' ? 'bg-danger' : 'bg-ok-strong')}>
@@ -173,6 +173,80 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 export const useToast = () => useContext(ToastCtx);
+
+// ---------- Confirm ----------
+export interface ConfirmOptions {
+  title: string;
+  message?: ReactNode;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  /** Destructive: red confirm button, and focus starts on Hủy. */
+  danger?: boolean;
+}
+const ConfirmCtx = createContext<(o: ConfirmOptions) => Promise<boolean>>(async (o) => window.confirm(o.title));
+
+/** In-app replacement for window.confirm. Lives inside ToastProvider, so every app shell has it. */
+function ConfirmHost({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const resolver = useRef<((v: boolean) => void) | null>(null);
+  const [opts, setOpts] = useState<ConfirmOptions | null>(null);
+
+  const ask = useCallback(
+    (o: ConfirmOptions) =>
+      new Promise<boolean>((resolve) => {
+        resolver.current?.(false);
+        resolver.current = resolve;
+        setOpts(o);
+      }),
+    [],
+  );
+  useEffect(() => {
+    const d = ref.current;
+    if (opts && d && !d.open) d.showModal();
+  }, [opts]);
+
+  const settle = (v: boolean) => {
+    const r = resolver.current;
+    resolver.current = null;
+    r?.(v);
+    if (ref.current?.open) ref.current.close();
+  };
+
+  return (
+    <ConfirmCtx.Provider value={ask}>
+      {children}
+      <dialog
+        ref={ref}
+        onClose={() => settle(false)}
+        aria-labelledby="confirm-title"
+        aria-describedby={opts?.message ? 'confirm-msg' : undefined}
+        className="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-[20px] border border-line bg-surface p-5 text-fg shadow-[0_24px_60px_-20px_rgb(0_0_0/0.6)] backdrop:bg-black/55 backdrop:backdrop-blur-[2px]"
+      >
+        {opts && (
+          <>
+            <h2 id="confirm-title" className="font-title text-lg leading-snug text-balance">
+              {opts.title}
+            </h2>
+            {opts.message && (
+              <div id="confirm-msg" className="mt-1.5 text-sm text-muted">
+                {opts.message}
+              </div>
+            )}
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <Button variant="secondary" autoFocus={!!opts.danger} onClick={() => settle(false)}>
+                {opts.cancelLabel ?? 'Hủy'}
+              </Button>
+              <Button variant={opts.danger ? 'danger' : 'primary'} autoFocus={!opts.danger} onClick={() => settle(true)}>
+                {opts.confirmLabel ?? 'Đồng ý'}
+              </Button>
+            </div>
+          </>
+        )}
+      </dialog>
+    </ConfirmCtx.Provider>
+  );
+}
+export const useConfirm = () => useContext(ConfirmCtx);
 
 // ---------- Modal ----------
 export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
