@@ -3,13 +3,13 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ExternalLink, ImagePlus, Plus, Save, Search, Star, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CircleCheck, ExternalLink, ImagePlus, Plus, QrCode, Save, Search, Star, Trash2 } from 'lucide-react';
 import { Alert, Button, Card, Field, SwitchRow, inputCls, useConfirm, useToast } from '@/platform/ui/ui';
 import { cx } from '@/platform/ui/cx';
 import { supabaseBrowser } from '@/platform/client/supabaseBrowser';
 import type { AdminEvent, AdminPerson } from '../server/admin';
 import { EVENT_KINDS, KIND_LABEL, type EventKind, type PhotoView } from '../types';
-import { toLocalInput } from '../format';
+import { formatRange, toLocalInput } from '../format';
 import {
   addPerson,
   addPhotos,
@@ -17,7 +17,9 @@ import {
   deleteEvent,
   deletePhoto,
   movePhoto,
+  removeEnrollment,
   saveEvent,
+  setEnrollment,
   setAttendees,
   setCover,
   updatePhotoCaption,
@@ -43,6 +45,7 @@ export function EventEditor({ event, people }: { event: AdminEvent | null; peopl
       <InfoForm event={event} />
       {event ? (
         <>
+          <Enrollment event={event} />
           <Photos event={event} />
           <Attendees event={event} people={people} />
           <DangerZone event={event} />
@@ -415,6 +418,79 @@ function Attendees({ event, people }: { event: AdminEvent; people: AdminPerson[]
       >
         Lưu người tham dự
       </Button>
+    </Card>
+  );
+}
+
+// ---- enrollment & check-in ----------------------------------------------------
+function Enrollment({ event }: { event: AdminEvent }) {
+  const ask = useConfirm();
+  const { pending, run } = useAction();
+  const [open, setOpen] = useState(event.enrollOpen);
+  const [deadline, setDeadline] = useState(toLocalInput(event.enrollDeadline));
+  const dirty = open !== event.enrollOpen || deadline !== toLocalInput(event.enrollDeadline);
+  const checked = event.enrollments.filter((e) => e.checkedInAt).length;
+
+  return (
+    <Card
+      title="Đăng ký & check-in"
+      action={
+        <Link
+          href={`/admin/events/${event.id}/checkin`}
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-fg px-3 text-sm font-semibold text-bg hover:opacity-90"
+        >
+          <QrCode className="size-4" aria-hidden />
+          QR check-in
+        </Link>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <SwitchRow label="Mở đăng ký" desc="Thành viên đã đăng nhập bấm “Đăng ký tham gia” trên trang sự kiện." checked={open} onChange={setOpen} disabled={pending} />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+          <Field id="ev-deadline" label="Hạn chót đăng ký (không bắt buộc)" hint="Giờ Việt Nam">
+            <input id="ev-deadline" type="datetime-local" className={inputCls} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+          </Field>
+          <Button loading={pending} disabled={!dirty} icon={<Save className="size-5" aria-hidden />} onClick={() => void run(() => setEnrollment(event.id, open, deadline), 'Đã lưu đăng ký')}>
+            Lưu
+          </Button>
+        </div>
+        <p className="text-sm text-muted">
+          Check-in: mở mã QR trên điện thoại hoặc TV tại chỗ, mọi người quét để check-in. Ai check-in sẽ tự vào danh sách người tham dự.
+        </p>
+        <div>
+          <h3 className="mb-1 text-sm font-semibold tabular">
+            {event.enrollments.length} đăng ký · {checked} đã check-in
+          </h3>
+          {event.enrollments.length > 0 && (
+            <ul className="flex flex-col border-t border-line">
+              {event.enrollments.map((e) => (
+                <li key={e.id} className="flex min-h-12 items-center gap-3 border-b border-line">
+                  <Avatar name={e.name} size="sm" />
+                  <span className="min-w-0 flex-1 truncate font-semibold">{e.name}</span>
+                  {e.checkedInAt ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-ok-strong">
+                      <CircleCheck className="size-4" aria-hidden />
+                      {formatRange(e.checkedInAt, null).split(' · ')[1] ?? 'đã tới'}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-muted">chưa tới</span>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={`Xóa đăng ký của ${e.name}`}
+                    className="grid size-11 cursor-pointer place-items-center rounded-xl text-danger-fg hover:bg-danger/10"
+                    onClick={async () => {
+                      if (await ask({ title: `Xóa đăng ký của ${e.name}?`, confirmLabel: 'Xóa', danger: true })) void run(() => removeEnrollment(event.id, e.id), 'Đã xóa');
+                    }}
+                  >
+                    <Trash2 className="size-5" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
     </Card>
   );
 }

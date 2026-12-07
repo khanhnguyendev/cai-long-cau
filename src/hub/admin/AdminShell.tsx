@@ -1,9 +1,8 @@
 'use client';
-import { useActionState } from 'react';
-import { KeyRound } from 'lucide-react';
-import { Alert, Button, Card, Field, ToastProvider, inputCls } from '@/platform/ui/ui';
-import { login } from '../server/actions';
+import { ShieldAlert } from 'lucide-react';
+import { Alert, Card, ToastProvider } from '@/platform/ui/ui';
 import { SignBar, Window } from '../components/SignBar';
+import { GoogleButton, SignOutButton } from '../components/auth';
 
 export function AdminFrame({ children, back = { href: '/', label: 'CLC' } }: { children: React.ReactNode; back?: { href: string; label: string } }) {
   return (
@@ -18,18 +17,29 @@ export function AdminFrame({ children, back = { href: '/', label: 'CLC' } }: { c
   );
 }
 
-export function LoginForm() {
-  const [state, action, pending] = useActionState(login, { error: null });
+/** Not an admin: sign in with Google, or say which account lacks the right. */
+export function LoginForm({ email }: { email?: string }) {
+  if (email) {
+    return (
+      <Card title="Không có quyền quản trị" className="mx-auto mt-6 w-full max-w-sm">
+        <div className="flex flex-col gap-4">
+          <p className="flex items-start gap-2 text-sm text-fg/80">
+            <ShieldAlert className="mt-0.5 size-5 shrink-0 text-warn" aria-hidden />
+            <span>
+              Tài khoản <b className="break-all">{email}</b> chưa được cấp quyền. Nhờ một quản trị viên thêm email này trong Quản trị → Cài đặt.
+            </span>
+          </p>
+          <SignOutButton />
+        </div>
+      </Card>
+    );
+  }
   return (
     <Card title="Đăng nhập quản trị" className="mx-auto mt-6 w-full max-w-sm">
-      <form action={action} className="flex flex-col gap-4">
-        <Field id="passcode" label="Mã quản trị" error={state.error ?? undefined} hint="Mã được đặt trong biến môi trường CLC_ADMIN_PASSCODE.">
-          <input id="passcode" name="passcode" type="password" autoComplete="current-password" required className={inputCls} />
-        </Field>
-        <Button type="submit" loading={pending} icon={<KeyRound className="size-5" aria-hidden />}>
-          Đăng nhập
-        </Button>
-      </form>
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-muted">Dùng tài khoản Google đã được cấp quyền quản trị.</p>
+        <GoogleButton next="/admin" />
+      </div>
     </Card>
   );
 }
@@ -37,8 +47,7 @@ export function LoginForm() {
 export function NotConfigured() {
   return (
     <Alert kind="warn">
-      Trang quản trị chưa bật. Cần đặt <code>CLC_ADMIN_PASSCODE</code> và các biến Supabase (xem README), rồi chạy migration{' '}
-      <code>0003_clc_hub.sql</code>.
+      Trang quản trị chưa bật. Cần đặt các biến Supabase (xem README) và chạy migration <code>0003_clc_hub.sql</code>, <code>0004_clc_accounts.sql</code>.
     </Alert>
   );
 }

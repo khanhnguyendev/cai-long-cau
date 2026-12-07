@@ -38,6 +38,18 @@ export interface EventCard {
   photoCount: number;
   /** null when attendees are hidden (global setting off or hidden on this event). */
   attendees: PersonRef[] | null;
+  /** Sign-ups are open (until enrollDeadline, if set). */
+  enrollOpen: boolean;
+  enrollDeadline: string | null;
+  enrollCount: number;
+  /** Who signed up, oldest first; null when attendees are hidden. */
+  enrolled: EnrollRef[] | null;
+}
+
+export interface EnrollRef {
+  id: string;
+  name: string;
+  checkedIn: boolean;
 }
 
 export interface EventDetail extends EventCard {

@@ -2,16 +2,28 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
-import { CalendarDays, Camera, EyeOff, LogOut, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { CalendarDays, Camera, Check, EyeOff, Pencil, Plus, ShieldCheck, Trash2, Unlink, Users, X } from 'lucide-react';
 import { Button, Card, Segmented, SwitchRow, inputCls, useConfirm, useToast } from '@/platform/ui/ui';
-import type { AdminEvent, AdminPerson } from '../server/admin';
+import type { AdminAccount, AdminEvent, AdminOverview, AdminPerson } from '../server/admin';
 import type { HubSettings } from '../types';
 import { KIND_LABEL } from '../types';
 import { formatDate } from '../format';
-import { addPerson, deletePerson, logout, renamePerson, setShowAttendance, type Result } from '../server/actions';
+import {
+  addAdmin,
+  addPerson,
+  approveAccount,
+  deletePerson,
+  rejectAccount,
+  removeAdmin,
+  renamePerson,
+  setShowAttendance,
+  unlinkAccount,
+  type Result,
+} from '../server/actions';
+import { SignOutButton } from '../components/auth';
 import { Avatar } from '../components/Avatar';
 
-type Tab = 'events' | 'people' | 'settings';
+type Tab = 'events' | 'people' | 'accounts' | 'settings';
 
 /** Run a server action, toast its error. Returns true on success. */
 export function useAction() {
@@ -29,31 +41,48 @@ export function useAction() {
   return { pending, run };
 }
 
-export function AdminHome({ events, people, settings }: { events: AdminEvent[]; people: AdminPerson[]; settings: HubSettings }) {
-  const [tab, setTab] = useState<Tab>('events');
+export function AdminHome({ events, people, settings, accounts, admins, me }: AdminOverview) {
+  const pending = accounts.filter((a) => a.status === 'pending').length;
+  const [tab, setTab] = useState<Tab>(pending ? 'accounts' : 'events');
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-4xl">Quản trị CLC</h1>
-        <form action={logout}>
-          <Button type="submit" variant="ghost" size="sm" icon={<LogOut className="size-4" aria-hidden />}>
-            Đăng xuất
-          </Button>
-        </form>
+        <div className="min-w-0">
+          <h1 className="font-display text-4xl">Quản trị CLC</h1>
+          <p className="truncate text-xs text-muted">{me}</p>
+        </div>
+        <SignOutButton />
       </div>
+      {pending > 0 && tab !== 'accounts' && (
+        <button
+          type="button"
+          onClick={() => setTab('accounts')}
+          className="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl bg-warn/10 px-4 text-left text-sm font-semibold hover:bg-warn/15"
+        >
+          <span className="size-2 rounded-full bg-warn" aria-hidden />
+          {pending} tài khoản đang chờ duyệt →
+        </button>
+      )}
       <Segmented<Tab>
         label="Mục quản trị"
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'events', label: `Sự kiện (${events.length})` },
-          { value: 'people', label: `Thành viên (${people.length})` },
+          { value: 'events', label: 'Sự kiện' },
+          { value: 'people', label: 'Thành viên' },
+          { value: 'accounts', label: pending ? `Tài khoản (${pending})` : 'Tài khoản' },
           { value: 'settings', label: 'Cài đặt' },
         ]}
       />
       {tab === 'events' && <EventsTab events={events} />}
       {tab === 'people' && <PeopleTab people={people} />}
-      {tab === 'settings' && <SettingsTab settings={settings} />}
+      {tab === 'accounts' && <AccountsTab accounts={accounts} />}
+      {tab === 'settings' && (
+        <>
+          <SettingsTab settings={settings} />
+          <AdminsCard admins={admins} me={me} />
+        </>
+      )}
     </div>
   );
 }
@@ -186,6 +215,123 @@ function PeopleTab({ people }: { people: AdminPerson[] }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+const STATUS_LABEL: Record<AdminAccount['status'], string> = { new: 'Chưa chọn tên', pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Đã từ chối' };
+
+function AccountsTab({ accounts }: { accounts: AdminAccount[] }) {
+  const ask = useConfirm();
+  const { pending, run } = useAction();
+  const order = { pending: 0, new: 1, rejected: 2, approved: 3 } as const;
+  const list = [...accounts].sort((a, b) => order[a.status] - order[b.status]);
+  if (!list.length) return <p className="py-6 text-center text-muted">Chưa ai đăng nhập bằng Google.</p>;
+  return (
+    <ul className="flex flex-col border-t border-line">
+      {list.map((a) => {
+        const label = a.displayName ?? a.email;
+        return (
+          <li key={a.userId} className="flex flex-wrap items-center gap-3 border-b border-line py-3 sm:px-2">
+            {a.avatarUrl ? (
+              <Image src={a.avatarUrl} alt="" width={40} height={40} unoptimized referrerPolicy="no-referrer" className="size-10 shrink-0 rounded-full bg-surface-2 object-cover" />
+            ) : (
+              <Avatar name={label} />
+            )}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">{label}</span>
+              <span className="block truncate text-xs text-muted">{a.email}</span>
+              <span className="mt-0.5 block text-sm">
+                <span className={a.status === 'pending' ? 'font-semibold text-warn' : 'text-muted'}>{STATUS_LABEL[a.status]}</span>
+                {(a.person || a.requestedName) && (
+                  <>
+                    {' · '}
+                    {a.status === 'approved' ? 'là ' : 'nhận là '}
+                    <b>{a.person?.name ?? a.requestedName}</b>
+                    {a.requestedName && !a.person && <span className="text-muted"> (tên mới)</span>}
+                  </>
+                )}
+              </span>
+            </span>
+            <span className="flex gap-1.5">
+              {a.status === 'pending' && (
+                <>
+                  <Button size="sm" variant="success" loading={pending} icon={<Check className="size-4" aria-hidden />} onClick={() => void run(() => approveAccount(a.userId), `Đã duyệt ${label}`)}>
+                    Duyệt
+                  </Button>
+                  <Button size="sm" variant="ghost" disabled={pending} aria-label={`Từ chối ${label}`} icon={<X className="size-4" aria-hidden />} onClick={() => void run(() => rejectAccount(a.userId), 'Đã từ chối')}>
+                    Từ chối
+                  </Button>
+                </>
+              )}
+              {a.status === 'approved' && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={pending}
+                  icon={<Unlink className="size-4" aria-hidden />}
+                  onClick={async () => {
+                    if (await ask({ title: `Gỡ ${label} khỏi ${a.person?.name ?? 'thành viên'}?`, message: 'Người này sẽ phải chọn tên lại và chờ duyệt.', confirmLabel: 'Gỡ liên kết', danger: true }))
+                      void run(() => unlinkAccount(a.userId), 'Đã gỡ liên kết');
+                  }}
+                >
+                  Gỡ
+                </Button>
+              )}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function AdminsCard({ admins, me }: { admins: string[]; me: string }) {
+  const ask = useConfirm();
+  const { pending, run } = useAction();
+  const [email, setEmail] = useState('');
+  return (
+    <Card title="Quản trị viên">
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-muted">Ai đăng nhập Google bằng một trong các email này sẽ vào được trang quản trị.</p>
+        <ul className="flex flex-col border-t border-line">
+          {admins.map((e) => (
+            <li key={e} className="flex min-h-12 items-center gap-2 border-b border-line">
+              <ShieldCheck className="size-4 shrink-0 text-primary" aria-hidden />
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold">{e}</span>
+              {e === me ? (
+                <span className="px-2 text-xs text-muted">bạn</span>
+              ) : (
+                <button
+                  type="button"
+                  aria-label={`Gỡ quyền ${e}`}
+                  className="grid size-11 cursor-pointer place-items-center rounded-xl text-danger-fg hover:bg-danger/10"
+                  onClick={async () => {
+                    if (await ask({ title: `Gỡ quyền quản trị của ${e}?`, confirmLabel: 'Gỡ quyền', danger: true })) void run(() => removeAdmin(e), 'Đã gỡ quyền');
+                  }}
+                >
+                  <Trash2 className="size-5" aria-hidden />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+        <form
+          className="flex gap-2"
+          onSubmit={async (ev) => {
+            ev.preventDefault();
+            if (await run(() => addAdmin(email), `Đã thêm ${email.trim()}`)) setEmail('');
+          }}
+        >
+          <label htmlFor="new-admin" className="sr-only">
+            Email quản trị mới
+          </label>
+          <input id="new-admin" type="email" inputMode="email" autoComplete="off" className={inputCls} placeholder="email@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Button type="submit" loading={pending} disabled={!email.includes('@')} icon={<Plus className="size-5" aria-hidden />}>
+            Thêm
+          </Button>
+        </form>
+      </div>
+    </Card>
   );
 }
 

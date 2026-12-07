@@ -1,13 +1,14 @@
 'use server';
 import { randomUUID } from 'node:crypto';
 import { updateTag } from 'next/cache';
-import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { supabaseAdmin } from '@/platform/server/supabaseAdmin';
 import { EVENT_KINDS } from '../types';
 import { fromLocalInput, slugify } from '../format';
-import { checkPasscode, clearAdminCookie, requireAdmin, setAdminCookie } from './admin';
+import { requireAdmin } from './admin';
+import { getViewer } from './account';
 import { HUB_TAG, MEDIA_BUCKET } from './data';
+import { makeToken } from './checkinToken';
 
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -41,22 +42,6 @@ function one<T>(r: { data: T; error: { message: string; code?: string } | null }
 
 const db = () => supabaseAdmin();
 const uuid = z.string().uuid();
-
-// ---- session -------------------------------------------------------------------
-export async function login(_prev: { error: string | null }, form: FormData): Promise<{ error: string | null }> {
-  const code = String(form.get('passcode') ?? '');
-  if (!checkPasscode(code)) {
-    await new Promise((r) => setTimeout(r, 800)); // slow down guessing
-    return { error: 'Sai mã quản trị' };
-  }
-  await setAdminCookie();
-  redirect('/admin');
-}
-
-export async function logout() {
-  await clearAdminCookie();
-  redirect('/');
-}
 
 // ---- events --------------------------------------------------------------------
 const optText = (max: number) =>
@@ -288,4 +273,121 @@ export async function setShowAttendance(show: boolean) {
     );
     return {};
   });
+}
+
+// ---- accounts & admins ---------------------------------------------------------
+const email = z.string().trim().toLowerCase().email('Email không hợp lệ').max(200);
+
+/** Escape LIKE wildcards so ilike() compares a whole name, case-insensitively. */
+const likeExact = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/** Approve a claim: link the claimed member, or create (or reuse) the member for a new name. */
+export async function approveAccount(userId: string) {
+  return run(async () => {
+    uuid.parse(userId);
+    const acc = one(
+      await db().from('clc_accounts').select('person_id,requested_name,status').eq('user_id', userId).maybeSingle(),
+      'Không tìm thấy tài khoản',
+    ) as { person_id: string | null; requested_name: string | null; status: string };
+    let personId = acc.person_id;
+    if (!personId && acc.requested_name) {
+      const found = must(await db().from('clc_people').select('id').ilike('name', likeExact(acc.requested_name)).limit(1)) as { id: string }[];
+      personId = found[0]?.id ?? (one(await db().from('clc_people').insert({ name: acc.requested_name }).select('id').single(), 'Không tạo được thành viên') as { id: string }).id;
+    }
+    if (!personId) throw new Error('Tài khoản chưa chọn thành viên');
+    must(
+      await db().from('clc_accounts').update({ status: 'approved', person_id: personId, requested_name: null, updated_at: new Date().toISOString() }).eq('user_id', userId),
+      'Thành viên này đã thuộc tài khoản khác',
+    );
+    return {};
+  });
+}
+
+export async function rejectAccount(userId: string) {
+  return run(async () => {
+    uuid.parse(userId);
+    must(await db().from('clc_accounts').update({ status: 'rejected', updated_at: new Date().toISOString() }).eq('user_id', userId));
+    return {};
+  });
+}
+
+/** Detach the member: the user picks again (and needs approval again). */
+export async function unlinkAccount(userId: string) {
+  return run(async () => {
+    uuid.parse(userId);
+    must(
+      await db().from('clc_accounts').update({ status: 'new', person_id: null, requested_name: null, updated_at: new Date().toISOString() }).eq('user_id', userId),
+    );
+    return {};
+  });
+}
+
+export async function addAdmin(input: string) {
+  return run(async () => {
+    const e = email.parse(input);
+    must(await db().from('clc_admins').upsert({ email: e }, { onConflict: 'email', ignoreDuplicates: true }));
+    return {};
+  });
+}
+
+export async function removeAdmin(input: string) {
+  return run(async () => {
+    const e = email.parse(input);
+    if ((await getViewer())?.email === e) throw new Error('Không thể tự gỡ quyền của chính mình');
+    must(await db().from('clc_admins').delete().eq('email', e));
+    return {};
+  });
+}
+
+// ---- enrollment & check-in -----------------------------------------------------
+export async function setEnrollment(eventId: string, open: boolean, deadline: string) {
+  return run(async () => {
+    uuid.parse(eventId);
+    z.boolean().parse(open);
+    const d = deadline ? fromLocalInput(deadline) : null;
+    if (deadline && !d) throw new Error('Hạn chót không hợp lệ');
+    must(await db().from('clc_events').update({ enroll_open: open, enroll_deadline: d, updated_at: new Date().toISOString() }).eq('id', eventId));
+    return {};
+  });
+}
+
+export async function removeEnrollment(eventId: string, personId: string) {
+  return run(async () => {
+    uuid.parse(eventId);
+    uuid.parse(personId);
+    must(await db().from('clc_event_enrollments').delete().eq('event_id', eventId).eq('person_id', personId));
+    return {};
+  });
+}
+
+/** Live check-in screen: the current QR path (rotates every minute) and who has arrived. */
+export async function checkinBoard(eventId: string) {
+  try {
+    await requireAdmin();
+    uuid.parse(eventId);
+    const r = await db()
+      .from('clc_events')
+      .select('slug,title,checkin_secret,enrolls:clc_event_enrollments(checked_in_at,person:clc_people(id,name))')
+      .eq('id', eventId)
+      .maybeSingle();
+    const ev = one(r, 'Không tìm thấy sự kiện') as unknown as {
+      slug: string;
+      title: string;
+      checkin_secret: string;
+      enrolls: { checked_in_at: string | null; person: { id: string; name: string } | null }[];
+    };
+    const arrived = ev.enrolls
+      .filter((e) => e.checked_in_at && e.person)
+      .sort((a, b) => b.checked_in_at!.localeCompare(a.checked_in_at!))
+      .map((e) => ({ id: e.person!.id, name: e.person!.name, at: e.checked_in_at! }));
+    return {
+      ok: true as const,
+      title: ev.title,
+      path: `/events/${ev.slug}/checkin?t=${makeToken(ev.checkin_secret, eventId)}`,
+      arrived,
+      enrolled: ev.enrolls.length,
+    };
+  } catch (e) {
+    return { ok: false as const, error: e instanceof Error ? e.message : 'Lỗi' };
+  }
 }

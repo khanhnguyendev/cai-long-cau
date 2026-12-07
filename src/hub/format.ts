@@ -76,3 +76,8 @@ export function hueOf(name: string): number {
   for (const ch of name) h = (h * 31 + ch.codePointAt(0)!) % 360;
   return h;
 }
+
+/** True once `iso` is in the past (server-side checks only; never in a cached render). */
+export function isPast(iso: string | null): boolean {
+  return iso !== null && Date.parse(iso) < Date.now();
+}

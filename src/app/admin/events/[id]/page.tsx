@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-import { adminConfigured, adminEvent, adminOverview, isAdmin } from '@/hub/server/admin';
+import { adminEvent, adminOverview } from '@/hub/server/admin';
+import { getViewer } from '@/hub/server/account';
 import { hubConfigured } from '@/hub/server/data';
 import { AdminFrame, LoginForm, NotConfigured } from '@/hub/admin/AdminShell';
 import { EventEditor } from '@/hub/admin/EventEditor';
@@ -10,8 +11,9 @@ export const metadata = { title: 'Sửa sự kiện' };
 
 async function Gate({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!adminConfigured() || !hubConfigured()) return <NotConfigured />;
-  if (!(await isAdmin())) return <LoginForm />;
+  if (!hubConfigured()) return <NotConfigured />;
+  const v = await getViewer();
+  if (!v?.isAdmin) return <LoginForm email={v?.email} />;
   const isNew = id === 'new';
   if (!isNew && !/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const [event, { people }] = await Promise.all([isNew ? null : adminEvent(id), adminOverview()]);

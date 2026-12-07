@@ -17,10 +17,15 @@ Web apps for the CLC group, played together in one room. Vietnamese UI, mobile-f
   - Each event has its own "Hiện người tham dự" switch. A hidden list is also left out of members' histories.
   - "Công khai" off keeps an event as a hidden draft.
 
-**Admin (`/admin`).** Log in with `CLC_ADMIN_PASSCODE`, which sets a signed httpOnly cookie for 30 days; changing the passcode logs everyone out. From there you can:
+**Accounts (`/me`).** Members sign in with Google (Supabase Auth, cookie session via `@supabase/ssr`; separate from the games' anonymous device session). The first time, they pick their name in the member list or ask for a new one; an admin approves it (Quản trị → Tài khoản). One member belongs to at most one approved account.
+
+**Sign-up and check-in.** An admin turns on "Mở đăng ký" for an event (optional deadline). The event then shows under "Sắp diễn ra" on the home page, and approved members tap "Đăng ký tham gia" on its page; the list of who signed up is public (it follows the attendee visibility toggles). At the venue the admin opens "Mở QR check-in" on a phone or TV: the QR changes every minute and stays valid 10 minutes (HMAC with the event's own `checkin_secret`). Scanning it, signing in and tapping "Check-in" marks the member present, signs them up if they weren't, and adds them to the event's attendee list. Arrivals show live on the QR screen.
+
+**Admin (`/admin`).** Sign in with a Google account whose email is in `clc_admins`. Admins add or remove other admin emails in Quản trị → Cài đặt. Add the first one once in Supabase (SQL editor or Table editor): `insert into public.clc_admins (email) values ('you@gmail.com');`. From there you can:
 - Create and edit events.
 - Upload photos (several at once), reorder them, caption them, pick the cover.
 - Tick attendees, add new members inline, and manage members.
+- Approve or unlink member accounts, open sign-ups, run the check-in QR.
 
 **Photos** live in Supabase Storage (public bucket `clc-media`, 5 MB per file):
 - The browser shrinks each photo before upload: a full image (≤ 2048 px) and a thumbnail (≤ 640 px), as WebP, or JPEG on old Safari. GPS/EXIF metadata is dropped.
@@ -36,16 +41,21 @@ src/
   app/                          Next.js routes (thin: pages + route handlers only)
     page.tsx                    CLC home: app shortcuts + event history + attendance
     events/[slug]               public event page (recap, photos, attendees)
-    admin/…                     hub admin (passcode)
+    admin/…                     hub admin (Google accounts listed in clc_admins)
+    me                          account: Google sign-in, claim your member name, your events
+    events/[slug]/checkin       QR check-in landing
+    auth/callback               Google OAuth return (stores the cookie session)
     werewolf/…                  Ma Sói pages        (/werewolf, /werewolf/r/CODE/{gm,play,screen}, /werewolf/j/CODE, /werewolf/rejoin)
     api/werewolf/…              Ma Sói API          (/api/werewolf/rooms/…, /api/werewolf/rejoin)
     api/cron/expire             shared daily cleanup, runs every app's job from src/apps/cron.ts
   platform/                     shared by every app: never imports from src/apps
-    server/                     supabaseAdmin (service role, server-only), auth (anonymous-user check), http helpers
+    server/                     supabaseAdmin (service role, server-only), auth (anonymous-user check),
+                                userSession (Google cookie session), http helpers
     client/                     browser Supabase client + session restore, api() fetch wrapper with server clock
     ui/ui.tsx                   design-system components (Button, Card, Modal, Countdown, SeatPicker, …)
   hub/                          the CLC home's history feature (events, photos, members)
-    server/                     cached reads (data.ts), admin auth (admin.ts), server actions (actions.ts)
+    server/                     cached reads (data.ts), viewer + accounts (account.ts), admin reads (admin.ts),
+                                admin actions (actions.ts), member actions (memberActions.ts), QR tokens (checkinToken.ts)
     components/, admin/         public UI, admin UI (client-side photo resize in admin/images.ts)
   apps/
     registry.ts                 list of apps shown on the hub
@@ -60,6 +70,8 @@ supabase/migrations/
   0001_platform.sql             shared conventions + extensions
   0002_werewolf.sql             werewolf_* tables, Realtime policy, werewolf_expire()
   0003_clc_hub.sql              clc_* tables (events, photos, people, settings) + Storage bucket clc-media
+  0004_clc_accounts.sql         clc_admins, clc_accounts, clc_event_enrollments, enroll/check-in columns on clc_events
+src/proxy.ts                    refreshes the Google session cookie on hub pages
 ```
 
 ## Conventions for a new app (e.g. `badminton-tour`)
@@ -104,8 +116,12 @@ Stack: Next.js 16 (App Router, route handlers) on Vercel, with Supabase for Post
 2. **Authentication → Sign In / Providers → enable "Allow anonymous sign-ins".**
 3. **Authentication → Rate Limits:** raise *"Anonymous sign-ins per hour"* (default 30 per IP). A whole room on one Wi-Fi shares an IP; 100 is a good value.
 4. **Realtime → Settings:** turn **off** "Allow public access", so only private (authorized) channels work.
-5. Run the migrations in order, either:
-   - SQL editor: paste and run each file in `supabase/migrations/` (`0001_platform.sql`, `0002_werewolf.sql`, `0003_clc_hub.sql`, …), or
+5. **Google sign-in** (hub accounts and /admin):
+   - Google Cloud Console → APIs & Services → Credentials → *Create OAuth client ID* (Web application). Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`.
+   - Supabase → Authentication → Sign In / Providers → **Google**: enable, paste the client ID and secret.
+   - Supabase → Authentication → URL Configuration: Site URL = your production URL; Redirect URLs: `https://<your-domain>/auth/callback`, `http://localhost:3000/auth/callback` (and `https://*-<team>.vercel.app/auth/callback` for previews).
+6. Run the migrations in order, either:
+   - SQL editor: paste and run each file in `supabase/migrations/` (`0001_platform.sql` … `0004_clc_accounts.sql`), or
    - CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
 
 ### 2. Environment variables
@@ -116,7 +132,6 @@ NEXT_PUBLIC_SUPABASE_URL=...
 NEXT_PUBLIC_SUPABASE_ANON_KEY=...        # anon / publishable key
 SUPABASE_SERVICE_ROLE_KEY=...            # service_role / secret key — server only
 CRON_SECRET=<long random string>
-CLC_ADMIN_PASSCODE=<long random string>  # login for /admin
 ```
 
 ### 3. Run locally
@@ -129,7 +144,7 @@ To use phones on the same Wi-Fi, open `http://<your-LAN-IP>:3000`. If Next warns
 
 ### 4. Deploy to Vercel
 1. Push the repo and import it in Vercel.
-2. Add the 5 env vars (Production + Preview). `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` and `CLC_ADMIN_PASSCODE` must **not** have the `NEXT_PUBLIC_` prefix.
+2. Add the 4 env vars (Production + Preview). `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` must **not** have the `NEXT_PUBLIC_` prefix. `CLC_ADMIN_PASSCODE` is no longer used and can be deleted.
 3. Deploy. `vercel.json` schedules `/api/cron/expire` daily: it runs every app's cleanup job (werewolf: deletes rooms idle for more than 12 h; requests to an idle room are also refused with `410`).
 
 ## Werewolf: demo mode (no extra devices)
