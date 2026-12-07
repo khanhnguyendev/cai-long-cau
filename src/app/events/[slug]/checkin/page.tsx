@@ -13,6 +13,7 @@ import { DateLeaf } from '@/hub/components/DateLeaf';
 import { GoogleButton } from '@/hub/components/auth';
 import { CheckinButton } from '@/hub/components/CheckinButton';
 import { ViewerFace } from '@/hub/components/AccountNav';
+import { CheckinSkeleton } from '@/hub/components/Skeletons';
 
 export const metadata = { title: 'Check-in', robots: { index: false } };
 
@@ -116,7 +117,7 @@ export default function Page({ params, searchParams }: { params: Promise<{ slug:
       <Window>
         <SignBar />
         <main className="w-full flex-1 px-4 pb-10 pt-4 sm:px-8">
-          <Suspense fallback={null}>
+          <Suspense fallback={<CheckinSkeleton />}>
             <Checkin params={params} searchParams={searchParams} />
           </Suspense>
         </main>

@@ -3,7 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { CalendarDays, Camera, Check, EyeOff, Pencil, Plus, ShieldCheck, Trash2, Unlink, Users, X } from 'lucide-react';
-import { Button, Card, Segmented, SwitchRow, inputCls, useConfirm, useToast } from '@/platform/ui/ui';
+import { Button, Card, Segmented, SwitchRow, cx, inputCls, useConfirm, useToast } from '@/platform/ui/ui';
 import type { AdminAccount, AdminEvent, AdminOverview, AdminPerson } from '../server/admin';
 import type { HubSettings } from '../types';
 import { KIND_LABEL } from '../types';
@@ -104,7 +104,7 @@ function EventsTab({ events }: { events: AdminEvent[] }) {
           return (
             <li key={e.id}>
               <Link href={`/admin/events/${e.id}`} className="flex items-center gap-3 border-b border-line py-2.5 hover:bg-surface/70 sm:px-2">
-                <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-md bg-surface-2">
+                <span className={cx('grid size-16 shrink-0 place-items-center overflow-hidden rounded-md bg-surface-2', cover && 'skeleton')}>
                   {cover ? (
                     <Image src={cover.thumbUrl} width={cover.width} height={cover.height} alt="" unoptimized className="size-full object-cover" />
                   ) : (

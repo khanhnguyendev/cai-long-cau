@@ -5,7 +5,7 @@ import { getViewer } from '@/hub/server/account';
 import { hubConfigured } from '@/hub/server/data';
 import { AdminFrame, LoginForm, NotConfigured } from '@/hub/admin/AdminShell';
 import { AdminHome } from '@/hub/admin/AdminHome';
-import { Spinner } from '@/platform/ui/ui';
+import { AdminSkeleton } from '@/hub/components/Skeletons';
 
 export const metadata = { title: 'Quản trị', robots: { index: false } };
 
@@ -21,7 +21,7 @@ async function Gate() {
 export default function Page() {
   return (
     <AdminFrame>
-      <Suspense fallback={<Spinner />}>
+      <Suspense fallback={<AdminSkeleton />}>
         <Gate />
       </Suspense>
     </AdminFrame>

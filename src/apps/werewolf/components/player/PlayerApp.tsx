@@ -48,7 +48,7 @@ function Player({ code }: { code: string }) {
     lastPrompt.current = key;
   }, [v?.prompt, v?.myPending, v?.nightNum]);
 
-  if (!view && !error) return <Spinner />;
+  if (!view && !error) return <Spinner label="Đang vào phòng" />;
 
   if (error && !v) {
     if (error.status === 403) {
@@ -94,7 +94,7 @@ function Player({ code }: { code: string }) {
       </main>
     );
   }
-  if (!v || view?.as !== 'player') return <Spinner />;
+  if (!v || view?.as !== 'player') return <Spinner label="Đang vào phòng" />;
 
   const dead = !v.me.alive && v.phase !== 'lobby';
   const tabs: { id: Tab; label: string; Icon: typeof Swords }[] = [

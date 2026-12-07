@@ -55,7 +55,7 @@ function Row({ ev }: { ev: EventCard }) {
             </p>
           )}
         </div>
-        <div className="relative size-[4.5rem] shrink-0 overflow-hidden rounded-xl bg-surface-2 sm:h-24 sm:w-32">
+        <div className={cx('relative size-[4.5rem] shrink-0 overflow-hidden rounded-xl bg-surface-2 sm:h-24 sm:w-32', ev.cover && 'skeleton')}>
           {ev.cover ? (
             <ViewTransition name={`cover-${ev.slug}`} share="morph" default="none">
               <Image

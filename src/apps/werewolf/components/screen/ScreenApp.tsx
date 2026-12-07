@@ -32,7 +32,7 @@ export default function ScreenApp({ code }: { code: string }) {
   useTicker(code, 'screen', deadline, v?.phase === 'night' && v.settings.nightMode === 'auto', !!v);
 
   if (regErr || (error && !v)) return <main className="p-10"><Alert kind="error">{regErr ?? error?.message}</Alert></main>;
-  if (!v) return <Spinner />;
+  if (!v) return <Spinner label="Đang kết nối màn hình" />;
 
   const bar = <LiveBar v={v} code={code} online={online} connected={connected} dim={v.phase === 'night'} />;
 

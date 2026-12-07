@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { CalendarClock, CircleCheck, Clock, Lock } from 'lucide-react';
 import { supabaseAdmin } from '@/platform/server/supabaseAdmin';
 import { cx } from '@/platform/ui/cx';
+import { Skeleton } from '@/platform/ui/ui';
 import type { EventDetail } from '../types';
 import { formatRange, isPast } from '../format';
 import { getViewer } from '../server/account';
@@ -111,7 +112,7 @@ export function EnrollPanel({ ev }: { ev: EventDetail }) {
         </ul>
       )}
 
-      <Suspense fallback={<div className="h-12 animate-pulse rounded-xl bg-surface-2" />}>
+      <Suspense fallback={<Skeleton className="h-14" />}>
         <ViewerAction ev={ev} />
       </Suspense>
     </section>

@@ -4,6 +4,7 @@ import { getViewer } from '@/hub/server/account';
 import { hubConfigured } from '@/hub/server/data';
 import { AdminFrame, LoginForm, NotConfigured } from '@/hub/admin/AdminShell';
 import { CheckinBoard } from '@/hub/admin/CheckinBoard';
+import { Spinner } from '@/platform/ui/ui';
 
 export const metadata = { title: 'Check-in', robots: { index: false } };
 
@@ -18,7 +19,7 @@ async function Gate({ params }: { params: Promise<{ id: string }> }) {
 
 export default function Page({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<div className="theme-night bg-[#0c0a18] text-fg"><Spinner label="Đang mở màn hình check-in" /></div>}>
       <Gate params={params} />
     </Suspense>
   );

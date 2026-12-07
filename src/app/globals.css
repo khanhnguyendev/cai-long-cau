@@ -387,6 +387,69 @@ dialog[open]::backdrop {
   40%, 80% { transform: translateX(5px); }
 }
 
+/* Loading: a spinning arc, shimmering placeholders shaped like the content, a sheen on progress bars. */
+.loader {
+  width: var(--s, 2.5rem);
+  height: var(--s, 2.5rem);
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, transparent 0 20%, var(--color-primary));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+  animation: loader-spin 0.9s linear infinite;
+}
+@keyframes loader-spin {
+  to { transform: rotate(1turn); }
+}
+/* Fast loads never flash a loader: it fades in only after a beat. */
+.loader-late {
+  animation: fade-in 300ms var(--ease-out) 180ms both;
+}
+.loader-dots::after {
+  content: '';
+  display: inline-block;
+  width: 1.2em;
+  text-align: left;
+  animation: loader-dots 1.2s steps(4, end) infinite;
+}
+@keyframes loader-dots {
+  0% { content: ''; }
+  25% { content: '.'; }
+  50% { content: '..'; }
+  75%, 100% { content: '...'; }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-surface-2);
+  --sheen: rgb(255 255 255 / 0.55);
+}
+.theme-night .skeleton,
+.theme-night.skeleton {
+  --sheen: rgb(255 255 255 / 0.07);
+}
+.skeleton::after,
+.bar-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--sheen, rgb(255 255 255 / 0.35)), transparent);
+  animation: shimmer 1.5s ease-in-out infinite;
+  pointer-events: none;
+}
+.bar-shine {
+  position: relative;
+  overflow: hidden;
+}
+/* An image placeholder: the picture paints over the shimmer once it arrives. */
+.skeleton > img {
+  position: relative;
+  z-index: 1;
+}
+@keyframes shimmer {
+  to { transform: translateX(100%); }
+}
+
 /* photo viewer */
 .lightbox-in {
   animation: fade-in var(--dur-base) var(--ease-out) both;
@@ -662,6 +725,17 @@ dialog[open]::backdrop {
   }
   .btn-ripple {
     display: none;
+  }
+  .skeleton::after,
+  .bar-shine::after,
+  .loader-dots::after {
+    animation: none;
+  }
+  .skeleton::after {
+    display: none;
+  }
+  .loader {
+    animation-duration: 2.4s;
   }
   .btn:not(:disabled):active {
     transform: none;
