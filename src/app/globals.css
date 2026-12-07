@@ -450,6 +450,50 @@ dialog[open]::backdrop {
   to { transform: translateX(100%); }
 }
 
+/* Scroll reveal: rows rise in as they enter the viewport (scroll-driven, no JS).
+   Browsers without animation-timeline keep the plain list. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal,
+    .reveal-all > * {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+      animation-delay: 0ms;
+    }
+  }
+}
+@keyframes reveal {
+  from { opacity: 0.001; transform: translateY(18px) scale(0.985); }
+}
+
+/* Pictures arrive soft and come into focus. */
+.img-fade {
+  opacity: 0;
+  filter: blur(10px);
+  transition: opacity 420ms var(--ease-out), filter 520ms var(--ease-out), transform 500ms var(--ease-out);
+}
+.img-fade[data-loaded] {
+  opacity: 1;
+  filter: none;
+}
+
+/* Cards that lead somewhere lift a little under the pointer. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .lift {
+    transition: transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out), background-color 150ms;
+  }
+  .lift:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 /* photo viewer */
 .lightbox-in {
   animation: fade-in var(--dur-base) var(--ease-out) both;
@@ -725,6 +769,10 @@ dialog[open]::backdrop {
   }
   .btn-ripple {
     display: none;
+  }
+  .img-fade {
+    filter: none;
+    transition-property: opacity;
   }
   .skeleton::after,
   .bar-shine::after,
