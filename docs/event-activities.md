@@ -1,0 +1,81 @@
+# Event activities and app links
+
+**Status:** design agreed on 2026-12-07, not built yet. It will replace the single `app_id` / `app_ref` pair on `clc_events`.
+
+## Why
+
+One event is often a whole trip with several parts in different places:
+
+- **Sadecminton** (25–26/07/2026): the badminton tournament at Sân cầu lông – cafe CAVAN in the afternoon, then a Gala Dinner in the evening.
+- **Cái Lồng Câu Tournament 2026** (04–06/12/2026, Tây Ninh): charity work at the children's centre in the morning, the tournament in the afternoon, then a Gala Dinner.
+
+Today an event has one `location_name` and one app link, so it can't describe these parts. Apps also need to attach to an event:
+
+- The planned badminton app (`badminton-tour`) should link to the event it is played at.
+- A Ma Sói night should be able to link to an event too, or stand alone.
+
+## Model
+
+**Event (`clc_events`, existing): the whole trip.**
+- `starts_at` / `ends_at` cover the whole trip.
+- `location_name` becomes the general area, for example "Sa Đéc, Đồng Tháp".
+- Recap, photos, attendees, sign-up and check-in stay on the event.
+
+**Activity (new table `clc_event_activities`): one part of an event.**
+
+| Column | Notes |
+|---|---|
+| `id` | uuid |
+| `event_id` | references `clc_events`, `on delete cascade` |
+| `sort` | display order |
+| `kind` | `badminton` \| `gala` \| `game` \| `charity` \| `other` (picks the icon) |
+| `title` | "Thi đấu cầu lông", "Gala Dinner" |
+| `starts_at`, `ends_at` | `ends_at` optional |
+| `location_name`, `location_url` | the venue and its map link |
+| `result` | short text, e.g. "Vô địch: Đội 2". Written by hand or by the linked app. |
+| `app_id`, `app_ref` | optional link to an app object. Unique index on (`app_id`, `app_ref`). |
+
+RLS is enabled with no policies, the same as the other `clc_*` tables.
+
+**Event page.** A new section "Các hoạt động" sits between the header and the recap. Each activity shows its time, its venue with a map link and its result. A linked activity also gets a button: "Xem bảng đấu" while it is live, "Xem kết quả" when it is done.
+
+**Admin.** The event editor gets an activity list: add, reorder, edit, and link or unlink an app object.
+
+## App links
+
+- **Optional both ways.** An activity can exist without an app. An app object (a tournament, a Ma Sói room) can exist without an event.
+- **One source of truth.** The link lives on the activity row (`app_id`, `app_ref`). An app finds its event by looking up its own (`app_id`, `app_ref`).
+- **Boundary.** Apps must not import from `src/hub/`. Put a small link API in `src/platform/server/`, for example:
+  - `listLinkableActivities()`
+  - `linkActivity(activityId, appId, appRef)`
+  - `writeActivityResult(appId, appRef, result, attendeeNotes?)`
+- Writes from apps must call `updateTag('clc-hub')` like every admin change.
+
+### Badminton (`badminton-tour`, planned)
+
+- **When creating a tournament,** the admin may pick an event. This creates or attaches an activity with `kind = 'badminton'` and links it to the tournament.
+- **When the tournament ends,** the app writes the podium to `result`. It also sets attendee notes on the event, such as "Vô địch", "Hạng 2", "Trọng tài".
+
+### Ma Sói (`werewolf`)
+
+- **A room can be linked** to an activity with `kind = 'game'` on an existing event.
+- **A night can also be its own event,** with kind `game_night` and one activity.
+- **Rooms are deleted after 12 h idle,** so the link must not depend on the room existing. When a linked game ends, write a summary to `result`: the winning side, the GM and the players. After that, `app_ref` may point to nothing.
+
+## Migration plan
+
+1. Create `clc_event_activities` in `0006_clc_event_activities.sql`. Copy any non-null `app_id` / `app_ref` from `clc_events` into an activity; all of them are null today.
+2. Ship the activity editor and the event page section.
+3. Drop `app_id` / `app_ref` from `clc_events` in a later migration, once no code reads them.
+
+## Data to enter once this is built
+
+**Sadecminton (`sadecminton-2026-07`)**
+- Event location: "Sa Đéc, Đồng Tháp" (already set). The CAVAN venue is only in the recap until activities exist.
+- Thi đấu cầu lông: 25/07 13:00–16:30, Sân cầu lông – cafe CAVAN, map https://share.google/x04X3dduSAugukmfb
+- Gala Dinner: 25/07 18:30, venue not known yet. Stay was at Sadec Garden.
+
+**Cái Lồng Câu Tournament 2026 (`cai-long-cau-tournament-2026-12`)**
+- Thiện nguyện: 05/12 08:00–10:30, Trung tâm Bảo trợ nạn nhân chất độc da cam tỉnh Tây Ninh.
+- Thi đấu cầu lông: 05/12 13:00–17:00, venue not known yet.
+- Gala Dinner: 05/12 18:30, venue not known yet.

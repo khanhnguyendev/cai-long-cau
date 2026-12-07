@@ -34,6 +34,8 @@ Web apps for the CLC group, played together in one room. Vietnamese UI, mobile-f
 
 **Caching.** Public pages read through `'use cache'` (tag `clc-hub`, lifetime 1 day). Every admin change calls `updateTag('clc-hub')`, so it appears immediately.
 
+**Planned: event activities and app links.** An event will hold several activities (tournament, gala dinner…), each with its own time and venue. Apps such as `badminton-tour` and `werewolf` will be able to link to an activity or stand alone. Read [docs/event-activities.md](docs/event-activities.md) before touching `app_id` / `app_ref` or building an app that links to events.
+
 ## Repository layout
 
 ```
