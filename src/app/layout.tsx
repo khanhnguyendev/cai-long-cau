@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Mona_Sans } from 'next/font/google';
+import { OG_BASE } from '@/platform/meta';
 import './globals.css';
 
 const font = Mona_Sans({
@@ -9,9 +10,28 @@ const font = Mona_Sans({
   display: 'swap',
 });
 
+/** Production domain on Vercel; localhost in dev. Needed for absolute og:image / canonical URLs. */
+const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : `http://localhost:${process.env.PORT ?? 3000}`;
+
+const description = 'Các app chơi cùng nhau của nhóm CLC (Cái Lồng Câu): Ma Sói, giải cầu lông, sự kiện và album ảnh của nhóm.';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: { default: 'CLC · Cái Lồng Câu', template: '%s · CLC' },
-  description: 'Các app chơi cùng nhau của nhóm CLC (Cái Lồng Câu).',
+  description,
+  applicationName: 'CLC · Cái Lồng Câu',
+  keywords: ['Cái Lồng Câu', 'CLC', 'cầu lông', 'Tây Ninh', 'Ma Sói', 'giải cầu lông'],
+  appleWebApp: { title: 'CLC', capable: true, statusBarStyle: 'default' },
+  formatDetection: { telephone: false },
+  openGraph: {
+    ...OG_BASE,
+    type: 'website',
+    title: 'CLC · Cái Lồng Câu',
+    description,
+  },
+  twitter: { card: 'summary_large_image', title: 'CLC · Cái Lồng Câu', description },
 };
 
 export const viewport: Viewport = {

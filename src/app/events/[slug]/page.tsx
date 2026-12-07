@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { Suspense, ViewTransition } from 'react';
@@ -12,8 +13,22 @@ import { SignBar, Window } from '@/hub/components/SignBar';
 import { Avatar, Spinner, ToastProvider } from '@/platform/ui/ui';
 import { EnrollPanel, showsEnroll } from '@/hub/components/EnrollPanel';
 import { AccountNav } from '@/hub/components/AccountNav';
+import { OG_BASE } from '@/platform/meta';
 
-export const metadata = { title: 'Sự kiện' };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const ev = await getEvent(slug);
+  if (!ev) return { title: 'Sự kiện' };
+  const description = ev.summary ?? `${ev.title} · ${formatRange(ev.startsAt, ev.endsAt)}${ev.locationName ? ` · ${ev.locationName}` : ''}`;
+  const images = ev.cover ? [{ url: ev.cover.url, width: ev.cover.width, height: ev.cover.height, alt: ev.title }] : undefined;
+  return {
+    title: ev.title,
+    description,
+    alternates: { canonical: `/events/${ev.slug}` },
+    openGraph: { ...OG_BASE, type: 'article', title: ev.title, description, url: `/events/${ev.slug}`, ...(images && { images }) },
+    twitter: { title: ev.title, description, ...(images && { images }) },
+  };
+}
 
 function H2({ id, children, count }: { id: string; children: React.ReactNode; count?: number }) {
   return (

@@ -5,7 +5,7 @@ import { hubConfigured } from '@/hub/server/data';
 import { AdminFrame, LoginForm, NotConfigured } from '@/hub/admin/AdminShell';
 import { CheckinBoard } from '@/hub/admin/CheckinBoard';
 
-export const metadata = { title: 'Check-in' };
+export const metadata = { title: 'Check-in', robots: { index: false } };
 
 async function Gate({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -12,7 +12,7 @@ import { ClaimForm, WithdrawButton } from '@/hub/components/ClaimForm';
 import { ViewerFace } from '@/hub/components/AccountNav';
 import { DateLeaf } from '@/hub/components/DateLeaf';
 
-export const metadata = { title: 'Tài khoản' };
+export const metadata = { title: 'Tài khoản', robots: { index: false } };
 
 const safeNext = (n: string | undefined) => (n && n.startsWith('/') && !n.startsWith('//') ? n : null);
 
