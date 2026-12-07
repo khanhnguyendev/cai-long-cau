@@ -169,7 +169,7 @@ function Player({ code }: { code: string }) {
           </div>
         )}
         {tab === 'notes' && <Notes code={code} as="player" seat={view.demo ? view.seat : null} seats={v.seats} />}
-        {tab === 'log' && <Card title="Nhật ký công khai"><PublicLog v={v} limit={80} /></Card>}
+        {tab === 'log' && <Card title="Nhật ký công khai"><PublicLog v={v} limit={80} className="-mx-1 max-h-[calc(100dvh-14rem)] px-1" /></Card>}
         {tab === 'chat' && dead && (
           <Card title="Kênh người chết">
             <DeadChat code={code} as="player" seat={view.demo ? view.seat : null} ping={chatPing} canWrite />

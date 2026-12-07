@@ -81,9 +81,7 @@ export default function ScreenApp({ code }: { code: string }) {
           </div>
           <div className="flex min-h-[36%] flex-1 flex-col rounded-2xl border border-line bg-surface p-6">
             <h2 className="mb-3 border-b border-line pb-2 font-title text-3xl">Nhật ký</h2>
-            <div className="min-h-0 flex-1 overflow-y-auto pr-2">
-              <PublicLog v={v} big limit={40} />
-            </div>
+            <PublicLog v={v} big limit={60} className="min-h-0 flex-1 pr-2 pt-2 [mask-image:linear-gradient(to_bottom,transparent,black_1.5rem)]" />
           </div>
         </section>
         <FitCircle v={v} online={online} />
