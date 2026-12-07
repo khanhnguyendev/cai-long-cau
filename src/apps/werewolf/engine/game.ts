@@ -36,7 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   nightMode: 'manual',
   dealMode: 'app',
   captainEnabled: true,
-  revealRolesOnDeath: true,
+  revealRolesOnDeath: false,
   showWolfCount: false,
   publicVote: true,
   scriptLargeText: true,

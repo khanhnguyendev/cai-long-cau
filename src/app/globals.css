@@ -84,6 +84,15 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Ma Sói pages: paint the canvas night too, so overscroll and short pages never show the light hub page. */
+html:has(.theme-night) {
+  color-scheme: dark;
+  background: #0c0a18;
+}
+html:has(.theme-night) body {
+  background: #0c0a18;
+}
+
 body {
   background: var(--color-page);
   color: var(--color-fg);

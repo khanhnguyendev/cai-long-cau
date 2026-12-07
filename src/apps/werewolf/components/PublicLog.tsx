@@ -1,4 +1,5 @@
 'use client';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { ArrowRight, Crown, Info, Moon, Skull, Sparkles, Sun, Trophy, VoteIcon } from 'lucide-react';
 import type { PublicView } from '@/apps/werewolf/engine/projections';
 import { ROLES } from '@/apps/werewolf/engine/roles';
@@ -66,10 +67,34 @@ function Ballots({ text, big }: { text: string; big?: boolean }) {
   );
 }
 
-/** Public log, newest first, grouped by phase. Each line gets a tone icon; names are bold, roles are team badges. */
-export function PublicLog({ v, big, limit = 30 }: { v: PublicView; big?: boolean; limit?: number }) {
-  const items = v.log.slice(-limit).reverse();
-  if (!items.length) return <p className={cx('text-muted', big ? 'text-xl' : 'text-sm')}>Chưa có sự kiện.</p>;
+/**
+ * Public log, oldest first like a chat, grouped by phase, in its own scroller that stays pinned to the newest line
+ * (unless the reader has scrolled up). Each line gets a tone icon; names are bold, roles are team badges.
+ */
+export function PublicLog({ v, big, limit = 30, className }: { v: PublicView; big?: boolean; limit?: number; className?: string }) {
+  const items = v.log.slice(-limit);
+  const box = useRef<HTMLDivElement>(null);
+  const pinned = useRef(true);
+  const seen = useRef(0);
+  const last = items[items.length - 1]?.t ?? 0;
+
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || !pinned.current) return;
+    const first = seen.current === 0;
+    seen.current = last;
+    el.scrollTo({ top: el.scrollHeight, behavior: first || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [last, items.length]);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const onScroll = () => {
+      pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, []);
+
   const names = v.seats.map((s) => s.name);
 
   const groups: { at: string; items: typeof items }[] = [];
@@ -80,7 +105,8 @@ export function PublicLog({ v, big, limit = 30 }: { v: PublicView; big?: boolean
   }
 
   return (
-    <div className="flex flex-col gap-4" aria-label="Nhật ký công khai">
+    <div ref={box} className={cx('flex flex-col gap-4 overflow-y-auto overscroll-contain', className)} aria-label="Nhật ký công khai" tabIndex={0}>
+      {!items.length && <p className={cx('text-muted', big ? 'text-xl' : 'text-sm')}>Chưa có sự kiện.</p>}
       {groups.map((g, gi) => {
         const night = g.at.startsWith('N');
         return (
