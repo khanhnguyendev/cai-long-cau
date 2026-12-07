@@ -14,6 +14,8 @@ export interface PhotoView {
   id: string;
   url: string;
   thumbUrl: string;
+  /** Tiny blurred preview (data: URL) shown until the picture loads; null for photos not backfilled yet. */
+  placeholder: string | null;
   width: number;
   height: number;
   caption: string | null;

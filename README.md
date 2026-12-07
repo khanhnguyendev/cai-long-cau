@@ -71,6 +71,7 @@ supabase/migrations/
   0002_werewolf.sql             werewolf_* tables, Realtime policy, werewolf_expire()
   0003_clc_hub.sql              clc_* tables (events, photos, people, settings) + Storage bucket clc-media
   0004_clc_accounts.sql         clc_admins, clc_accounts, clc_event_enrollments, enroll/check-in columns on clc_events
+  0005_clc_photo_placeholder.sql  blurred preview (data: URL) per photo
 src/proxy.ts                    refreshes the Google session cookie on hub pages
 ```
 
@@ -121,7 +122,7 @@ Stack: Next.js 16 (App Router, route handlers) on Vercel, with Supabase for Post
    - Supabase → Authentication → Sign In / Providers → **Google**: enable, paste the client ID and secret.
    - Supabase → Authentication → URL Configuration: Site URL = your production URL; Redirect URLs: `https://<your-domain>/auth/callback`, `http://localhost:3000/auth/callback` (and `https://*-<team>.vercel.app/auth/callback` for previews).
 6. Run the migrations in order, either:
-   - SQL editor: paste and run each file in `supabase/migrations/` (`0001_platform.sql` … `0004_clc_accounts.sql`), or
+   - SQL editor: paste and run each file in `supabase/migrations/` (`0001_platform.sql` … `0005_clc_photo_placeholder.sql`), or
    - CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
 
 ### 2. Environment variables

@@ -105,6 +105,18 @@ body {
   font-feature-settings: "ss01", "cv11";
 }
 
+/* Fast repeated taps (seat picks, GM buttons) must never be read as a double-tap zoom on iOS. */
+a,
+button,
+input,
+label,
+select,
+summary,
+textarea,
+[role="button"] {
+  touch-action: manipulation;
+}
+
 ::selection {
   background: color-mix(in oklab, var(--color-primary) 28%, transparent);
 }
@@ -477,6 +489,18 @@ dialog[open]::backdrop {
   opacity: 1;
   filter: none;
 }
+/* Tiny preview of the photo, blurred and slightly enlarged so its soft edges stay hidden. */
+.lqip {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  filter: blur(12px);
+  transform: scale(1.15);
+}
+.skeleton:has(> .lqip)::after {
+  display: none;
+}
 
 /* Cards that lead somewhere lift a little under the pointer. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -498,11 +522,12 @@ dialog[open]::backdrop {
 .lightbox-in {
   animation: fade-in var(--dur-base) var(--ease-out) both;
 }
-.photo-in {
-  animation: photo-arrive var(--dur-slow) var(--ease-out) both;
+.lightbox-full {
+  opacity: 0.001;
+  transition: opacity var(--dur-base) var(--ease-out);
 }
-@keyframes photo-arrive {
-  from { opacity: 0.001; transform: scale(0.985); filter: blur(4px); }
+.lightbox-full[data-loaded] {
+  opacity: 1;
 }
 
 /* route transitions: the leaf and cover morph; incoming page content rises */
@@ -756,7 +781,6 @@ dialog[open]::backdrop {
   .seat-in,
   .nightfall,
   .lightbox-in,
-  .photo-in,
   .toast-in {
     animation-name: fade-in !important;
     animation-delay: 0ms !important;

@@ -30,6 +30,7 @@ export interface PhotoRow {
   id: string;
   path: string;
   thumb_path: string;
+  placeholder: string | null;
   width: number;
   height: number;
   caption: string | null;
@@ -61,12 +62,12 @@ export interface EventRow {
 /** PostgREST select with embeds. Photos use the FK hint because clc_events also references photos (cover). */
 export const EVENT_SELECT =
   'id,slug,title,kind,starts_at,ends_at,location_name,location_url,summary,recap,cover_photo_id,show_attendees,published,app_id,app_ref,enroll_open,enroll_deadline,' +
-  'photos:clc_event_photos!clc_event_photos_event_id_fkey(id,path,thumb_path,width,height,caption,sort),' +
+  'photos:clc_event_photos!clc_event_photos_event_id_fkey(id,path,thumb_path,placeholder,width,height,caption,sort),' +
   'people:clc_event_people(note,person:clc_people(id,name)),' +
   'enrolls:clc_event_enrollments(created_at,checked_in_at,person:clc_people(id,name))';
 
 export function toPhoto(p: PhotoRow): PhotoView {
-  return { id: p.id, url: mediaUrl(p.path), thumbUrl: mediaUrl(p.thumb_path), width: p.width, height: p.height, caption: p.caption };
+  return { id: p.id, url: mediaUrl(p.path), thumbUrl: mediaUrl(p.thumb_path), placeholder: p.placeholder ?? null, width: p.width, height: p.height, caption: p.caption };
 }
 
 export function sortedPhotos(r: EventRow): PhotoRow[] {

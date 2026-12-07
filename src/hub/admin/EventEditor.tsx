@@ -182,7 +182,7 @@ function Photos({ event }: { event: AdminEvent }) {
             if (a.error) throw new Error(a.error.message);
             const b = await sb.storage.from(BUCKET).uploadToSignedUrl(target.thumb.path, target.thumb.token, img.thumb, { contentType: fmt.mime });
             if (b.error) throw new Error(b.error.message);
-            saved.push({ id: target.id, path: target.full.path, thumbPath: target.thumb.path, width: img.width, height: img.height });
+            saved.push({ id: target.id, path: target.full.path, thumbPath: target.thumb.path, width: img.width, height: img.height, placeholder: img.placeholder });
           } catch (e) {
             toast(e instanceof Error ? e.message : `Lỗi ảnh ${chunk[k].name}`, 'error');
           }

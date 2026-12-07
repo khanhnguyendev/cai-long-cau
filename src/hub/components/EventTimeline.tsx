@@ -61,6 +61,7 @@ function Row({ ev }: { ev: EventCard }) {
             <ViewTransition name={`cover-${ev.slug}`} share="morph" default="none">
               <FadeImage
                 src={ev.cover.thumbUrl}
+                lqip={ev.cover.placeholder}
                 width={ev.cover.width}
                 height={ev.cover.height}
                 alt={ev.cover.caption ?? `Ảnh ${ev.title}`}
