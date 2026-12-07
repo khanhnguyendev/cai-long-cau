@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { BookOpen, IdCard, MessageCircle, NotebookPen, Skull, Swords, Trophy, WifiOff } from 'lucide-react';
+import { BookOpen, Check, Hand, IdCard, MessageCircle, NotebookPen, Skull, Swords, Trophy, WifiOff } from 'lucide-react';
 import { api } from '@/platform/client/api';
 import { ensureSession } from '@/platform/client/supabaseBrowser';
 import { useRoom } from '@/apps/werewolf/client/useRoom';
@@ -15,6 +15,9 @@ import { RoleCard } from './RoleCard';
 import { NightPrompt, Sleeping } from './NightPrompt';
 import { Announcements, DayPanel } from './DayPanel';
 import { DeadChat } from './DeadChat';
+import { LobbyCards, lobbySummary } from '@/apps/werewolf/components/LobbyCards';
+import type { PlayerView } from '@/apps/werewolf/engine/projections';
+import type { Action } from '@/apps/werewolf/engine/game';
 
 type Tab = 'game' | 'role' | 'notes' | 'log' | 'chat';
 
@@ -29,7 +32,7 @@ export default function PlayerApp({ code }: { code: string }) {
 function Player({ code }: { code: string }) {
   const sp = useSearchParams();
   const demoSeat = sp.get('as') !== null ? Number(sp.get('as')) : null;
-  const { view, error, act, refresh, connected, chatPing } = useRoom(code, 'player', demoSeat);
+  const { view, error, act, refresh, connected, chatPing, online } = useRoom(code, 'player', demoSeat);
   const [tab, setTab] = useState<Tab>('game');
   const [name, setName] = useState('');
   const [joinErr, setJoinErr] = useState<string | null>(null);
@@ -123,16 +126,7 @@ function Player({ code }: { code: string }) {
               <RecapCard key={r.key} recap={r} />
             ))}
             {dead && <Alert kind="info">Bạn đã chết. Bạn chỉ xem được thông tin công khai và không được nói hay bỏ phiếu.</Alert>}
-            {v.phase === 'lobby' && (
-              <Card title="Đã vào phòng">
-                <p className="text-muted">Chờ quản trò chia bài… ({v.seats.length} người)</p>
-                <ul className="mt-3 flex flex-wrap gap-2">
-                  {v.seats.map((s) => (
-                    <li key={s.id} className={cx('rounded-full border px-3 py-1 text-sm', s.id === v.me.seatId ? 'border-primary bg-primary/20' : 'border-line')}>{s.name}</li>
-                  ))}
-                </ul>
-              </Card>
-            )}
+            {v.phase === 'lobby' && <PlayerLobby v={v} online={online} act={act} />}
             {night && (v.prompt && !dead ? <NightPrompt key={`${v.nightNum}-${v.prompt.step}`} v={v} act={act} /> : <Sleeping v={v} />)}
             {night && v.settings.nightMode === 'manual' && !dead && <p className="text-center text-sm text-muted">Quản trò đang gọi từng vai. Hãy nghe và làm theo.</p>}
             {v.phase === 'day' && v.day && (dead ? <><Announcements v={v} /><DeadPending v={v} act={act} /></> : <DayPanel v={v} act={act} />)}
@@ -205,4 +199,45 @@ function Player({ code }: { code: string }) {
 function DeadPending({ v, act }: { v: import('@/apps/werewolf/engine/projections').PlayerView; act: Parameters<typeof DayPanel>[0]['act'] }) {
   if (!v.myPending.length) return null;
   return <DayPanel v={{ ...v, day: { ...v.day!, vote: null, speaking: null, stage: 'result' } }} act={act} />;
+}
+
+function PlayerLobby({ v, online, act }: { v: PlayerView; online: Set<string>; act: (a: Action) => Promise<unknown> }) {
+  const [busy, setBusy] = useState(false);
+  const ready = !!v.seats.find((s) => s.id === v.me.seatId)?.ready;
+  const sum = lobbySummary(v.seats);
+  const toggle = async () => {
+    setBusy(true);
+    try {
+      if (!ready) navigator.vibrate?.(30);
+      await act({ type: 'set_ready', ready: !ready });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-4">
+      <Button
+        size="xl"
+        variant={ready ? 'success' : 'primary'}
+        className="w-full"
+        loading={busy}
+        aria-pressed={ready}
+        icon={ready ? <Check className="size-6" aria-hidden /> : <Hand className="size-6" aria-hidden />}
+        onClick={toggle}
+      >
+        {ready ? 'Đã sẵn sàng' : 'Sẵn sàng'}
+      </Button>
+      <p className="-mt-2 text-center text-sm text-muted">{ready ? 'Bấm lại nếu bạn cần thêm thời gian.' : 'Bấm khi bạn đã ngồi vào chỗ và sẵn sàng chơi.'}</p>
+      <section aria-labelledby="lobby-h" className="space-y-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 id="lobby-h" className="font-bold">Người chơi ({sum.total})</h2>
+          <p className={cx('text-sm font-semibold', sum.missing ? 'text-warn' : sum.allReady ? 'text-ok' : 'text-muted')} aria-live="polite">
+            {sum.missing ? `Cần thêm ${sum.missing} người` : sum.allReady ? 'Tất cả đã sẵn sàng' : `${sum.ready}/${sum.total} sẵn sàng`}
+          </p>
+        </div>
+        <LobbyCards seats={v.seats} online={online} meId={v.me.seatId} />
+        <p className="text-center text-sm text-muted">Quản trò sẽ chia bài khi mọi người sẵn sàng.</p>
+      </section>
+    </div>
+  );
 }

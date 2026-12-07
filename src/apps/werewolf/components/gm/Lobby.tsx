@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Minus, Plus, Shuffle, Trash2, Tv, UserPlus } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Hourglass, Minus, Plus, Shuffle, Trash2, Tv, UserPlus } from 'lucide-react';
 import { deckSize, suggestDeck, wolfCount, type Deck } from '@/apps/werewolf/engine/deck';
 import type { GMView } from '@/apps/werewolf/engine/projections';
 import { ACTOR_CARD_OPTIONS, PRESET_ROLES, ROLES, ROLE_ORDER, type DeckPreset } from '@/apps/werewolf/engine/roles';
@@ -17,6 +17,8 @@ export function Lobby({ g, act, code, online }: { g: GMView; act: GmAct; code: s
   const size = deckSize(s.deck);
   const needed = n + (s.deck.thief ? 2 : 0);
   const setCount = (r: RoleId, c: number) => act({ type: 'set_deck', deck: { ...s.deck, [r]: Math.max(0, c) } as Deck });
+  const readyCount = s.seats.filter((p) => p.ready).length;
+  const notReady = s.seats.filter((p) => !p.ready).map((p) => p.name);
   const visibleRoles = ROLE_ORDER.filter((r) => PRESET_ROLES[preset].includes(r) || (s.deck[r] ?? 0) > 0);
 
   return (
@@ -29,6 +31,9 @@ export function Lobby({ g, act, code, online }: { g: GMView; act: GmAct; code: s
           </a>
         }
       >
+        <p className={cx('mb-2 text-sm font-semibold', n < 6 ? 'text-warn' : readyCount === n ? 'text-ok' : 'text-muted')} aria-live="polite">
+          {n < 6 ? `Cần thêm ${6 - n} người (tối thiểu 6)` : readyCount === n ? 'Tất cả đã sẵn sàng' : `${readyCount}/${n} sẵn sàng`}
+        </p>
         <p className="mb-3 text-sm text-muted">Người chơi vào bằng mã <b className="text-fg">{code}</b> hoặc quét QR trên màn hình chung. Thứ tự dưới đây là thứ tự chỗ ngồi (theo chiều kim đồng hồ).</p>
         <ul className="space-y-1.5">
           {s.seats.map((p, i) => (
@@ -36,6 +41,20 @@ export function Lobby({ g, act, code, online }: { g: GMView; act: GmAct; code: s
               <span className="tabular w-6 text-sm text-muted">{i + 1}</span>
               <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
               {p.bot ? <span className="text-xs text-muted">bot</span> : <OfflineDot offline={!online.has(`p:${p.id}`)} />}
+              <button
+                type="button"
+                aria-pressed={!!p.ready}
+                aria-label={`${p.name}: ${p.ready ? 'sẵn sàng' : 'chưa sẵn sàng'}. Bấm để đổi`}
+                title="Đánh dấu thay cho người không có điện thoại"
+                className={cx(
+                  'inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-semibold',
+                  p.ready ? 'bg-ok/15 text-ok' : 'bg-surface-3 text-muted hover:text-fg',
+                )}
+                onClick={() => act({ type: 'set_ready', seat: p.id, ready: !p.ready })}
+              >
+                {p.ready ? <Check className="size-4" aria-hidden /> : <Hourglass className="size-4" aria-hidden />}
+                <span className="max-sm:sr-only">{p.ready ? 'Sẵn sàng' : 'Chưa'}</span>
+              </button>
               <button type="button" aria-label={`Đưa ${p.name} lên`} className="grid size-10 cursor-pointer place-items-center rounded-lg hover:bg-surface-3" onClick={() => act({ type: 'move_seat', seat: p.id, dir: -1 })}>
                 <ArrowUp className="size-4" aria-hidden />
               </button>
@@ -144,7 +163,7 @@ export function Lobby({ g, act, code, online }: { g: GMView; act: GmAct; code: s
         </Card>
       )}
 
-      <Button size="xl" className="w-full" disabled={g.deckCheck.errors.length > 0} onClick={() => confirm('Chia bài và bắt đầu đêm 1?') && act({ type: 'deal' })}>
+      <Button size="xl" className="w-full" disabled={g.deckCheck.errors.length > 0} onClick={() => confirm(notReady.length ? `Còn ${notReady.length} người chưa sẵn sàng (${notReady.join(', ')}). Vẫn chia bài và bắt đầu đêm 1?` : 'Chia bài và bắt đầu đêm 1?') && act({ type: 'deal' })}>
         Chia bài & bắt đầu
       </Button>
     </div>

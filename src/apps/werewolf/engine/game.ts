@@ -99,6 +99,7 @@ export type Action =
   | { type: 'update_settings'; patch: Partial<Settings> }
   | { type: 'deal' }
   | { type: 'restart' }
+  | { type: 'set_ready'; ready: boolean; seat?: number } // player: own seat; GM: any seat (phone-less players)
   // night
   | { type: 'night_submit'; step: StepKey; data: Record<string, unknown>; ack?: boolean } // GM (manual / override)
   | { type: 'night_act'; step: StepKey; data: Record<string, unknown> } // player (auto)
@@ -163,13 +164,23 @@ function dispatch(s: GameState, a: Action, actor: Actor, now: number, rng: Rng):
       const nm = a.name.trim().slice(0, 24);
       if (!nm) fail('Tên không được để trống.');
       if (s.seats.some((p) => p.name.toLowerCase() === nm.toLowerCase())) fail('Tên này đã có người dùng.');
-      s.seats.push({ id: s.nextSeatId++, name: nm, bot: a.bot, role: null, originalRole: null, alive: true, wolfSide: false });
+      s.seats.push({ id: s.nextSeatId++, name: nm, bot: a.bot, ready: !!a.bot, role: null, originalRole: null, alive: true, wolfSide: false });
       return;
     }
     case 'rename_seat': {
       const nm = a.name.trim().slice(0, 24);
       if (!nm) fail('Tên không được để trống.');
       seat(s, a.seat).name = nm;
+      return;
+    }
+    case 'set_ready': {
+      if (s.phase !== 'lobby') fail('Chỉ báo sẵn sàng được ở phòng chờ.');
+      let id: number;
+      if (actor.kind === 'gm') {
+        if (a.seat === undefined) fail('Chọn người chơi.');
+        id = a.seat;
+      } else id = playerSeat(actor);
+      seat(s, id).ready = a.ready;
       return;
     }
     case 'remove_seat':
@@ -203,7 +214,7 @@ function dispatch(s: GameState, a: Action, actor: Actor, now: number, rng: Rng):
     case 'deal':
       return deal(s, now, rng);
     case 'restart': {
-      const seats = s.seats.map((p) => ({ id: p.id, name: p.name, bot: p.bot, role: null, originalRole: null, alive: true, wolfSide: false }));
+      const seats = s.seats.map((p) => ({ id: p.id, name: p.name, bot: p.bot, ready: !!p.bot, role: null, originalRole: null, alive: true, wolfSide: false }));
       const fresh = createGame(s.settings);
       Object.assign(s, fresh, { seats, deck: s.deck, nextSeatId: s.nextSeatId });
       return;

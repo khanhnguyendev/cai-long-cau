@@ -11,6 +11,7 @@ import { Alert, Button, Countdown, Spinner, cx } from '@/platform/ui/ui';
 import { RoleChip } from '@/apps/werewolf/components/roleUi';
 import { PublicLog, RecapCard, SeatCircle, VoteResult, VoteStatus, phaseTitle, seatName } from '@/apps/werewolf/components/shared';
 import { Announcements, SpeakerBox } from '@/apps/werewolf/components/player/DayPanel';
+import { LobbyCards, lobbySummary } from '@/apps/werewolf/components/LobbyCards';
 
 export default function ScreenApp({ code }: { code: string }) {
   const [registered, setRegistered] = useState(false);
@@ -50,7 +51,7 @@ export default function ScreenApp({ code }: { code: string }) {
           </div>
         </header>
 
-        {v.phase === 'lobby' && <Lobby v={v} code={code} />}
+        {v.phase === 'lobby' && <Lobby v={v} code={code} online={online} />}
         {v.recaps.map((r) => (
           <RecapCard key={r.key} recap={r} big />
         ))}
@@ -88,7 +89,8 @@ function NightScreen({ v }: { v: PublicView }) {
   );
 }
 
-function Lobby({ v, code }: { v: PublicView; code: string }) {
+function Lobby({ v, code, online }: { v: PublicView; code: string; online: Set<string> }) {
+  const sum = lobbySummary(v.seats);
   const [qr, setQr] = useState<string | null>(null);
   const url = typeof window !== 'undefined' ? `${window.location.origin}/werewolf/j/${code}` : '';
   useEffect(() => {
@@ -106,14 +108,15 @@ function Lobby({ v, code }: { v: PublicView; code: string }) {
           <p className="text-[9rem] font-extrabold leading-none tracking-[0.15em] tabular">{code}</p>
           <p className="mt-2 text-2xl text-muted">Quét mã QR hoặc vào trang chủ và nhập mã.</p>
         </div>
-        <div>
-          <p className="mb-3 text-3xl font-bold">Người chơi ({v.seats.length})</p>
-          <ul className="flex flex-wrap gap-3">
-            {v.seats.map((s) => (
-              <li key={s.id} className="rounded-full border border-line bg-surface-2 px-5 py-2 text-3xl font-semibold">{s.name}</li>
-            ))}
-          </ul>
+      </div>
+      <div className="space-y-4 lg:col-span-2">
+        <div className="flex items-baseline justify-between gap-4">
+          <p className="text-4xl font-bold">Người chơi ({sum.total})</p>
+          <p className={cx('text-3xl font-semibold', sum.missing ? 'text-warn' : sum.allReady ? 'text-ok' : 'text-muted')}>
+            {sum.missing ? `Cần thêm ${sum.missing} người` : sum.allReady ? 'Tất cả đã sẵn sàng!' : `${sum.ready}/${sum.total} sẵn sàng`}
+          </p>
         </div>
+        <LobbyCards seats={v.seats} online={online} size="xl" />
       </div>
     </div>
   );
