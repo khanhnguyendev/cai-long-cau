@@ -4,7 +4,7 @@ import { Crown, Gavel, Mic, Sun, VoteIcon } from 'lucide-react';
 import type { Action } from '@/apps/werewolf/engine/game';
 import type { PlayerView, PublicView } from '@/apps/werewolf/engine/projections';
 import type { ActResult } from '@/apps/werewolf/client/useRoom';
-import { Alert, Button, Card, Countdown, SeatPicker, cx } from '@/platform/ui/ui';
+import { Alert, Button, Card, Countdown, SeatPicker, cx, useToast } from '@/platform/ui/ui';
 import { VoteResult, VoteStatus, seatName } from '@/apps/werewolf/components/shared';
 
 type Act = (a: Action) => Promise<ActResult>;
@@ -62,12 +62,18 @@ export function DayPanel({ v, act }: { v: PlayerView; act: Act }) {
   const eligible = !!vote?.eligible.includes(me);
   const living = v.seats.filter((s) => s.alive);
 
+  const toast = useToast();
   const run = async (a: Action) => {
     setBusy(true);
     setErr(null);
     const r = await act(a);
-    if (!r.ok) setErr(r.error ?? 'Lỗi');
     setBusy(false);
+    if (!r.ok) {
+      setErr(r.error ?? 'Lỗi');
+      toast(r.error ?? 'Không gửi được, thử lại nhé');
+    } else {
+      toast(a.type === 'vote_cast' ? 'Đã ghi nhận phiếu của bạn' : a.type === 'judge_signal' ? 'Đã báo quản trò' : 'Đã xác nhận', 'ok');
+    }
     return r.ok;
   };
 

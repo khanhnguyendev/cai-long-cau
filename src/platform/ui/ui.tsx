@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { AlertTriangle, CheckCircle2, Crown, Info, Loader2, Skull, VoteIcon, WifiOff, X, XCircle } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Crown, Info, Loader2, Skull, VoteIcon, WifiOff, X, XCircle } from 'lucide-react';
 import { serverNow } from '@/platform/client/api';
 
 import { cx } from './cx';
@@ -16,6 +16,79 @@ const VARIANT: Record<Variant, string> = {
   success: 'bg-ok-strong text-white hover:brightness-110 shadow-[inset_0_1px_0_rgb(255_255_255/0.18)]',
 };
 
+type Outcome = 'busy' | 'ok' | 'err' | null;
+
+/** A promise-like value returned by an onClick handler. */
+function isThenable(v: unknown): v is PromiseLike<unknown> {
+  return !!v && typeof (v as { then?: unknown }).then === 'function';
+}
+
+/** `{ ok: false }` (our action results) or a thrown error count as failure. */
+function failed(v: unknown): boolean {
+  return v === false || (!!v && typeof v === 'object' && (v as { ok?: unknown }).ok === false);
+}
+
+/** Ripple at the pointer + async click tracking shared by Button and SeatPicker. */
+function usePress(onClick: ((e: React.MouseEvent<HTMLButtonElement>) => unknown) | undefined) {
+  const [outcome, setOutcome] = useState<Outcome>(null);
+  const [ripples, setRipples] = useState<{ id: number; x: number; y: number; d: number }[]>([]);
+  const alive = useRef(true);
+  const busy = useRef(false);
+  const clear = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      clearTimeout(clear.current);
+    };
+  }, []);
+
+  const handle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const d = Math.max(r.width, r.height) * 2.2;
+    const id = Date.now() + Math.random();
+    // Keyboard clicks report 0,0: ripple from the centre instead.
+    const x = e.clientX || e.clientY ? e.clientX - r.left : r.width / 2;
+    const y = e.clientX || e.clientY ? e.clientY - r.top : r.height / 2;
+    setRipples((rs) => [...rs.slice(-2), { id, x, y, d }]);
+    setTimeout(() => alive.current && setRipples((rs) => rs.filter((q) => q.id !== id)), 550);
+
+    if (busy.current) return; // swallow repeat taps while the last one is in flight
+    const out = onClick?.(e);
+    if (!isThenable(out)) return;
+    busy.current = true;
+    clearTimeout(clear.current);
+    setOutcome('busy');
+    const done = (o: 'ok' | 'err' | null) => {
+      busy.current = false;
+      if (!alive.current) return;
+      setOutcome(o);
+      if (o === 'err') navigator.vibrate?.([30, 40, 30]);
+      if (o) clear.current = setTimeout(() => alive.current && setOutcome(null), o === 'ok' ? 900 : 600);
+    };
+    // ✓ only for a real result ({ ok: true } / true); a handler that resolves to nothing
+    // (e.g. it only awaited a confirm the user cancelled) just stops spinning.
+    out.then(
+      (v) => done(failed(v) ? 'err' : v === undefined || v === null ? null : 'ok'),
+      () => done('err'),
+    );
+  };
+
+  const layer = (
+    <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+      {ripples.map((q) => (
+        <span key={q.id} className="btn-ripple" style={{ left: q.x - q.d / 2, top: q.y - q.d / 2, width: q.d, height: q.d }} />
+      ))}
+    </span>
+  );
+  return { outcome, handle, layer };
+}
+
+/**
+ * Every tap answers at once: the button sinks and ripples. When onClick returns a promise
+ * (a server action), the button shows a spinner and ignores further taps until it settles,
+ * then flashes ✓ when it resolves to a result, or shakes on failure (`{ ok: false }`, `false`, a throw).
+ */
 export function Button({
   variant = 'primary',
   size = 'md',
@@ -24,23 +97,42 @@ export function Button({
   className,
   children,
   disabled,
+  onClick,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg' | 'xl'; loading?: boolean; icon?: ReactNode }) {
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> & {
+  variant?: Variant;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  loading?: boolean;
+  icon?: ReactNode;
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => unknown;
+}) {
   const sz = { sm: 'min-h-11 px-3 text-sm', md: 'min-h-12 px-4 text-base', lg: 'min-h-14 px-5 text-lg', xl: 'min-h-16 px-6 text-xl' }[size];
+  const { outcome, handle, layer } = usePress(onClick);
+  const spinning = loading || outcome === 'busy';
+  const iconCls = size === 'xl' ? 'size-6' : 'size-5';
   return (
     <button
       type="button"
       className={cx(
-        'inline-flex cursor-pointer select-none items-center justify-center gap-2 rounded-xl font-semibold transition-[background-color,filter,transform,box-shadow] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45',
+        'btn relative isolate inline-flex cursor-pointer select-none items-center justify-center gap-2 rounded-xl font-semibold transition-[background-color,filter,transform,box-shadow,opacity] duration-150 disabled:cursor-not-allowed disabled:opacity-45',
         VARIANT[variant],
         sz,
         className,
       )}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
+      data-outcome={outcome ?? undefined}
+      disabled={disabled || spinning}
+      aria-busy={spinning || undefined}
+      onClick={handle}
       {...rest}
     >
-      {loading ? <Loader2 className="size-5 animate-spin" aria-hidden /> : icon}
+      {layer}
+      {spinning ? (
+        <Loader2 className={cx(iconCls, 'animate-spin')} aria-hidden />
+      ) : outcome === 'ok' ? (
+        <Check className={cx(iconCls, 'btn-check')} aria-hidden />
+      ) : (
+        icon
+      )}
       {children}
     </button>
   );
@@ -156,7 +248,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const push = useCallback((msg: string, kind: 'error' | 'ok' = 'error') => {
     const id = Date.now() + Math.random();
     setItems((x) => [...x, { id, msg, kind }]);
-    setTimeout(() => setItems((x) => x.filter((i) => i.id !== id)), 4000);
+    // Successes are a quick confirmation; errors stay long enough to read.
+    setTimeout(() => setItems((x) => x.filter((i) => i.id !== id)), kind === 'ok' ? 2200 : 4500);
   }, []);
   return (
     <ToastCtx.Provider value={push}>
@@ -350,11 +443,22 @@ export function SeatPicker({
 }: {
   seats: SeatLike[];
   selected: number[];
-  onToggle: (id: number) => void;
+  onToggle: (id: number) => unknown;
   disabled?: (s: SeatLike) => boolean;
   max?: number;
   hint?: (s: SeatLike) => ReactNode;
 }) {
+  // An async onToggle (a server action) locks the picker until it settles.
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const toggle = (id: number) => {
+    if (busyId !== null) return;
+    const r = onToggle(id);
+    if (isThenable(r)) {
+      setBusyId(id);
+      const end = () => setBusyId(null);
+      r.then(end, end);
+    }
+  };
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role={max === 1 ? 'radiogroup' : 'group'}>
       {seats.map((s) => {
@@ -366,14 +470,24 @@ export function SeatPicker({
             type="button"
             role={max === 1 ? 'radio' : 'checkbox'}
             aria-checked={sel}
+            aria-busy={busyId === s.id || undefined}
             disabled={dis}
-            onClick={() => onToggle(s.id)}
+            onClick={() => toggle(s.id)}
             className={cx(
-              'flex min-h-14 cursor-pointer items-center gap-2.5 rounded-xl border px-2.5 text-left transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-35',
+              'flex min-h-14 cursor-pointer items-center gap-2.5 rounded-xl border px-2.5 text-left transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-35',
+              busyId !== null && busyId !== s.id && 'opacity-60',
               sel ? 'border-primary bg-primary/20' : 'border-line bg-surface-2 hover:border-line-strong',
             )}
           >
-            {s.alive ? <Avatar name={s.name} index={s.id} size="sm" /> : <span className="avatar size-8" data-empty aria-hidden><Skull className="size-4" /></span>}
+            {busyId === s.id ? (
+              <span className="grid size-8 shrink-0 place-items-center" aria-hidden>
+                <Loader2 className="size-5 animate-spin" />
+              </span>
+            ) : s.alive ? (
+              <Avatar name={s.name} index={s.id} size="sm" />
+            ) : (
+              <span className="avatar size-8" data-empty aria-hidden><Skull className="size-4" /></span>
+            )}
             <span className="min-w-0 flex-1 truncate font-semibold">{s.name}</span>
             {!s.alive && <span className="sr-only">đã chết</span>}
             {s.captain && <Crown className="size-4 shrink-0 text-moon" aria-label="Đội Trưởng" />}
