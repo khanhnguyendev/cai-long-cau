@@ -101,51 +101,71 @@ export function VoteResult({ v, r, big }: { v: PublicView; r: PublicVoteResult; 
     .sort((a, b) => b[1] - a[1]);
   const label = (k: string) => (k === 'blank' ? 'Phiếu trắng' : k === 'live' ? 'Sống' : k === 'die' ? 'Chết' : seatName(v, Number(k)));
   const max = Math.max(1, ...rows.map(([, n]) => n));
+
+  // Public vote: who voted for whom, grouped under each option (no vote counts as blank).
+  const voters = new Map<string, { id: number; none: boolean }[]>();
+  if (r.ballots) {
+    for (const [from, b] of Object.entries(r.ballots)) {
+      const key = b === 'none' || b === 'blank' ? 'blank' : String(b);
+      voters.set(key, [...(voters.get(key) ?? []), { id: Number(from), none: b === 'none' }]);
+    }
+  }
+  const captain = v.seats.find((s) => s.captain)?.id ?? null;
+  const nameW = big ? 'w-40' : 'w-28';
+
   return (
     <div className={cx('space-y-2', big && 'space-y-3')}>
       <p className={cx('font-bold', big ? 'text-3xl' : 'text-base')}>{r.note}</p>
-      <ul className="space-y-1.5">
-        {rows.map(([k, n]) => (
-          <li key={k} className={cx('flex items-center gap-3', big ? 'text-2xl' : 'text-sm')}>
-            <span className="w-32 shrink-0 truncate font-semibold">{label(k)}</span>
-            <span className="h-3 flex-1 overflow-hidden rounded-md bg-surface-2">
-              <span className={cx('bar-grow block h-full', k === 'blank' ? 'bg-muted/60' : k === 'die' ? 'bg-danger' : 'bg-primary')} style={{ width: `${(n / max) * 100}%` }} />
-            </span>
-            <span className="tabular w-8 text-right font-bold">{n}</span>
-          </li>
-        ))}
-      </ul>
-      {r.notVoted.length > 0 && (
-        <p className={cx('text-danger-fg', big ? 'text-xl' : 'text-xs')}>Không bỏ phiếu (tính là phiếu trắng): {r.notVoted.map((id) => seatName(v, id)).join(', ')}</p>
-      )}
-      {r.ballots && (
-        <ul className={cx('text-muted', big ? 'text-xl' : 'text-xs')}>
-          {Object.entries(r.ballots).map(([k, b]) => (
+      <ul className={cx('flex flex-col', big ? 'gap-3' : 'gap-2')}>
+        {rows.map(([k, n]) => {
+          const who = voters.get(k) ?? [];
+          return (
             <li key={k}>
-              {seatName(v, Number(k))} → {b === 'none' ? 'không bỏ phiếu' : b === 'blank' ? 'trắng' : b === 'live' ? 'Sống' : b === 'die' ? 'Chết' : seatName(v, Number(b))}
+              <div className={cx('flex items-center gap-3', big ? 'text-2xl' : 'text-sm')}>
+                <span className={cx('shrink-0 truncate font-semibold', nameW)}>{label(k)}</span>
+                <span className="h-3 flex-1 overflow-hidden rounded-md bg-surface-2">
+                  <span className={cx('bar-grow block h-full', k === 'blank' ? 'bg-muted/60' : k === 'die' ? 'bg-danger' : 'bg-primary')} style={{ width: `${(n / max) * 100}%` }} />
+                </span>
+                <span className="tabular w-8 text-right font-bold">{n}</span>
+              </div>
+              {who.length > 0 && (
+                <ul className={cx('mt-0.5', big ? 'ml-3 text-xl' : 'ml-2 text-xs')} aria-label={`Bầu cho ${label(k)}`}>
+                  {who.map((x) => (
+                    <li
+                      key={x.id}
+                      className={cx(
+                        'relative flex items-center gap-1.5 text-fg/80',
+                        big ? 'py-0.5 pl-7' : 'py-px pl-5',
+                        // tree guide: vertical rail + tick; the last child's rail stops at the tick
+                        "before:absolute before:left-0 before:top-0 before:h-full before:border-l-2 before:border-line-strong last:before:h-1/2",
+                        "after:absolute after:left-0 after:top-1/2 after:border-t-2 after:border-line-strong",
+                        big ? 'after:w-5' : 'after:w-3.5',
+                      )}
+                    >
+                      {seatName(v, x.id)}
+                      {x.id === captain && r.kind !== 'captain' && (
+                        <span className="inline-flex items-center gap-0.5 font-semibold text-warn">
+                          <Crown className={big ? 'size-4' : 'size-3'} aria-hidden />×2
+                        </span>
+                      )}
+                      {x.none && <span className="text-muted">(không bỏ phiếu)</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
-          ))}
-        </ul>
+          );
+        })}
+      </ul>
+      {!r.ballots && r.notVoted.length > 0 && (
+        <p className={cx('text-danger-fg', big ? 'text-xl' : 'text-xs')}>Không bỏ phiếu (tính là phiếu trắng): {r.notVoted.map((id) => seatName(v, id)).join(', ')}</p>
       )}
     </div>
   );
 }
 
 // ---------- Log ----------
-export function PublicLog({ v, big, limit = 30 }: { v: PublicView; big?: boolean; limit?: number }) {
-  const items = v.log.slice(-limit).reverse();
-  if (!items.length) return <p className="text-sm text-muted">Chưa có sự kiện.</p>;
-  return (
-    <ol className={cx('space-y-1.5', big ? 'text-xl' : 'text-sm')} aria-label="Nhật ký công khai">
-      {items.map((e, i) => (
-        <li key={`${e.t}-${i}`} className="flex gap-2">
-          <span className="tabular w-8 shrink-0 font-semibold text-muted">{e.at === 'L' ? '' : e.at}</span>
-          <span className="text-fg/90">{e.text}</span>
-        </li>
-      ))}
-    </ol>
-  );
-}
+export { PublicLog } from '@/apps/werewolf/components/PublicLog';
 
 // ---------- Seating circle ----------
 export function SeatCircle({
