@@ -1,0 +1,69 @@
+/** CLC hub (home page history): types shared by server and client. */
+
+export const EVENT_KINDS = ['event', 'tournament', 'game_night', 'trip'] as const;
+export type EventKind = (typeof EVENT_KINDS)[number];
+
+export const KIND_LABEL: Record<EventKind, string> = {
+  event: 'Sự kiện',
+  tournament: 'Giải đấu',
+  game_night: 'Đêm game',
+  trip: 'Đi chơi',
+};
+
+export interface PhotoView {
+  id: string;
+  url: string;
+  thumbUrl: string;
+  width: number;
+  height: number;
+  caption: string | null;
+}
+
+export interface PersonRef {
+  id: string;
+  name: string;
+  note: string | null;
+}
+
+export interface EventCard {
+  id: string;
+  slug: string;
+  title: string;
+  kind: EventKind;
+  startsAt: string;
+  endsAt: string | null;
+  locationName: string | null;
+  summary: string | null;
+  cover: PhotoView | null;
+  photoCount: number;
+  /** null when attendees are hidden (global setting off or hidden on this event). */
+  attendees: PersonRef[] | null;
+}
+
+export interface EventDetail extends EventCard {
+  locationUrl: string | null;
+  recap: string | null;
+  photos: PhotoView[];
+  appId: string | null;
+  appRef: string | null;
+}
+
+export interface PersonHistory {
+  id: string;
+  name: string;
+  events: { slug: string; title: string; startsAt: string; note: string | null }[];
+}
+
+export interface HomeData {
+  /** false when Supabase env vars are missing (local dev without a project). */
+  configured: boolean;
+  events: EventCard[];
+  /** null when the "show attendance history" setting is off. */
+  people: PersonHistory[] | null;
+}
+
+export interface HubSettings {
+  showAttendance: boolean;
+}
+
+export const DEFAULT_SETTINGS: HubSettings = { showAttendance: true };
