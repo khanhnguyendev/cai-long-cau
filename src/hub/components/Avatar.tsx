@@ -1,7 +1,7 @@
 import { Avatar as Disc } from '@/platform/ui/ui';
 
 /** A person: soft disc tinted by name (decorative, the name is always shown next to it). */
-export function Avatar({ name, size = 'md', className }: { name: string; size?: 'sm' | 'md' | 'lg'; className?: string }) {
+export function Avatar({ name, size = 'md', className }: { name: string; size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }) {
   return <Disc name={name} size={size} className={className} />;
 }
 

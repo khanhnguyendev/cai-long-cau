@@ -53,13 +53,17 @@ export interface EventRow {
   app_ref: string | null;
   photos: PhotoRow[];
   people: { note: string | null; person: { id: string; name: string } | null }[];
+  enroll_open: boolean;
+  enroll_deadline: string | null;
+  enrolls: { created_at: string; checked_in_at: string | null; person: { id: string; name: string } | null }[];
 }
 
 /** PostgREST select with embeds. Photos use the FK hint because clc_events also references photos (cover). */
 export const EVENT_SELECT =
-  'id,slug,title,kind,starts_at,ends_at,location_name,location_url,summary,recap,cover_photo_id,show_attendees,published,app_id,app_ref,' +
+  'id,slug,title,kind,starts_at,ends_at,location_name,location_url,summary,recap,cover_photo_id,show_attendees,published,app_id,app_ref,enroll_open,enroll_deadline,' +
   'photos:clc_event_photos!clc_event_photos_event_id_fkey(id,path,thumb_path,width,height,caption,sort),' +
-  'people:clc_event_people(note,person:clc_people(id,name))';
+  'people:clc_event_people(note,person:clc_people(id,name)),' +
+  'enrolls:clc_event_enrollments(created_at,checked_in_at,person:clc_people(id,name))';
 
 export function toPhoto(p: PhotoRow): PhotoView {
   return { id: p.id, url: mediaUrl(p.path), thumbUrl: mediaUrl(p.thumb_path), width: p.width, height: p.height, caption: p.caption };
@@ -76,9 +80,18 @@ export function attendeesOf(r: EventRow): PersonRef[] {
     .sort((a, b) => Number(!!b.note) - Number(!!a.note) || a.name.localeCompare(b.name, 'vi'));
 }
 
+export function enrollmentsOf(r: EventRow) {
+  return (r.enrolls ?? [])
+    .filter((x) => x.person)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+    .map((x) => ({ id: x.person!.id, name: x.person!.name, createdAt: x.created_at, checkedInAt: x.checked_in_at }));
+}
+
 function toCard(r: EventRow, settings: HubSettings): EventCard {
   const photos = sortedPhotos(r);
   const cover = photos.find((p) => p.id === r.cover_photo_id) ?? photos[0] ?? null;
+  const visible = settings.showAttendance && r.show_attendees;
+  const enrolls = enrollmentsOf(r);
   return {
     id: r.id,
     slug: r.slug,
@@ -90,7 +103,11 @@ function toCard(r: EventRow, settings: HubSettings): EventCard {
     summary: r.summary,
     cover: cover ? toPhoto(cover) : null,
     photoCount: photos.length,
-    attendees: settings.showAttendance && r.show_attendees ? attendeesOf(r) : null,
+    attendees: visible ? attendeesOf(r) : null,
+    enrollOpen: r.enroll_open,
+    enrollDeadline: r.enroll_deadline,
+    enrollCount: enrolls.length,
+    enrolled: visible ? enrolls.map((e) => ({ id: e.id, name: e.name, checkedIn: !!e.checkedInAt })) : null,
   };
 }
 

@@ -1,12 +1,14 @@
 import Link from 'next/link';
-import { ViewTransition } from 'react';
-import { ArrowRight, Moon, Settings2, Trophy } from 'lucide-react';
+import { Suspense, ViewTransition } from 'react';
+import { ArrowRight, Moon, Trophy } from 'lucide-react';
 import { APPS, type ClcApp } from '@/apps/registry';
 import { getHomeData } from '@/hub/server/data';
 import { EventTimeline } from '@/hub/components/EventTimeline';
 import { AttendanceHistory } from '@/hub/components/AttendanceHistory';
 import { HubTabs } from '@/hub/components/HubTabs';
 import { Window } from '@/hub/components/SignBar';
+import { AccountNav } from '@/hub/components/AccountNav';
+import { Upcoming } from '@/hub/components/Upcoming';
 import { cx } from '@/platform/ui/cx';
 
 const ICONS: Record<ClcApp['icon'], typeof Moon> = { moon: Moon, trophy: Trophy };
@@ -60,6 +62,8 @@ export default async function Hub() {
         ))}
       </section>
 
+      <Upcoming events={data.events.filter((e) => e.enrollOpen)} />
+
       <section aria-labelledby="history" className="flex flex-col gap-3 px-1">
         <h2 id="history" className="font-title text-lg">
           Hành trình của nhóm
@@ -73,10 +77,9 @@ export default async function Hub() {
 
       <footer className="mt-auto flex items-center justify-between gap-3 border-t border-line px-1 pt-4 text-sm text-muted">
         <span className="min-w-0 text-[13px] leading-snug">Cái Lồng Câu · chơi cùng nhau, nhớ cùng nhau</span>
-        <Link href="/admin" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-semibold transition-colors duration-150 hover:bg-surface-2 hover:text-fg">
-          <Settings2 className="size-4" aria-hidden />
-          Quản trị
-        </Link>
+        <Suspense fallback={<span className="h-11" />}>
+          <AccountNav />
+        </Suspense>
       </footer>
     </div>
   );

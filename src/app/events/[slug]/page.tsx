@@ -9,7 +9,9 @@ import { RecapText } from '@/hub/components/RecapText';
 import { KindBadge } from '@/hub/components/EventTimeline';
 import { DateLeaf } from '@/hub/components/DateLeaf';
 import { SignBar, Window } from '@/hub/components/SignBar';
-import { Avatar, Spinner } from '@/platform/ui/ui';
+import { Avatar, Spinner, ToastProvider } from '@/platform/ui/ui';
+import { EnrollPanel, showsEnroll } from '@/hub/components/EnrollPanel';
+import { AccountNav } from '@/hub/components/AccountNav';
 
 export const metadata = { title: 'Sự kiện' };
 
@@ -84,6 +86,8 @@ async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
         ) : null}
       </header>
 
+      {showsEnroll(ev) && <EnrollPanel ev={ev} />}
+
       {(ev.recap || ev.summary) && (
         <section aria-labelledby="recap" className="flex flex-col gap-4">
           <H2 id="recap">Recap</H2>
@@ -125,8 +129,13 @@ async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
 
 export default function Page({ params }: { params: Promise<{ slug: string }> }) {
   return (
+    <ToastProvider>
     <Window>
-      <SignBar />
+      <SignBar>
+        <Suspense fallback={null}>
+          <AccountNav />
+        </Suspense>
+      </SignBar>
       <main className="w-full flex-1 px-4 pb-10 pt-4 sm:px-8">
         <Suspense fallback={<Spinner />}>
           <ViewTransition enter="rise" default="none">
@@ -135,5 +144,6 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
         </Suspense>
       </main>
     </Window>
+    </ToastProvider>
   );
 }
