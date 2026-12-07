@@ -202,16 +202,19 @@ function DeadPending({ v, act }: { v: import('@/apps/werewolf/engine/projections
 }
 
 function PlayerLobby({ v, online, act }: { v: PlayerView; online: Set<string>; act: (a: Action) => Promise<unknown> }) {
-  const [busy, setBusy] = useState(false);
-  const ready = !!v.seats.find((s) => s.id === v.me.seatId)?.ready;
-  const sum = lobbySummary(v.seats);
+  // Ready flips the moment you tap (button, your card, the count); the server's answer settles it.
+  const [want, setWant] = useState<boolean | null>(null);
+  const seats = want === null ? v.seats : v.seats.map((s) => (s.id === v.me.seatId ? { ...s, ready: want } : s));
+  const ready = !!seats.find((s) => s.id === v.me.seatId)?.ready;
+  const sum = lobbySummary(seats);
   const toggle = async () => {
-    setBusy(true);
+    if (want !== null) return;
+    setWant(!ready);
     try {
       if (!ready) navigator.vibrate?.(30);
       await act({ type: 'set_ready', ready: !ready });
     } finally {
-      setBusy(false);
+      setWant(null);
     }
   };
   return (
@@ -220,10 +223,9 @@ function PlayerLobby({ v, online, act }: { v: PlayerView; online: Set<string>; a
         size="xl"
         variant={ready ? 'success' : 'primary'}
         className="w-full"
-        loading={busy}
         aria-pressed={ready}
         icon={ready ? <Check className="size-6" aria-hidden /> : <Hand className="size-6" aria-hidden />}
-        onClick={toggle}
+        onClick={() => void toggle()}
       >
         {ready ? 'Đã sẵn sàng' : 'Sẵn sàng'}
       </Button>
@@ -235,7 +237,7 @@ function PlayerLobby({ v, online, act }: { v: PlayerView; online: Set<string>; a
             {sum.missing ? `Cần thêm ${sum.missing} người` : sum.allReady ? 'Tất cả đã sẵn sàng' : `${sum.ready}/${sum.total} sẵn sàng`}
           </p>
         </div>
-        <LobbyCards seats={v.seats} online={online} meId={v.me.seatId} />
+        <LobbyCards seats={seats} online={online} meId={v.me.seatId} />
         <p className="text-center text-sm text-muted">Quản trò sẽ chia bài khi mọi người sẵn sàng.</p>
       </section>
     </div>

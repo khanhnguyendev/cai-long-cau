@@ -448,8 +448,11 @@ export function SeatPicker({
   max?: number;
   hint?: (s: SeatLike) => ReactNode;
 }) {
-  // An async onToggle (a server action) locks the picker until it settles.
+  // An async onToggle (a server action) locks the picker until it settles, and the tapped seat
+  // shows as picked right away instead of waiting for the server's view to come back.
   const [busyId, setBusyId] = useState<number | null>(null);
+  const shown =
+    busyId === null ? selected : selected.includes(busyId) ? selected.filter((x) => x !== busyId) : max === 1 ? [busyId] : [...selected, busyId];
   const toggle = (id: number) => {
     if (busyId !== null) return;
     const r = onToggle(id);
@@ -462,7 +465,7 @@ export function SeatPicker({
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role={max === 1 ? 'radiogroup' : 'group'}>
       {seats.map((s) => {
-        const sel = selected.includes(s.id);
+        const sel = shown.includes(s.id);
         const dis = disabled?.(s) ?? false;
         return (
           <button

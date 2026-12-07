@@ -58,6 +58,9 @@ export function DayPanel({ v, act }: { v: PlayerView; act: Act }) {
   const [sel, setSel] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // The ballot you just tapped shows at once; the server's answer replaces it (or puts the old one back).
+  const [tapped, setTapped] = useState<{ ballot: PlayerView['myBallot'] } | null>(null);
+  const myBallot = tapped ? tapped.ballot : v.myBallot;
   const me = v.me.seatId;
   const eligible = !!vote?.eligible.includes(me);
   const living = v.seats.filter((s) => s.alive);
@@ -66,7 +69,9 @@ export function DayPanel({ v, act }: { v: PlayerView; act: Act }) {
   const run = async (a: Action) => {
     setBusy(true);
     setErr(null);
+    if (a.type === 'vote_cast') setTapped({ ballot: a.target });
     const r = await act(a);
+    setTapped(null);
     setBusy(false);
     if (!r.ok) {
       setErr(r.error ?? 'Lỗi');
@@ -126,7 +131,7 @@ export function DayPanel({ v, act }: { v: PlayerView; act: Act }) {
               {vote.kind === 'captain' ? 'Bầu Đội Trưởng' : vote.kind === 'confirm' ? `Xác nhận: ${seatName(v, d.accused)} sống hay chết?` : vote.round > 1 ? 'Bỏ phiếu lại' : 'Bỏ phiếu treo cổ'}
             </span>
           }
-          action={<Countdown deadline={vote.deadline} paused={vote.pausedRemaining} vibrate={eligible && v.myBallot === null} size="sm" label="Thời gian bỏ phiếu" />}
+          action={<Countdown deadline={vote.deadline} paused={vote.pausedRemaining} vibrate={eligible && myBallot === null} size="sm" label="Thời gian bỏ phiếu" />}
         >
           {!v.me.alive ? (
             <p className="text-muted">Người đã chết không được bỏ phiếu.</p>
@@ -136,22 +141,21 @@ export function DayPanel({ v, act }: { v: PlayerView; act: Act }) {
             <p className="text-muted">Bạn không được bỏ phiếu lượt này.</p>
           ) : vote.kind === 'confirm' ? (
             <div className="grid grid-cols-2 gap-2">
-              <Button size="lg" variant={v.myBallot === 'live' ? 'success' : 'secondary'} onClick={() => run({ type: 'vote_cast', target: 'live' })}>Sống</Button>
-              <Button size="lg" variant={v.myBallot === 'die' ? 'danger' : 'secondary'} onClick={() => run({ type: 'vote_cast', target: 'die' })}>Chết</Button>
+              <Button size="lg" variant={myBallot === 'live' ? 'success' : 'secondary'} onClick={() => run({ type: 'vote_cast', target: 'live' })}>Sống</Button>
+              <Button size="lg" variant={myBallot === 'die' ? 'danger' : 'secondary'} onClick={() => run({ type: 'vote_cast', target: 'die' })}>Chết</Button>
             </div>
           ) : (
             <div className="space-y-3">
               <p className="text-sm text-muted">
-                {v.settings.publicVote ? 'Hết giờ sẽ công bố ai bầu ai.' : 'Phiếu kín — chỉ công bố khi hết giờ.'} {v.myBallot !== null ? `Bạn đang chọn: ${v.myBallot === 'blank' ? 'phiếu trắng' : seatName(v, v.myBallot as number)} (có thể đổi).` : 'Chưa bỏ phiếu = phiếu trắng.'}
+                {v.settings.publicVote ? 'Hết giờ sẽ công bố ai bầu ai.' : 'Phiếu kín — chỉ công bố khi hết giờ.'} {myBallot !== null ? `Bạn đang chọn: ${myBallot === 'blank' ? 'phiếu trắng' : seatName(v, myBallot as number)} (có thể đổi).` : 'Chưa bỏ phiếu = phiếu trắng.'}
               </p>
               <SeatPicker
                 seats={living.filter((s) => vote.candidates.includes(s.id))}
-                selected={typeof v.myBallot === 'number' ? [v.myBallot] : []}
+                selected={typeof myBallot === 'number' ? [myBallot] : []}
                 onToggle={(id) => run({ type: 'vote_cast', target: id })}
-                disabled={() => busy}
               />
               {vote.allowBlank && (
-                <Button variant={v.myBallot === 'blank' ? 'primary' : 'secondary'} className="w-full" onClick={() => run({ type: 'vote_cast', target: 'blank' })}>
+                <Button variant={myBallot === 'blank' ? 'primary' : 'secondary'} className="w-full" onClick={() => run({ type: 'vote_cast', target: 'blank' })}>
                   Phiếu trắng
                 </Button>
               )}
