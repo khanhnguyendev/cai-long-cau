@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ExternalLink, ImagePlus, Plus, Save, Search, Star, Trash2 } from 'lucide-react';
-import { Alert, Button, Card, Field, SwitchRow, inputCls, useToast } from '@/platform/ui/ui';
+import { Alert, Button, Card, Field, SwitchRow, inputCls, useConfirm, useToast } from '@/platform/ui/ui';
 import { cx } from '@/platform/ui/cx';
 import { supabaseBrowser } from '@/platform/client/supabaseBrowser';
 import type { AdminEvent, AdminPerson } from '../server/admin';
@@ -153,6 +153,7 @@ function InfoForm({ event }: { event: AdminEvent | null }) {
 
 // ---- photos --------------------------------------------------------------------
 function Photos({ event }: { event: AdminEvent }) {
+  const ask = useConfirm();
   const toast = useToast();
   const { pending, run } = useAction();
   const input = useRef<HTMLInputElement>(null);
@@ -240,7 +241,7 @@ function Photos({ event }: { event: AdminEvent }) {
             busy={pending}
             onCover={() => void run(() => setCover(event.id, p.id), 'Đã đặt ảnh bìa')}
             onMove={(d) => void run(() => movePhoto(event.id, p.id, d))}
-            onDelete={() => confirm('Xóa ảnh này?') && void run(() => deletePhoto(p.id), 'Đã xóa ảnh')}
+            onDelete={async () => (await ask({ title: 'Xóa ảnh này?', confirmLabel: 'Xóa', danger: true })) && void run(() => deletePhoto(p.id), 'Đã xóa ảnh')}
             onCaption={(c) => void run(() => updatePhotoCaption(p.id, c))}
           />
         ))}
@@ -420,6 +421,7 @@ function Attendees({ event, people }: { event: AdminEvent; people: AdminPerson[]
 
 // ---- delete --------------------------------------------------------------------
 function DangerZone({ event }: { event: AdminEvent }) {
+  const ask = useConfirm();
   const router = useRouter();
   const { pending, run } = useAction();
   return (
@@ -430,7 +432,7 @@ function DangerZone({ event }: { event: AdminEvent }) {
         loading={pending}
         icon={<Trash2 className="size-5" aria-hidden />}
         onClick={async () => {
-          if (confirm(`Xóa vĩnh viễn “${event.title}”?`) && (await run(() => deleteEvent(event.id), 'Đã xóa sự kiện'))) router.replace('/admin');
+          if ((await ask({ title: `Xóa vĩnh viễn “${event.title}”?`, message: 'Toàn bộ ảnh và danh sách người tham dự cũng bị xóa.', confirmLabel: 'Xóa vĩnh viễn', danger: true })) && (await run(() => deleteEvent(event.id), 'Đã xóa sự kiện'))) router.replace('/admin');
         }}
       >
         Xóa sự kiện

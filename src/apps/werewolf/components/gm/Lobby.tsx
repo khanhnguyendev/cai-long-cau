@@ -5,11 +5,12 @@ import { deckSize, suggestDeck, wolfCount, type Deck } from '@/apps/werewolf/eng
 import type { GMView } from '@/apps/werewolf/engine/projections';
 import { ACTOR_CARD_OPTIONS, PRESET_ROLES, ROLES, ROLE_ORDER, type DeckPreset } from '@/apps/werewolf/engine/roles';
 import type { RoleId } from '@/apps/werewolf/engine/types';
-import { Alert, Button, Card, OfflineDot, Segmented, cx, inputCls } from '@/platform/ui/ui';
+import { Alert, Button, Card, OfflineDot, Segmented, cx, inputCls, useConfirm } from '@/platform/ui/ui';
 import { RoleChip } from '@/apps/werewolf/components/roleUi';
 import type { GmAct } from './GMApp';
 
 export function Lobby({ g, act, code, online }: { g: GMView; act: GmAct; code: string; online: Set<string> }) {
+  const ask = useConfirm();
   const s = g.state;
   const [preset, setPreset] = useState<DeckPreset>('basic');
   const [newName, setNewName] = useState('');
@@ -61,7 +62,7 @@ export function Lobby({ g, act, code, online }: { g: GMView; act: GmAct; code: s
               <button type="button" aria-label={`Đưa ${p.name} xuống`} className="grid size-10 cursor-pointer place-items-center rounded-2xl hover:bg-surface-3" onClick={() => act({ type: 'move_seat', seat: p.id, dir: 1 })}>
                 <ArrowDown className="size-4" aria-hidden />
               </button>
-              <button type="button" aria-label={`Xóa ${p.name}`} className="grid size-10 cursor-pointer place-items-center rounded-2xl text-danger-fg hover:bg-surface-3" onClick={() => confirm(`Xóa ${p.name} khỏi phòng?`) && act({ type: 'remove_seat', seat: p.id })}>
+              <button type="button" aria-label={`Xóa ${p.name}`} className="grid size-10 cursor-pointer place-items-center rounded-2xl text-danger-fg hover:bg-surface-3" onClick={async () => (await ask({ title: `Xóa ${p.name} khỏi phòng?`, confirmLabel: 'Xóa', danger: true })) && act({ type: 'remove_seat', seat: p.id })}>
                 <Trash2 className="size-4" aria-hidden />
               </button>
             </li>
@@ -163,7 +164,13 @@ export function Lobby({ g, act, code, online }: { g: GMView; act: GmAct; code: s
         </Card>
       )}
 
-      <Button size="xl" className="w-full" disabled={g.deckCheck.errors.length > 0} onClick={() => confirm(notReady.length ? `Còn ${notReady.length} người chưa sẵn sàng (${notReady.join(', ')}). Vẫn chia bài và bắt đầu đêm 1?` : 'Chia bài và bắt đầu đêm 1?') && act({ type: 'deal' })}>
+      <Button size="xl" className="w-full" disabled={g.deckCheck.errors.length > 0} onClick={async () =>
+          (await ask(
+            notReady.length
+              ? { title: 'Vẫn chia bài và bắt đầu đêm 1?', message: `Còn ${notReady.length} người chưa sẵn sàng: ${notReady.join(', ')}.`, confirmLabel: 'Vẫn chia bài' }
+              : { title: 'Chia bài và bắt đầu đêm 1?', confirmLabel: 'Chia bài' },
+          )) && act({ type: 'deal' })
+        }>
         Chia bài & bắt đầu
       </Button>
     </div>

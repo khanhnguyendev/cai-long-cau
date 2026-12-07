@@ -4,11 +4,12 @@ import { Bot, Crown, Moon, Pause, Play, Plus, SkipForward, Timer, VoteIcon } fro
 import type { GMView } from '@/apps/werewolf/engine/projections';
 import { projectPublic } from '@/apps/werewolf/engine/projections';
 import { roleName } from '@/apps/werewolf/engine/roles';
-import { Alert, Button, Card, Countdown, OfflineDot, SeatPicker, SwitchRow, cx } from '@/platform/ui/ui';
+import { Alert, Button, Card, Countdown, OfflineDot, SeatPicker, SwitchRow, cx, useConfirm } from '@/platform/ui/ui';
 import { VoteResult, seatName } from '@/apps/werewolf/components/shared';
 import type { GmAct } from './GMApp';
 
 export function DayControl({ g, act, online, isDemo }: { g: GMView; act: GmAct; online: Set<string>; isDemo: boolean }) {
+  const ask = useConfirm();
   const s = g.state;
   const d = s.day!;
   const pub = projectPublic(s, 'screen', g.serverNow);
@@ -208,8 +209,8 @@ export function DayControl({ g, act, online, isDemo }: { g: GMView; act: GmAct; 
           <SeatPicker
             seats={living}
             selected={[]}
-            onToggle={(id) => {
-              if (confirm(`Loại ${seatName(pub, id)} (${roleName(s.seats.find((p) => p.id === id)?.role)})?`)) void act({ type: 'gm_kill', seat: id });
+            onToggle={async (id) => {
+              if (await ask({ title: `Loại ${seatName(pub, id)} (${roleName(s.seats.find((p) => p.id === id)?.role)})?`, confirmLabel: 'Loại', danger: true })) void act({ type: 'gm_kill', seat: id });
             }}
           />
         </div>

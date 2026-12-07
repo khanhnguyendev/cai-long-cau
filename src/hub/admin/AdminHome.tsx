@@ -3,7 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { CalendarDays, Camera, EyeOff, LogOut, Pencil, Plus, Trash2, Users } from 'lucide-react';
-import { Button, Card, Segmented, SwitchRow, inputCls, useToast } from '@/platform/ui/ui';
+import { Button, Card, Segmented, SwitchRow, inputCls, useConfirm, useToast } from '@/platform/ui/ui';
 import type { AdminEvent, AdminPerson } from '../server/admin';
 import type { HubSettings } from '../types';
 import { KIND_LABEL } from '../types';
@@ -114,6 +114,7 @@ function EventsTab({ events }: { events: AdminEvent[] }) {
 }
 
 function PeopleTab({ people }: { people: AdminPerson[] }) {
+  const ask = useConfirm();
   const { pending, run } = useAction();
   const [name, setName] = useState('');
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
@@ -172,9 +173,9 @@ function PeopleTab({ people }: { people: AdminPerson[] }) {
                   type="button"
                   aria-label={`Xóa ${p.name}`}
                   className="grid size-11 cursor-pointer place-items-center rounded-xl text-danger-fg hover:bg-danger/10"
-                  onClick={() => {
-                    const msg = p.eventCount ? `Xóa ${p.name}? Người này sẽ bị gỡ khỏi ${p.eventCount} sự kiện.` : `Xóa ${p.name}?`;
-                    if (confirm(msg)) void run(() => deletePerson(p.id), `Đã xóa ${p.name}`);
+                  onClick={async () => {
+                    const message = p.eventCount ? `Người này sẽ bị gỡ khỏi ${p.eventCount} sự kiện.` : undefined;
+                    if (await ask({ title: `Xóa ${p.name}?`, message, confirmLabel: 'Xóa', danger: true })) void run(() => deletePerson(p.id), `Đã xóa ${p.name}`);
                   }}
                 >
                   <Trash2 className="size-5" aria-hidden />
