@@ -34,7 +34,7 @@ Web apps for the CLC group, played together in one room. Vietnamese UI, mobile-f
 
 **Caching.** Public pages read through `'use cache'` (tag `clc-hub`, lifetime 1 day). Every admin change calls `updateTag('clc-hub')`, so it appears immediately.
 
-**Planned: event activities and app links.** An event will hold several activities (tournament, gala dinner…), each with its own time and venue. Apps such as `badminton-tour` and `werewolf` will be able to link to an activity or stand alone. Read [docs/event-activities.md](docs/event-activities.md) before touching `app_id` / `app_ref` or building an app that links to events.
+**Activities.** An event holds activities (tournament, gala dinner…), each with its own time, venue and result, shown as "Các hoạt động" on the event page and edited in `/admin` (table `clc_event_activities`). Apps such as `badminton-tour` and `werewolf` will link to an activity or stand alone; the link API is not built yet. Read [docs/event-activities.md](docs/event-activities.md) before touching `app_id` / `app_ref` or building an app that links to events.
 
 ## Repository layout
 
@@ -73,6 +73,8 @@ supabase/migrations/
   0002_werewolf.sql             werewolf_* tables, Realtime policy, werewolf_expire()
   0003_clc_hub.sql              clc_* tables (events, photos, people, settings) + Storage bucket clc-media
   0004_clc_accounts.sql         clc_admins, clc_accounts, clc_event_enrollments, enroll/check-in columns on clc_events
+  0005–0007                     photo blurred previews, own event cover, cover fit
+  0008_clc_event_activities.sql clc_event_activities (the parts of an event)
   0005_clc_photo_placeholder.sql  blurred preview (data: URL) per photo
 src/proxy.ts                    refreshes the Google session cookie on hub pages
 ```

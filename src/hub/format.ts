@@ -36,6 +36,19 @@ export function formatRange(startIso: string, endIso: string | null): string {
   return `${dateFmt.format(s)} – ${dateFmt.format(e)}`;
 }
 
+const dayMonthFmt = new Intl.DateTimeFormat('vi-VN', { timeZone: TZ, day: 'numeric', month: 'numeric' });
+
+/** An activity inside an event: "T7 25/7 · 13:00 – 16:30", "T7 25/7 · 18:30", or "T7 25/7 – CN 26/7". */
+export function formatActivityTime(startIso: string, endIso: string | null): string {
+  const s = new Date(startIso);
+  const day = (d: Date) => `${leafOf(d.toISOString()).weekday} ${dayMonthFmt.format(d)}`;
+  const time = (d: Date) => timeFmt.format(d);
+  if (!endIso) return `${day(s)} · ${time(s)}`;
+  const e = new Date(endIso);
+  if (dayMonthFmt.format(e) === dayMonthFmt.format(s)) return `${day(s)} · ${time(s)} – ${time(e)}`;
+  return `${day(s)} ${time(s)} – ${day(e)} ${time(e)}`;
+}
+
 /** ISO → value for <input type="datetime-local"> in Vietnam time. */
 export function toLocalInput(iso: string | null): string {
   if (!iso) return '';

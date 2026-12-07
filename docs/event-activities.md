@@ -1,6 +1,6 @@
 # Event activities and app links
 
-**Status:** design agreed on 2026-12-07, not built yet. It will replace the single `app_id` / `app_ref` pair on `clc_events`.
+**Status:** agreed on 2026-12-07. Activities are built (migration `0008`, admin editor, "Các hoạt động" on the event page). Not built yet: the app link API in `src/platform/server/` and the "Xem bảng đấu" / "Xem kết quả" button. They come with the first app that links (`badminton-tour`). The activity link replaces the single `app_id` / `app_ref` pair on `clc_events`.
 
 ## Why
 
@@ -39,7 +39,7 @@ RLS is enabled with no policies, the same as the other `clc_*` tables.
 
 **Event page.** A new section "Các hoạt động" sits between the header and the recap. Each activity shows its time, its venue with a map link and its result. A linked activity also gets a button: "Xem bảng đấu" while it is live, "Xem kết quả" when it is done.
 
-**Admin.** The event editor gets an activity list: add, reorder, edit, and link or unlink an app object.
+**Admin.** The event editor has an activity list: add, reorder, edit, delete. Saving an activity never changes its app link; only apps set it, and the editor only shows that one exists.
 
 ## App links
 
@@ -64,18 +64,18 @@ RLS is enabled with no policies, the same as the other `clc_*` tables.
 
 ## Migration plan
 
-1. Create `clc_event_activities` in `0006_clc_event_activities.sql`. Copy any non-null `app_id` / `app_ref` from `clc_events` into an activity; all of them are null today.
-2. Ship the activity editor and the event page section.
+1. Done: `0008_clc_event_activities.sql` creates the table and copies any non-null `app_id` / `app_ref` from `clc_events` into an activity (there were none).
+2. Done: the activity editor and the event page section.
 3. Drop `app_id` / `app_ref` from `clc_events` in a later migration, once no code reads them.
 
-## Data to enter once this is built
+## Data entered (2026-12-07)
 
 **Sadecminton (`sadecminton-2026-07`)**
-- Event location: "Sa Đéc, Đồng Tháp" (already set). The CAVAN venue is only in the recap until activities exist.
+- Event location: "Sa Đéc, Đồng Tháp".
 - Thi đấu cầu lông: 25/07 13:00–16:30, Sân cầu lông – cafe CAVAN, map https://share.google/x04X3dduSAugukmfb
-- Gala Dinner: 25/07 18:30, venue not known yet. Stay was at Sadec Garden.
+- Gala Dinner: 25/07 18:30, venue still unknown. Stay was at Sadec Garden.
 
 **Cái Lồng Câu Tournament 2026 (`cai-long-cau-tournament-2026-12`)**
 - Thiện nguyện: 05/12 08:00–10:30, Trung tâm Bảo trợ nạn nhân chất độc da cam tỉnh Tây Ninh.
-- Thi đấu cầu lông: 05/12 13:00–17:00, venue not known yet.
-- Gala Dinner: 05/12 18:30, venue not known yet.
+- Thi đấu cầu lông: 05/12 13:00–17:00, venue still unknown.
+- Gala Dinner: 05/12 18:30, venue still unknown.

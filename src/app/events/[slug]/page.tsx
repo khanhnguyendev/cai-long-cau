@@ -16,6 +16,7 @@ import { EnrollPanel, showsEnroll } from '@/hub/components/EnrollPanel';
 import { EventSkeleton, NavSkeleton } from '@/hub/components/Skeletons';
 import { AccountNav } from '@/hub/components/AccountNav';
 import { Lqip } from '@/hub/components/FadeImage';
+import { ActivityList } from '@/hub/components/ActivityList';
 import { OG_BASE } from '@/platform/meta';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -108,6 +109,15 @@ async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
       </header>
 
       {showsEnroll(ev) && <EnrollPanel ev={ev} />}
+
+      {ev.activities.length > 0 && (
+        <section aria-labelledby="activities" className="reveal flex flex-col gap-4">
+          <H2 id="activities" count={ev.activities.length}>
+            Các hoạt động
+          </H2>
+          <ActivityList activities={ev.activities} />
+        </section>
+      )}
 
       {(ev.recap || ev.summary) && (
         <section aria-labelledby="recap" className="reveal flex flex-col gap-4">

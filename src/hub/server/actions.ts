@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { updateTag } from 'next/cache';
 import { z } from 'zod';
 import { supabaseAdmin } from '@/platform/server/supabaseAdmin';
-import { EVENT_KINDS } from '../types';
+import { ACTIVITY_KINDS, EVENT_KINDS } from '../types';
 import { fromLocalInput, slugify } from '../format';
 import { requireAdmin } from './admin';
 import { getViewer } from './account';
@@ -298,6 +298,80 @@ export async function setCoverFit(eventId: string, fit: 'cover' | 'contain') {
   return run(async () => {
     uuid.parse(eventId);
     must(await db().from('clc_events').update({ cover_fit: z.enum(['cover', 'contain']).parse(fit) }).eq('id', eventId), 'Không lưu được');
+    return {};
+  });
+}
+
+// ---- activities (the parts of an event: tournament, gala dinner…) ---------------
+const activityInput = z.object({
+  id: uuid.nullable(),
+  kind: z.enum(ACTIVITY_KINDS),
+  title: z.string().trim().min(1, 'Cần tên hoạt động').max(120),
+  startsAt: z.string().min(1, 'Cần thời gian bắt đầu'),
+  endsAt: z.string().optional(),
+  locationName: optText(160),
+  locationUrl: optText(500).refine((v) => v === null || /^https?:\/\//.test(v), 'Link địa điểm phải bắt đầu bằng http(s)://'),
+  result: optText(300),
+});
+export type ActivityInput = z.input<typeof activityInput>;
+
+/** Create or update an activity. Its app link (app_id / app_ref) is left alone: apps set it. */
+export async function saveActivity(eventId: string, input: ActivityInput) {
+  return run(async () => {
+    uuid.parse(eventId);
+    const v = activityInput.parse(input);
+    const startsAt = fromLocalInput(v.startsAt);
+    if (!startsAt) throw new Error('Thời gian bắt đầu không hợp lệ');
+    const endsAt = v.endsAt ? fromLocalInput(v.endsAt) : null;
+    if (endsAt && endsAt < startsAt) throw new Error('Thời gian kết thúc phải sau thời gian bắt đầu');
+    const row = {
+      kind: v.kind,
+      title: v.title,
+      starts_at: startsAt,
+      ends_at: endsAt,
+      location_name: v.locationName,
+      location_url: v.locationUrl,
+      result: v.result,
+      updated_at: new Date().toISOString(),
+    };
+    if (v.id) {
+      must(await db().from('clc_event_activities').update(row).eq('id', v.id).eq('event_id', eventId), 'Không lưu được hoạt động');
+      return { id: v.id };
+    }
+    const last = must(
+      await db().from('clc_event_activities').select('sort').eq('event_id', eventId).order('sort', { ascending: false }).limit(1),
+    ) as { sort: number }[];
+    const saved = one(
+      await db().from('clc_event_activities').insert({ ...row, event_id: eventId, sort: (last[0]?.sort ?? 0) + 1 }).select('id').single(),
+      'Không tạo được hoạt động',
+    );
+    return { id: saved.id as string };
+  });
+}
+
+export async function deleteActivity(eventId: string, activityId: string) {
+  return run(async () => {
+    uuid.parse(eventId);
+    uuid.parse(activityId);
+    must(await db().from('clc_event_activities').delete().eq('id', activityId).eq('event_id', eventId), 'Không xóa được hoạt động');
+    return {};
+  });
+}
+
+/** Move an activity one place earlier/later (dense re-numbering, like photos). */
+export async function moveActivity(eventId: string, activityId: string, dir: -1 | 1) {
+  return run(async () => {
+    uuid.parse(eventId);
+    uuid.parse(activityId);
+    const rows = must(
+      await db().from('clc_event_activities').select('id,sort,starts_at').eq('event_id', eventId).order('sort').order('starts_at'),
+    ) as { id: string }[];
+    const i = rows.findIndex((r) => r.id === activityId);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= rows.length) return {};
+    const order = rows.map((r) => r.id);
+    [order[i], order[j]] = [order[j], order[i]];
+    await Promise.all(order.map((id, k) => db().from('clc_event_activities').update({ sort: k + 1 }).eq('id', id)));
     return {};
   });
 }

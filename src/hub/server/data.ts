@@ -3,6 +3,8 @@ import { cacheLife, cacheTag } from 'next/cache';
 import { supabaseAdmin } from '@/platform/server/supabaseAdmin';
 import {
   DEFAULT_SETTINGS,
+  type ActivityKind,
+  type ActivityView,
   type CoverFit,
   type EventCard,
   type EventDetail,
@@ -37,6 +39,19 @@ export interface PhotoRow {
   caption: string | null;
   sort: number;
 }
+export interface ActivityRow {
+  id: string;
+  sort: number;
+  kind: ActivityKind;
+  title: string;
+  starts_at: string;
+  ends_at: string | null;
+  location_name: string | null;
+  location_url: string | null;
+  result: string | null;
+  app_id: string | null;
+  app_ref: string | null;
+}
 export interface EventRow {
   id: string;
   slug: string;
@@ -61,6 +76,7 @@ export interface EventRow {
   app_id: string | null;
   app_ref: string | null;
   photos: PhotoRow[];
+  activities: ActivityRow[];
   people: { note: string | null; person: { id: string; name: string } | null }[];
   enroll_open: boolean;
   enroll_deadline: string | null;
@@ -71,6 +87,7 @@ export interface EventRow {
 export const EVENT_SELECT =
   'id,slug,title,kind,starts_at,ends_at,location_name,location_url,summary,recap,cover_photo_id,cover_path,cover_thumb_path,cover_width,cover_height,cover_placeholder,cover_fit,show_attendees,published,app_id,app_ref,enroll_open,enroll_deadline,' +
   'photos:clc_event_photos!clc_event_photos_event_id_fkey(id,path,thumb_path,placeholder,width,height,caption,sort),' +
+  'activities:clc_event_activities(id,sort,kind,title,starts_at,ends_at,location_name,location_url,result,app_id,app_ref),' +
   'people:clc_event_people(note,person:clc_people(id,name)),' +
   'enrolls:clc_event_enrollments(created_at,checked_in_at,person:clc_people(id,name))';
 
@@ -103,6 +120,24 @@ export function coverOf(r: EventRow, photos: PhotoRow[] = sortedPhotos(r)): Phot
 /** Only an own cover can be shown whole; a cover picked from the photos always fills its frame. */
 export function coverFitOf(r: EventRow): CoverFit {
   return ownCover(r) && r.cover_fit === 'contain' ? 'contain' : 'cover';
+}
+
+/** Activities in their set order, then by start time. */
+export function activitiesOf(r: EventRow): ActivityView[] {
+  return [...(r.activities ?? [])]
+    .sort((a, b) => a.sort - b.sort || a.starts_at.localeCompare(b.starts_at) || a.id.localeCompare(b.id))
+    .map((a) => ({
+      id: a.id,
+      kind: a.kind,
+      title: a.title,
+      startsAt: a.starts_at,
+      endsAt: a.ends_at,
+      locationName: a.location_name,
+      locationUrl: a.location_url,
+      result: a.result,
+      appId: a.app_id,
+      appRef: a.app_ref,
+    }));
 }
 
 export function sortedPhotos(r: EventRow): PhotoRow[] {
@@ -202,6 +237,7 @@ export async function getEvent(slug: string): Promise<EventDetail | null> {
     locationUrl: r.location_url,
     recap: r.recap,
     photos: sortedPhotos(r).map(toPhoto),
+    activities: activitiesOf(r),
     appId: r.app_id,
     appRef: r.app_ref,
   };

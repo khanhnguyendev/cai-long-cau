@@ -3,23 +3,26 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, CircleCheck, ExternalLink, ImagePlus, Plus, QrCode, RefreshCw, Save, Search, Star, Trash2 } from 'lucide-react';
-import { Alert, Button, Card, Field, SwitchRow, inputCls, useConfirm, useToast } from '@/platform/ui/ui';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CircleCheck, ExternalLink, ImagePlus, Link2, Pencil, Plus, QrCode, RefreshCw, Save, Search, Star, Trash2 } from 'lucide-react';
+import { Alert, Button, Card, Field, Modal, SwitchRow, inputCls, useConfirm, useToast } from '@/platform/ui/ui';
 import { cx } from '@/platform/ui/cx';
 import { supabaseBrowser } from '@/platform/client/supabaseBrowser';
 import type { AdminEvent, AdminPerson } from '../server/admin';
-import { EVENT_KINDS, KIND_LABEL, type EventKind, type PhotoView } from '../types';
-import { formatRange, toLocalInput } from '../format';
+import { ACTIVITY_KINDS, ACTIVITY_KIND_LABEL, EVENT_KINDS, KIND_LABEL, type ActivityKind, type ActivityView, type EventKind, type PhotoView } from '../types';
+import { formatActivityTime, formatRange, toLocalInput } from '../format';
 import {
   addPerson,
   addPhotos,
   createCoverUploadTarget,
+  deleteActivity,
   createUploadTargets,
   deleteEvent,
   deletePhoto,
+  moveActivity,
   movePhoto,
   removeEnrollment,
   removeOwnCover,
+  saveActivity,
   saveEvent,
   setEnrollment,
   setAttendees,
@@ -32,6 +35,7 @@ import { outputFormat, prepareImage } from './images';
 import { useAction } from './AdminHome';
 import { Avatar } from '../components/Avatar';
 import { Lqip } from '../components/FadeImage';
+import { ACTIVITY_ICON } from '../components/ActivityList';
 
 const BUCKET = 'clc-media';
 
@@ -50,6 +54,7 @@ export function EventEditor({ event, people }: { event: AdminEvent | null; peopl
       <InfoForm event={event} />
       {event ? (
         <>
+          <Activities event={event} />
           <Enrollment event={event} />
           <OwnCover event={event} />
           <Photos event={event} />
@@ -157,6 +162,164 @@ function InfoForm({ event }: { event: AdminEvent | null }) {
         </Button>
       </form>
     </Card>
+  );
+}
+
+// ---- activities ----------------------------------------------------------------
+/** The parts of an event (tournament, gala dinner…), each with its own time, venue and result. */
+function Activities({ event }: { event: AdminEvent }) {
+  const ask = useConfirm();
+  const { pending, run } = useAction();
+  const [editing, setEditing] = useState<ActivityView | 'new' | null>(null);
+  const list = event.activities;
+  const iconBtn = 'grid size-11 cursor-pointer place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40';
+
+  return (
+    <Card
+      title={`Các hoạt động (${list.length})`}
+      action={
+        <Button size="sm" onClick={() => setEditing('new')} icon={<Plus className="size-4" aria-hidden />}>
+          Thêm
+        </Button>
+      }
+    >
+      <p className="mb-3 text-sm text-muted">Các phần của sự kiện, mỗi phần có giờ, địa điểm và kết quả riêng. VD: Thi đấu cầu lông, Gala Dinner.</p>
+      {list.length === 0 ? (
+        <button
+          type="button"
+          onClick={() => setEditing('new')}
+          className="flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-line p-6 text-muted hover:border-line-strong hover:bg-surface-2"
+        >
+          <Plus className="size-6" aria-hidden />
+          Thêm hoạt động đầu tiên
+        </button>
+      ) : (
+        <ul className="flex flex-col border-t border-line">
+          {list.map((a, i) => {
+            const Icon = ACTIVITY_ICON[a.kind];
+            return (
+              <li key={a.id} className="flex items-center gap-2 border-b border-line py-2">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-fg/80" aria-hidden>
+                  <Icon className="size-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{a.title}</p>
+                  <p className="truncate text-xs text-muted tabular">
+                    {formatActivityTime(a.startsAt, a.endsAt)}
+                    {a.locationName && ` · ${a.locationName}`}
+                  </p>
+                  {(a.result || a.appId) && (
+                    <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-semibold text-primary">
+                      {a.appId && <Link2 className="size-3.5 shrink-0" aria-label={`Gắn với app ${a.appId}`} />}
+                      {a.result}
+                    </p>
+                  )}
+                </div>
+                <button type="button" className={iconBtn} disabled={pending || i === 0} onClick={() => void run(() => moveActivity(event.id, a.id, -1))} aria-label={`Đưa “${a.title}” lên trước`}>
+                  <ArrowUp className="size-4" aria-hidden />
+                </button>
+                <button type="button" className={iconBtn} disabled={pending || i === list.length - 1} onClick={() => void run(() => moveActivity(event.id, a.id, 1))} aria-label={`Đưa “${a.title}” ra sau`}>
+                  <ArrowDown className="size-4" aria-hidden />
+                </button>
+                <button type="button" className={iconBtn} disabled={pending} onClick={() => setEditing(a)} aria-label={`Sửa “${a.title}”`}>
+                  <Pencil className="size-4" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  className={cx(iconBtn, 'hover:bg-danger/10 hover:text-danger-fg')}
+                  disabled={pending}
+                  aria-label={`Xóa “${a.title}”`}
+                  onClick={async () => {
+                    if (await ask({ title: `Xóa hoạt động “${a.title}”?`, confirmLabel: 'Xóa', danger: true })) void run(() => deleteActivity(event.id, a.id), 'Đã xóa hoạt động');
+                  }}
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'Thêm hoạt động' : 'Sửa hoạt động'}>
+        {editing !== null && (
+          <ActivityForm key={editing === 'new' ? 'new' : editing.id} event={event} activity={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />
+        )}
+      </Modal>
+    </Card>
+  );
+}
+
+function ActivityForm({ event, activity, onDone }: { event: AdminEvent; activity: ActivityView | null; onDone: () => void }) {
+  const { pending, run } = useAction();
+  const [f, setF] = useState({
+    kind: (activity?.kind ?? 'badminton') as ActivityKind,
+    title: activity?.title ?? '',
+    startsAt: toLocalInput(activity?.startsAt ?? event.startsAt),
+    endsAt: toLocalInput(activity?.endsAt ?? null),
+    locationName: activity?.locationName ?? '',
+    locationUrl: activity?.locationUrl ?? '',
+    result: activity?.result ?? '',
+  });
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((s) => ({ ...s, [k]: v }));
+  const id = activity?.id ?? 'new';
+
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void run(() => saveActivity(event.id, { id: activity?.id ?? null, ...f }), activity ? 'Đã lưu hoạt động' : 'Đã thêm hoạt động').then((ok) => ok && onDone());
+      }}
+    >
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-2 text-sm font-semibold">Loại</legend>
+        <div className="flex flex-wrap gap-2">
+          {ACTIVITY_KINDS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={f.kind === k}
+              onClick={() => set('kind', k)}
+              className={cx(
+                'min-h-11 cursor-pointer rounded-xl border px-3 text-sm font-semibold',
+                f.kind === k ? 'border-fg bg-fg text-bg' : 'border-line bg-surface hover:border-line-strong',
+              )}
+            >
+              {ACTIVITY_KIND_LABEL[k]}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <Field id={`act-title-${id}`} label="Tên hoạt động">
+        <input id={`act-title-${id}`} required maxLength={120} className={inputCls} value={f.title} onChange={(e) => set('title', e.target.value)} placeholder="VD: Thi đấu cầu lông" />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field id={`act-start-${id}`} label="Bắt đầu" hint="Giờ Việt Nam">
+          <input id={`act-start-${id}`} type="datetime-local" required className={inputCls} value={f.startsAt} onChange={(e) => set('startsAt', e.target.value)} />
+        </Field>
+        <Field id={`act-end-${id}`} label="Kết thúc (không bắt buộc)">
+          <input id={`act-end-${id}`} type="datetime-local" className={inputCls} value={f.endsAt} onChange={(e) => set('endsAt', e.target.value)} />
+        </Field>
+      </div>
+      <Field id={`act-loc-${id}`} label="Địa điểm">
+        <input id={`act-loc-${id}`} maxLength={160} className={inputCls} value={f.locationName} onChange={(e) => set('locationName', e.target.value)} placeholder="VD: Sân cầu lông – cafe CAVAN" />
+      </Field>
+      <Field id={`act-map-${id}`} label="Link bản đồ" hint="Dán link Google Maps (không bắt buộc)">
+        <input id={`act-map-${id}`} type="url" inputMode="url" maxLength={500} className={inputCls} value={f.locationUrl} onChange={(e) => set('locationUrl', e.target.value)} placeholder="https://maps.app.goo.gl/…" />
+      </Field>
+      <Field id={`act-result-${id}`} label="Kết quả (không bắt buộc)" hint={`${f.result.length}/300 · VD: Vô địch: Đội 2`}>
+        <input id={`act-result-${id}`} maxLength={300} className={inputCls} value={f.result} onChange={(e) => set('result', e.target.value)} />
+      </Field>
+      {activity?.appId && (
+        <p className="flex items-center gap-1.5 text-sm text-muted">
+          <Link2 className="size-4" aria-hidden />
+          Gắn với app <span className="font-semibold text-fg">{activity.appId}</span>
+        </p>
+      )}
+      <Button type="submit" loading={pending} icon={<Save className="size-5" aria-hidden />}>
+        {activity ? 'Lưu hoạt động' : 'Thêm hoạt động'}
+      </Button>
+    </form>
   );
 }
 

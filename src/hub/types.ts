@@ -13,6 +13,32 @@ export const KIND_LABEL: Record<EventKind, string> = {
 /** How a cover fills its frame: crop to fill, or show the whole image (logos, posters). */
 export type CoverFit = 'cover' | 'contain';
 
+export const ACTIVITY_KINDS = ['badminton', 'gala', 'game', 'charity', 'other'] as const;
+export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
+
+export const ACTIVITY_KIND_LABEL: Record<ActivityKind, string> = {
+  badminton: 'Cầu lông',
+  gala: 'Gala / tiệc',
+  game: 'Trò chơi',
+  charity: 'Thiện nguyện',
+  other: 'Khác',
+};
+
+/** One part of an event (tournament, gala dinner…). Design: docs/event-activities.md. */
+export interface ActivityView {
+  id: string;
+  kind: ActivityKind;
+  title: string;
+  startsAt: string;
+  endsAt: string | null;
+  locationName: string | null;
+  locationUrl: string | null;
+  result: string | null;
+  /** Link to an object of an app ('badminton-tour' + tournament id…); both null when unlinked. */
+  appId: string | null;
+  appRef: string | null;
+}
+
 export interface PhotoView {
   id: string;
   url: string;
@@ -63,6 +89,7 @@ export interface EventDetail extends EventCard {
   locationUrl: string | null;
   recap: string | null;
   photos: PhotoView[];
+  activities: ActivityView[];
   appId: string | null;
   appRef: string | null;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatRange, fromLocalInput, initials, slugify, toLocalInput, yearOf } from '../format';
+import { formatActivityTime, formatDate, formatRange, fromLocalInput, initials, slugify, toLocalInput, yearOf } from '../format';
 
 describe('hub format', () => {
   it('slugifies Vietnamese titles', () => {
@@ -27,5 +27,11 @@ describe('hub format', () => {
   it('builds initials', () => {
     expect(initials('Nguyễn Văn Minh')).toBe('NM');
     expect(initials('Linh')).toBe('LI');
+  });
+
+  it('formats activity times in Vietnam time', () => {
+    expect(formatActivityTime('2026-07-25T06:00:00Z', '2026-07-25T09:30:00Z')).toBe('T7 25/7 · 13:00 – 16:30');
+    expect(formatActivityTime('2026-07-25T11:30:00Z', null)).toBe('T7 25/7 · 18:30');
+    expect(formatActivityTime('2026-07-25T15:00:00Z', '2026-07-25T18:00:00Z')).toBe('T7 25/7 22:00 – CN 26/7 01:00');
   });
 });

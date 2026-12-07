@@ -1,8 +1,8 @@
 import 'server-only';
 import { supabaseAdmin } from '@/platform/server/supabaseAdmin';
-import { EVENT_SELECT, attendeesOf, coverFitOf, enrollmentsOf, ownCover, readSettings, sortedPhotos, toPhoto, type EventRow } from './data';
+import { EVENT_SELECT, activitiesOf, attendeesOf, coverFitOf, enrollmentsOf, ownCover, readSettings, sortedPhotos, toPhoto, type EventRow } from './data';
 import { getViewer, type AccountStatus } from './account';
-import type { CoverFit, EventKind, HubSettings, PersonRef, PhotoView } from '../types';
+import type { ActivityView, CoverFit, EventKind, HubSettings, PersonRef, PhotoView } from '../types';
 
 /** Hub admin = a signed-in Google user whose email is in clc_admins (managed in /admin). */
 export async function isAdmin(): Promise<boolean> {
@@ -32,6 +32,7 @@ export interface AdminEvent {
   showAttendees: boolean;
   published: boolean;
   photos: PhotoView[];
+  activities: ActivityView[];
   attendees: PersonRef[];
   enrollOpen: boolean;
   enrollDeadline: string | null;
@@ -73,6 +74,7 @@ function toAdminEvent(r: EventRow): AdminEvent {
     showAttendees: r.show_attendees,
     published: r.published,
     photos: sortedPhotos(r).map(toPhoto),
+    activities: activitiesOf(r),
     attendees: attendeesOf(r),
     enrollOpen: r.enroll_open,
     enrollDeadline: r.enroll_deadline,
