@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Mona_Sans } from 'next/font/google';
 import { Suspense } from 'react';
+import { Analytics } from '@vercel/analytics/next';
 import { OG_BASE } from '@/platform/meta';
 import { Vitals } from '@/platform/client/Vitals';
 import './globals.css';
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="vi" data-scroll-behavior="smooth" className={`${font.variable} h-full antialiased`}>
       <body className="min-h-full">
         {children}
+        <Analytics />
         <Suspense fallback={null}>
           <Vitals />
         </Suspense>
