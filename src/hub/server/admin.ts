@@ -1,6 +1,6 @@
 import 'server-only';
 import { supabaseAdmin } from '@/platform/server/supabaseAdmin';
-import { EVENT_SELECT, attendeesOf, enrollmentsOf, readSettings, sortedPhotos, toPhoto, type EventRow } from './data';
+import { EVENT_SELECT, attendeesOf, enrollmentsOf, ownCover, readSettings, sortedPhotos, toPhoto, type EventRow } from './data';
 import { getViewer, type AccountStatus } from './account';
 import type { EventKind, HubSettings, PersonRef, PhotoView } from '../types';
 
@@ -26,6 +26,8 @@ export interface AdminEvent {
   summary: string | null;
   recap: string | null;
   coverPhotoId: string | null;
+  /** The event's own cover (Ảnh bìa riêng), not part of the photos. */
+  ownCover: PhotoView | null;
   showAttendees: boolean;
   published: boolean;
   photos: PhotoView[];
@@ -65,6 +67,7 @@ function toAdminEvent(r: EventRow): AdminEvent {
     summary: r.summary,
     recap: r.recap,
     coverPhotoId: r.cover_photo_id,
+    ownCover: ownCover(r),
     showAttendees: r.show_attendees,
     published: r.published,
     photos: sortedPhotos(r).map(toPhoto),

@@ -111,6 +111,7 @@ export async function deleteEvent(id: string) {
     uuid.parse(id);
     const photos = must(await db().from('clc_event_photos').select('path,thumb_path').eq('event_id', id)) ?? [];
     const paths = photos.flatMap((p: { path: string; thumb_path: string }) => [p.path, p.thumb_path]);
+    paths.push(...(await ownCoverPaths(id)));
     if (paths.length) await db().storage.from(MEDIA_BUCKET).remove(paths);
     must(await db().from('clc_events').delete().eq('id', id), 'Không xóa được sự kiện');
     return {};
@@ -233,6 +234,61 @@ export async function setCover(eventId: string, photoId: string | null) {
     uuid.parse(eventId);
     if (photoId) uuid.parse(photoId);
     must(await db().from('clc_events').update({ cover_photo_id: photoId }).eq('id', eventId));
+    return {};
+  });
+}
+
+// ---- own cover (Ảnh bìa riêng: not one of the photos) --------------------------
+const NO_OWN_COVER = { cover_path: null, cover_thumb_path: null, cover_width: null, cover_height: null, cover_placeholder: null };
+
+async function ownCoverPaths(eventId: string): Promise<string[]> {
+  const r = must(await db().from('clc_events').select('cover_path,cover_thumb_path').eq('id', eventId).maybeSingle()) as {
+    cover_path: string | null;
+    cover_thumb_path: string | null;
+  } | null;
+  return [r?.cover_path, r?.cover_thumb_path].filter((p): p is string => !!p);
+}
+
+/** Signed upload URLs (valid ~2h) for a new own cover: one full-size + one thumbnail object. */
+export async function createCoverUploadTarget(eventId: string, ext: (typeof ALLOWED_EXT)[number]) {
+  return run(async () => {
+    uuid.parse(eventId);
+    z.enum(ALLOWED_EXT).parse(ext);
+    const bucket = db().storage.from(MEDIA_BUCKET);
+    const id = randomUUID();
+    const full = one(await bucket.createSignedUploadUrl(`events/${eventId}/cover-${id}.${ext}`), 'Không tạo được link upload');
+    const thumb = one(await bucket.createSignedUploadUrl(`events/${eventId}/cover-${id}_t.${ext}`), 'Không tạo được link upload');
+    return { target: { id, full: { path: full.path, token: full.token }, thumb: { path: thumb.path, token: thumb.token } } };
+  });
+}
+
+/** Use an uploaded image as the event's own cover; the previous own cover's files are deleted. */
+export async function setOwnCover(eventId: string, cover: z.input<typeof photoInput>) {
+  return run(async () => {
+    uuid.parse(eventId);
+    const c = photoInput.parse(cover);
+    const prefix = `events/${eventId}/cover-${c.id}`;
+    if (!c.path.startsWith(`${prefix}.`) || !c.thumbPath.startsWith(`${prefix}_t.`)) throw new Error('Đường dẫn ảnh không hợp lệ');
+    const old = await ownCoverPaths(eventId);
+    must(
+      await db()
+        .from('clc_events')
+        .update({ cover_path: c.path, cover_thumb_path: c.thumbPath, cover_width: c.width, cover_height: c.height, cover_placeholder: c.placeholder ?? null })
+        .eq('id', eventId),
+      'Không lưu được ảnh bìa',
+    );
+    if (old.length) await db().storage.from(MEDIA_BUCKET).remove(old);
+    return {};
+  });
+}
+
+/** Drop the own cover (the cover falls back to the photos) and delete its files. */
+export async function removeOwnCover(eventId: string) {
+  return run(async () => {
+    uuid.parse(eventId);
+    const old = await ownCoverPaths(eventId);
+    must(await db().from('clc_events').update(NO_OWN_COVER).eq('id', eventId), 'Không xóa được ảnh bìa');
+    if (old.length) await db().storage.from(MEDIA_BUCKET).remove(old);
     return {};
   });
 }

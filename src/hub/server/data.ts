@@ -48,6 +48,12 @@ export interface EventRow {
   summary: string | null;
   recap: string | null;
   cover_photo_id: string | null;
+  /** The event's own cover (not a photo of the gallery); all four set or all null. */
+  cover_path: string | null;
+  cover_thumb_path: string | null;
+  cover_width: number | null;
+  cover_height: number | null;
+  cover_placeholder: string | null;
   show_attendees: boolean;
   published: boolean;
   app_id: string | null;
@@ -61,13 +67,35 @@ export interface EventRow {
 
 /** PostgREST select with embeds. Photos use the FK hint because clc_events also references photos (cover). */
 export const EVENT_SELECT =
-  'id,slug,title,kind,starts_at,ends_at,location_name,location_url,summary,recap,cover_photo_id,show_attendees,published,app_id,app_ref,enroll_open,enroll_deadline,' +
+  'id,slug,title,kind,starts_at,ends_at,location_name,location_url,summary,recap,cover_photo_id,cover_path,cover_thumb_path,cover_width,cover_height,cover_placeholder,show_attendees,published,app_id,app_ref,enroll_open,enroll_deadline,' +
   'photos:clc_event_photos!clc_event_photos_event_id_fkey(id,path,thumb_path,placeholder,width,height,caption,sort),' +
   'people:clc_event_people(note,person:clc_people(id,name)),' +
   'enrolls:clc_event_enrollments(created_at,checked_in_at,person:clc_people(id,name))';
 
 export function toPhoto(p: PhotoRow): PhotoView {
   return { id: p.id, url: mediaUrl(p.path), thumbUrl: mediaUrl(p.thumb_path), placeholder: p.placeholder ?? null, width: p.width, height: p.height, caption: p.caption };
+}
+
+/** The event's own cover as a PhotoView, or null when it has none. */
+export function ownCover(r: EventRow): PhotoView | null {
+  if (!r.cover_path || !r.cover_thumb_path || !r.cover_width || !r.cover_height) return null;
+  return {
+    id: `cover-${r.id}`,
+    url: mediaUrl(r.cover_path),
+    thumbUrl: mediaUrl(r.cover_thumb_path),
+    placeholder: r.cover_placeholder ?? null,
+    width: r.cover_width,
+    height: r.cover_height,
+    caption: null,
+  };
+}
+
+/** Cover shown on the card and the event page: its own cover, else the chosen photo, else the first photo. */
+export function coverOf(r: EventRow, photos: PhotoRow[] = sortedPhotos(r)): PhotoView | null {
+  const own = ownCover(r);
+  if (own) return own;
+  const p = photos.find((x) => x.id === r.cover_photo_id) ?? photos[0];
+  return p ? toPhoto(p) : null;
 }
 
 export function sortedPhotos(r: EventRow): PhotoRow[] {
@@ -90,7 +118,6 @@ export function enrollmentsOf(r: EventRow) {
 
 function toCard(r: EventRow, settings: HubSettings): EventCard {
   const photos = sortedPhotos(r);
-  const cover = photos.find((p) => p.id === r.cover_photo_id) ?? photos[0] ?? null;
   const visible = settings.showAttendance && r.show_attendees;
   const enrolls = enrollmentsOf(r);
   return {
@@ -102,7 +129,7 @@ function toCard(r: EventRow, settings: HubSettings): EventCard {
     endsAt: r.ends_at,
     locationName: r.location_name,
     summary: r.summary,
-    cover: cover ? toPhoto(cover) : null,
+    cover: coverOf(r, photos),
     photoCount: photos.length,
     attendees: visible ? attendeesOf(r) : null,
     enrollOpen: r.enroll_open,

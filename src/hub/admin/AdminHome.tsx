@@ -102,7 +102,7 @@ function EventsTab({ events }: { events: AdminEvent[] }) {
       {events.length === 0 && <p className="py-6 text-center text-muted">Chưa có sự kiện nào.</p>}
       <ul className="flex flex-col border-t border-line">
         {events.map((e) => {
-          const cover = e.photos.find((p) => p.id === e.coverPhotoId) ?? e.photos[0];
+          const cover = e.ownCover ?? e.photos.find((p) => p.id === e.coverPhotoId) ?? e.photos[0];
           return (
             <li key={e.id}>
               <Link href={`/admin/events/${e.id}`} className="flex items-center gap-3 border-b border-line py-2.5 hover:bg-surface/70 sm:px-2">

@@ -3,7 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, CircleCheck, ExternalLink, ImagePlus, Plus, QrCode, Save, Search, Star, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CircleCheck, ExternalLink, ImagePlus, Plus, QrCode, RefreshCw, Save, Search, Star, Trash2 } from 'lucide-react';
 import { Alert, Button, Card, Field, SwitchRow, inputCls, useConfirm, useToast } from '@/platform/ui/ui';
 import { cx } from '@/platform/ui/cx';
 import { supabaseBrowser } from '@/platform/client/supabaseBrowser';
@@ -13,15 +13,18 @@ import { formatRange, toLocalInput } from '../format';
 import {
   addPerson,
   addPhotos,
+  createCoverUploadTarget,
   createUploadTargets,
   deleteEvent,
   deletePhoto,
   movePhoto,
   removeEnrollment,
+  removeOwnCover,
   saveEvent,
   setEnrollment,
   setAttendees,
   setCover,
+  setOwnCover,
   updatePhotoCaption,
 } from '../server/actions';
 import { outputFormat, prepareImage } from './images';
@@ -46,6 +49,7 @@ export function EventEditor({ event, people }: { event: AdminEvent | null; peopl
       {event ? (
         <>
           <Enrollment event={event} />
+          <OwnCover event={event} />
           <Photos event={event} />
           <Attendees event={event} people={people} />
           <DangerZone event={event} />
@@ -154,6 +158,97 @@ function InfoForm({ event }: { event: AdminEvent | null }) {
   );
 }
 
+// ---- own cover -----------------------------------------------------------------
+/** Ảnh bìa riêng: a poster or logo used only as the cover, never shown in the gallery. */
+function OwnCover({ event }: { event: AdminEvent }) {
+  const ask = useConfirm();
+  const toast = useToast();
+  const { pending, run } = useAction();
+  const input = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const cover = event.ownCover;
+
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const fmt = await outputFormat();
+      const t = await createCoverUploadTarget(event.id, fmt.ext);
+      if (!t.ok) throw new Error(t.error);
+      const img = await prepareImage(file, fmt.mime);
+      const sb = supabaseBrowser();
+      const a = await sb.storage.from(BUCKET).uploadToSignedUrl(t.target.full.path, t.target.full.token, img.full, { contentType: fmt.mime });
+      if (a.error) throw new Error(a.error.message);
+      const b = await sb.storage.from(BUCKET).uploadToSignedUrl(t.target.thumb.path, t.target.thumb.token, img.thumb, { contentType: fmt.mime });
+      if (b.error) throw new Error(b.error.message);
+      await run(
+        () =>
+          setOwnCover(event.id, {
+            id: t.target.id,
+            path: t.target.full.path,
+            thumbPath: t.target.thumb.path,
+            width: img.width,
+            height: img.height,
+            placeholder: img.placeholder,
+          }),
+        'Đã đặt ảnh bìa riêng',
+      );
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Lỗi tải ảnh bìa', 'error');
+    } finally {
+      setUploading(false);
+      if (input.current) input.current.value = '';
+    }
+  }
+
+  return (
+    <Card
+      title="Ảnh bìa riêng"
+      action={
+        cover ? (
+          <div className="flex gap-2">
+            <Button size="sm" variant="secondary" loading={uploading} disabled={pending} onClick={() => input.current?.click()} icon={<RefreshCw className="size-4" aria-hidden />}>
+              Đổi ảnh
+            </Button>
+            <Button
+              size="sm"
+              variant="danger"
+              disabled={pending || uploading}
+              icon={<Trash2 className="size-4" aria-hidden />}
+              onClick={async () => {
+                if (await ask({ title: 'Bỏ ảnh bìa riêng?', message: 'Ảnh bìa sẽ lấy lại từ album ảnh.', confirmLabel: 'Bỏ ảnh bìa', danger: true }))
+                  void run(() => removeOwnCover(event.id), 'Đã bỏ ảnh bìa riêng');
+              }}
+            >
+              Bỏ
+            </Button>
+          </div>
+        ) : null
+      }
+    >
+      <input ref={input} type="file" accept="image/*" className="sr-only" aria-label="Chọn ảnh bìa riêng" onChange={(e) => void upload(e.target.files?.[0])} />
+      <p className="mb-3 text-sm text-muted">
+        Poster, logo… chỉ dùng làm ảnh đại diện ở trang chủ và đầu trang sự kiện, không hiện trong album. Để trống thì ảnh bìa lấy từ album.
+      </p>
+      {cover ? (
+        <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-surface-2">
+          <Image src={cover.thumbUrl} width={cover.width} height={cover.height} alt="Ảnh bìa riêng" unoptimized className="size-full object-cover" />
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={uploading}
+          onClick={() => input.current?.click()}
+          className="flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-line p-8 text-muted hover:border-line-strong hover:bg-surface-2 disabled:cursor-wait"
+        >
+          <ImagePlus className="size-8" aria-hidden />
+          {uploading ? 'Đang tải lên…' : 'Chọn ảnh bìa riêng'}
+        </button>
+      )}
+    </Card>
+  );
+}
+
 // ---- photos --------------------------------------------------------------------
 function Photos({ event }: { event: AdminEvent }) {
   const ask = useConfirm();
@@ -238,7 +333,7 @@ function Photos({ event }: { event: AdminEvent }) {
           <PhotoTile
             key={p.id}
             photo={p}
-            isCover={(event.coverPhotoId ?? event.photos[0]?.id) === p.id}
+            isCover={!event.ownCover && (event.coverPhotoId ?? event.photos[0]?.id) === p.id}
             first={i === 0}
             last={i === event.photos.length - 1}
             busy={pending}
