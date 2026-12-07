@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Mona_Sans } from 'next/font/google';
 import { Suspense } from 'react';
 import { SpeedInsights } from '@vercel/speed-insights/next';
+import { Analytics } from '@vercel/analytics/next';
 import { OG_BASE } from '@/platform/meta';
 import { Vitals } from '@/platform/client/Vitals';
 import './globals.css';
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Vitals />
         </Suspense>
         <SpeedInsights />
+        <Analytics />
       </body>
     </html>
   );
