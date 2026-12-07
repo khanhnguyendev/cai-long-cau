@@ -136,7 +136,7 @@ export function DayPanel({ v, act }: { v: PlayerView; act: Act }) {
           ) : (
             <div className="space-y-3">
               <p className="text-sm text-muted">
-                Phiếu kín — chỉ công bố khi hết giờ. {v.myBallot !== null ? `Bạn đang chọn: ${v.myBallot === 'blank' ? 'phiếu trắng' : seatName(v, v.myBallot as number)} (có thể đổi).` : 'Chưa bỏ phiếu = phiếu trắng.'}
+                {v.settings.publicVote ? 'Hết giờ sẽ công bố ai bầu ai.' : 'Phiếu kín — chỉ công bố khi hết giờ.'} {v.myBallot !== null ? `Bạn đang chọn: ${v.myBallot === 'blank' ? 'phiếu trắng' : seatName(v, v.myBallot as number)} (có thể đổi).` : 'Chưa bỏ phiếu = phiếu trắng.'}
               </p>
               <SeatPicker
                 seats={living.filter((s) => vote.candidates.includes(s.id))}

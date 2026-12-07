@@ -180,7 +180,7 @@ function DayScreen({ v }: { v: PublicView }) {
           </div>
           {vote.round > 1 && <p className="mb-4 text-3xl text-muted">Chỉ bầu giữa: {vote.candidates.map((c) => seatName(v, c)).join(', ')}</p>}
           <VoteStatus v={v} big />
-          <p className="mt-4 text-2xl text-muted">Phiếu kín — kết quả công bố cùng lúc khi hết giờ.</p>
+          <p className="mt-4 text-2xl text-muted">{v.settings.publicVote ? 'Bỏ phiếu công khai — hết giờ sẽ công bố kết quả và ai bầu ai.' : 'Phiếu kín — kết quả công bố cùng lúc khi hết giờ.'}</p>
         </div>
       )}
       {!vote && v.lastVote && v.lastVote.at === `D${v.dayNum}` && (
