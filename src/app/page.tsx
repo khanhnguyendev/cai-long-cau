@@ -10,6 +10,12 @@ import { Window } from '@/hub/components/SignBar';
 import { AccountNav } from '@/hub/components/AccountNav';
 import { Upcoming } from '@/hub/components/Upcoming';
 import { cx } from '@/platform/ui/cx';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: { absolute: 'CLC · Cái Lồng Câu' },
+  alternates: { canonical: '/' },
+};
 
 const ICONS: Record<ClcApp['icon'], typeof Moon> = { moon: Moon, trophy: Trophy };
 

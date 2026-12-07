@@ -14,7 +14,7 @@ import { GoogleButton } from '@/hub/components/auth';
 import { CheckinButton } from '@/hub/components/CheckinButton';
 import { ViewerFace } from '@/hub/components/AccountNav';
 
-export const metadata = { title: 'Check-in' };
+export const metadata = { title: 'Check-in', robots: { index: false } };
 
 function Panel({ icon, tone = 'muted', title, children }: { icon: React.ReactNode; tone?: 'muted' | 'warn' | 'ok'; title: string; children?: React.ReactNode }) {
   const bg = { muted: 'bg-surface-2', warn: 'bg-warn/10', ok: 'bg-ok/15' }[tone];

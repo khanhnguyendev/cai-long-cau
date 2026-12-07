@@ -7,7 +7,7 @@ import { AdminFrame, LoginForm, NotConfigured } from '@/hub/admin/AdminShell';
 import { EventEditor } from '@/hub/admin/EventEditor';
 import { Spinner } from '@/platform/ui/ui';
 
-export const metadata = { title: 'Sửa sự kiện' };
+export const metadata = { title: 'Sửa sự kiện', robots: { index: false } };
 
 async function Gate({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
