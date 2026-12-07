@@ -387,6 +387,223 @@ dialog[open]::backdrop {
   animation: pulse-warn 1s ease-in-out infinite;
 }
 
+/* ---------- Ma Sói TV: a live broadcast of the table ----------
+ * The authored moment is the spotlight: a significant event (a death, a new captain, a reveal, the end)
+ * cuts in over the board, then folds back into the log. Everything else is live state: the beam that
+ * follows the speaker, the sweep while votes come in, the pop when a phone casts its ballot.
+ */
+@property --beam {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* "Trực tiếp" dot */
+@keyframes tv-live {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(239 68 68 / 0.55); }
+  70% { box-shadow: 0 0 0 10px rgb(239 68 68 / 0); }
+}
+.tv-live-dot {
+  animation: tv-live 1.6s var(--ease-out) infinite;
+}
+
+/* phase change: the board comes into focus */
+@keyframes tv-focus {
+  from { opacity: 0.001; filter: blur(10px); transform: scale(0.985); }
+}
+.tv-focus {
+  animation: tv-focus 700ms var(--ease-out) both;
+}
+
+/* the speaker's beam, from the centre of the table to their seat */
+.tv-beam {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: conic-gradient(from calc(var(--beam) - 16deg), rgb(185 172 255 / 0.32), rgb(185 172 255 / 0.08) 32deg, transparent 32deg);
+  mask: radial-gradient(closest-side, transparent 30%, black 34%, black 92%, transparent);
+  transition: --beam 800ms var(--ease-out), opacity 400ms var(--ease-out);
+  pointer-events: none;
+}
+/* while votes come in, a slow sweep goes round the table */
+@keyframes tv-sweep {
+  to { transform: rotate(1turn); }
+}
+.tv-sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: conic-gradient(rgb(108 85 240 / 0.22), transparent 70deg);
+  mask: radial-gradient(closest-side, transparent 30%, black 34%, black 94%, transparent);
+  animation: tv-sweep 5s linear infinite;
+  pointer-events: none;
+}
+
+/* the speaking seat breathes */
+@keyframes tv-ring {
+  from { transform: scale(1); opacity: 0.7; }
+  to { transform: scale(1.7); opacity: 0; }
+}
+.tv-ring::before,
+.tv-ring::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 3px solid var(--color-moon);
+  animation: tv-ring 2s var(--ease-out) infinite;
+  pointer-events: none;
+}
+.tv-ring::after {
+  animation-delay: 1s;
+}
+
+/* a ballot lands */
+@keyframes tv-pop {
+  0% { transform: scale(0.6); opacity: 0.001; }
+  60% { transform: scale(1.15); }
+  100% { transform: none; }
+}
+.tv-pop {
+  animation: tv-pop 520ms var(--ease-out) both;
+}
+[data-voted] > .tv-voter-face {
+  animation: tv-stamp 520ms var(--ease-out);
+}
+@keyframes tv-stamp {
+  40% { transform: scale(1.12); }
+}
+
+/* a seat goes dark */
+@keyframes tv-die {
+  0% { filter: none; transform: none; }
+  30% { transform: scale(1.1); }
+  100% { filter: grayscale(1) brightness(0.7); transform: scale(0.92); }
+}
+[data-dead] > .tv-seat-face {
+  animation: tv-die 900ms var(--ease-out) both;
+}
+
+/* voice bars next to the speaker's name */
+@keyframes tv-eq {
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+}
+.tv-eq > span {
+  transform-origin: bottom;
+  animation: tv-eq 900ms ease-in-out infinite;
+}
+.tv-eq > span:nth-child(2) { animation-delay: -300ms; animation-duration: 760ms; }
+.tv-eq > span:nth-child(3) { animation-delay: -150ms; animation-duration: 1040ms; }
+.tv-eq > span:nth-child(4) { animation-delay: -450ms; animation-duration: 820ms; }
+.tv-eq[data-paused] > span {
+  animation-play-state: paused;
+}
+
+/* the spotlight */
+@keyframes tv-spot-bg {
+  from { opacity: 0.001; backdrop-filter: blur(0); }
+}
+.tv-spot-bg {
+  animation: tv-spot-bg 500ms var(--ease-out) both;
+}
+@keyframes tv-spot-in {
+  from { opacity: 0.001; transform: translateY(24px) scale(0.94); filter: blur(12px); }
+}
+.tv-spot-in {
+  animation: tv-spot-in 650ms var(--ease-out) both;
+}
+@keyframes tv-drain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+.tv-drain {
+  transform-origin: left center;
+  animation: tv-drain linear both;
+}
+
+/* night: the sky drifts, the moon breathes */
+.tv-sky {
+  position: absolute;
+  inset: -10%;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, rgb(255 255 255 / 0.8), transparent),
+    radial-gradient(1px 1px at 28% 62%, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(2px 2px at 46% 30%, rgb(255 255 255 / 0.7), transparent),
+    radial-gradient(1px 1px at 63% 78%, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(1.5px 1.5px at 78% 22%, rgb(255 255 255 / 0.7), transparent),
+    radial-gradient(1px 1px at 88% 54%, rgb(255 255 255 / 0.55), transparent),
+    radial-gradient(1px 1px at 6% 84%, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(1.5px 1.5px at 54% 92%, rgb(255 255 255 / 0.6), transparent);
+  background-size: 420px 420px;
+  animation: tv-drift 120s linear infinite;
+  opacity: 0.8;
+}
+.tv-sky[data-far] {
+  background-size: 260px 260px;
+  animation-duration: 200s;
+  opacity: 0.45;
+}
+@keyframes tv-drift {
+  to { transform: translate3d(-420px, 140px, 0); }
+}
+@keyframes tv-moon {
+  0%, 100% { filter: drop-shadow(0 0 24px rgb(185 172 255 / 0.35)); transform: translateY(0); }
+  50% { filter: drop-shadow(0 0 56px rgb(185 172 255 / 0.6)); transform: translateY(-6px); }
+}
+.tv-moon {
+  animation: tv-moon 6s ease-in-out infinite;
+}
+
+/* dawn: the sun comes up over the stage header */
+@keyframes tv-sunrise {
+  from { transform: translateY(14px) rotate(-30deg); opacity: 0.001; }
+}
+.tv-sunrise {
+  animation: tv-sunrise 900ms var(--ease-out) both;
+}
+
+/* the end: the winners' banner catches the light once, then cards turn over one by one */
+.tv-shine {
+  position: relative;
+  overflow: hidden;
+}
+.tv-shine::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.22) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: tv-shine 1.6s var(--ease-out) 400ms both;
+  pointer-events: none;
+}
+@keyframes tv-shine {
+  to { transform: translateX(100%); }
+}
+@keyframes tv-flip {
+  from { opacity: 0.001; transform: perspective(800px) rotateX(-80deg); }
+}
+.tv-flip > * {
+  animation: tv-flip 600ms var(--ease-out) both;
+  transform-origin: top center;
+}
+.tv-flip > *:nth-child(2) { animation-delay: 80ms; }
+.tv-flip > *:nth-child(3) { animation-delay: 160ms; }
+.tv-flip > *:nth-child(4) { animation-delay: 240ms; }
+.tv-flip > *:nth-child(5) { animation-delay: 320ms; }
+.tv-flip > *:nth-child(6) { animation-delay: 400ms; }
+.tv-flip > *:nth-child(7) { animation-delay: 480ms; }
+.tv-flip > *:nth-child(8) { animation-delay: 560ms; }
+.tv-flip > *:nth-child(n + 9) { animation-delay: 640ms; }
+
+/* new log lines slide in under the last one */
+@keyframes log-in {
+  from { opacity: 0.001; transform: translateY(10px); }
+}
+.log-in {
+  animation: log-in 450ms var(--ease-out) both;
+}
+
 /* Reduced motion: no travel, no scale, no blur. Fades and colour changes stay, so state still reads. */
 @media (prefers-reduced-motion: reduce) {
   .settle > *,
@@ -405,6 +622,40 @@ dialog[open]::backdrop {
   }
   .pulse-warn {
     animation: none;
+  }
+  .tv-focus,
+  .tv-spot-in,
+  .tv-spot-bg,
+  .tv-sunrise,
+  .tv-flip > *,
+  .tv-pop,
+  .log-in {
+    animation-name: fade-in !important;
+    animation-delay: 0ms !important;
+  }
+  .tv-live-dot,
+  .tv-sweep,
+  .tv-ring::before,
+  .tv-ring::after,
+  .tv-eq > span,
+  .tv-sky,
+  .tv-moon,
+  .tv-shine::before,
+  [data-voted] > .tv-voter-face {
+    animation: none !important;
+  }
+  .tv-ring::before,
+  .tv-ring::after,
+  .tv-sweep,
+  .tv-shine::before {
+    display: none;
+  }
+  [data-dead] > .tv-seat-face {
+    animation: none !important;
+    filter: grayscale(1) brightness(0.7);
+  }
+  .tv-beam {
+    transition: opacity 400ms ease-out;
   }
   dialog,
   dialog[open] {

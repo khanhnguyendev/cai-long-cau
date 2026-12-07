@@ -7,7 +7,7 @@ import { ballotsOf, phaseName, toneOf, tokenize, type LogTone } from '@/apps/wer
 import { TEAM_STYLE } from '@/apps/werewolf/components/roleUi';
 import { cx } from '@/platform/ui/ui';
 
-const TONE: Record<LogTone, { Icon: typeof Skull; tile: string; row?: string; label: string }> = {
+export const TONE: Record<LogTone, { Icon: typeof Skull; tile: string; row?: string; label: string }> = {
   death: { Icon: Skull, tile: 'bg-danger/15 text-danger-fg', row: 'bg-danger/[0.07]', label: 'Có người chết' },
   win: { Icon: Trophy, tile: 'bg-moon/20 text-moon', row: 'bg-moon/10', label: 'Kết thúc ván' },
   captain: { Icon: Crown, tile: 'bg-warn/15 text-warn', label: 'Đội Trưởng' },
@@ -18,7 +18,8 @@ const TONE: Record<LogTone, { Icon: typeof Skull; tile: string; row?: string; la
   info: { Icon: Info, tile: 'bg-surface-3 text-muted', label: 'Thông tin' },
 };
 
-function Line({ text, names, big }: { text: string; names: string[]; big?: boolean }) {
+/** One log line with names in bold and role names as team badges. `huge` sizes the badges for the TV spotlight. */
+export function Line({ text, names, big, huge }: { text: string; names: string[]; big?: boolean; huge?: boolean }) {
   return (
     <>
       {tokenize(text, names).map((p, i) => {
@@ -26,8 +27,8 @@ function Line({ text, names, big }: { text: string; names: string[]; big?: boole
         if (p.kind === 'role') {
           const t = TEAM_STYLE[ROLES[p.role].team];
           return (
-            <span key={i} className={cx('mx-0.5 inline-flex items-center gap-1 rounded-lg border px-1.5 align-[0.08em] font-semibold leading-snug', t.cls, big ? 'text-base' : 'text-xs')}>
-              <t.Icon className={big ? 'size-4' : 'size-3'} aria-hidden />
+            <span key={i} className={cx('mx-0.5 inline-flex items-center gap-1 rounded-lg border px-1.5 align-[0.08em] font-semibold leading-snug', t.cls, huge ? 'mx-1.5 gap-2 rounded-2xl border-2 px-3 align-[0.12em] text-[0.62em]' : big ? 'text-base' : 'text-xs')}>
+              <t.Icon className={huge ? 'size-[0.9em]' : big ? 'size-4' : 'size-3'} aria-hidden />
               {p.text}
             </span>
           );
@@ -121,7 +122,7 @@ export function PublicLog({ v, big, limit = 30, className }: { v: PublicView; bi
                 const T = TONE[tone];
                 const ballots = ballotsOf(e.text);
                 return (
-                  <li key={`${e.t}-${i}`} className={cx('flex items-start rounded-xl', big ? 'gap-3 px-2 py-2 text-xl' : 'gap-2.5 px-1.5 py-1.5 text-sm', T.row)}>
+                  <li key={`${e.t}-${i}`} className={cx('log-in flex items-start rounded-xl', big ? 'gap-3 px-2 py-2 text-xl' : 'gap-2.5 px-1.5 py-1.5 text-sm', T.row)}>
                     <span className={cx('grid shrink-0 place-items-center rounded-lg', T.tile, big ? 'size-9' : 'size-6')} title={T.label}>
                       <T.Icon className={big ? 'size-5' : 'size-3.5'} aria-hidden />
                       <span className="sr-only">{T.label}: </span>
