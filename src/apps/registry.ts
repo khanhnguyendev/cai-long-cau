@@ -26,9 +26,9 @@ export const APPS: ClcApp[] = [
   {
     id: 'badminton-tour',
     name: 'Giải cầu lông',
-    tagline: 'Chia bảng, xếp cặp, tính điểm và bảng xếp hạng giải cầu lông của nhóm.',
+    tagline: 'Lịch thi đấu, tính điểm trực tiếp, bảng xếp hạng và sơ đồ giải cầu lông của nhóm.',
     href: '/badminton-tour',
-    status: 'soon',
+    status: 'live',
     icon: 'trophy',
   },
 ];

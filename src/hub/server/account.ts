@@ -3,6 +3,7 @@ import { cache } from 'react';
 import { connection } from 'next/server';
 import { supabaseAdmin } from '@/platform/server/supabaseAdmin';
 import { getSessionUser, type SessionUser } from '@/platform/server/userSession';
+import { isAdminEmail } from '@/platform/server/admin';
 import { hubConfigured } from './data';
 
 export type AccountStatus = 'new' | 'pending' | 'approved' | 'rejected';
@@ -30,11 +31,7 @@ export async function touchAccount(u: SessionUser) {
     .upsert({ user_id: u.id, email: u.email, display_name: u.name, avatar_url: u.avatarUrl, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
 }
 
-export async function isAdminEmail(email: string): Promise<boolean> {
-  const { data, error } = await supabaseAdmin().from('clc_admins').select('email').eq('email', email.toLowerCase()).maybeSingle();
-  if (error) throw new Error(error.message);
-  return !!data;
-}
+export { isAdminEmail };
 
 /** The signed-in Google user with their CLC account, or null. Per request, never cached. */
 export const getViewer = cache(async (): Promise<Viewer | null> => {

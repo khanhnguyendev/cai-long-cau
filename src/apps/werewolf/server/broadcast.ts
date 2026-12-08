@@ -2,7 +2,7 @@ import 'server-only';
 import { changedAudiences } from '@/apps/werewolf/engine/projections';
 import type { RoomRow } from './store';
 import { topics } from '../topics';
-import { env } from '@/platform/server/supabaseAdmin';
+import { broadcast } from '@/platform/server/realtime';
 
 export { topics };
 
@@ -26,12 +26,5 @@ export async function pingTopics(list: string[], event = 'v', payload: Record<st
 }
 
 async function send(messages: { topic: string; event: string; payload: unknown; private: true }[]) {
-  if (!messages.length) return;
-  const { url, service } = env();
-  const res = await fetch(`${url}/realtime/v1/api/broadcast`, {
-    method: 'POST',
-    headers: { apikey: service, Authorization: `Bearer ${service}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages }),
-  });
-  if (!res.ok && res.status !== 202) throw new Error(`broadcast ${res.status}: ${await res.text()}`);
+  await broadcast(messages);
 }
