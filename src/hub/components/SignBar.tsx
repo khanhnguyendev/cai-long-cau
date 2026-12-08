@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { Logo } from '@/hub/components/Logo';
+import { Court } from '@/hub/components/Court';
 
 /** Top of an inner hub page: the way back on the left, page context on the right. */
 export function SignBar({ back = { href: '/', label: 'CLC' }, children }: { back?: { href: string; label: string }; children?: React.ReactNode }) {
@@ -22,6 +23,7 @@ export function SignBar({ back = { href: '/', label: 'CLC' }, children }: { back
 export function Window({ children }: { children: React.ReactNode }) {
   return (
     <div className="px-2.5 pb-2.5 sm:px-6 sm:pb-10" style={{ paddingTop: 'max(0.625rem, env(safe-area-inset-top))' }}>
+      <Court />
       <div className="window mx-auto flex min-h-[calc(100dvh-1.25rem)] w-full max-w-3xl flex-col sm:mt-6 sm:min-h-[calc(100dvh-4rem)]">{children}</div>
     </div>
   );

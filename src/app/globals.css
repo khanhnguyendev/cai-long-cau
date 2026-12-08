@@ -42,7 +42,7 @@
   --font-sans: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
 
   --radius-window: 26px;
-  --shadow-window: 0 0 0 1px rgb(15 17 21 / 0.06), 0 24px 48px -24px rgb(15 17 21 / 0.22);
+  --shadow-window: 0 0 0 1px rgb(15 17 21 / 0.07), 0 1px 2px rgb(15 17 21 / 0.04), 0 32px 64px -28px rgb(15 17 21 / 0.28);
   --shadow-raised: 0 1px 2px rgb(15 17 21 / 0.08), 0 8px 20px -12px rgb(15 17 21 / 0.25);
 }
 
@@ -161,6 +161,40 @@ a {
   background: var(--color-bg);
   border-radius: var(--radius-window);
   box-shadow: var(--shadow-window);
+}
+
+/* The hub page: a court seen from above, lit faintly by the two app spaces (violet night top-left,
+   shuttle green bottom-right). Lines are hairlines at low contrast and dissolve toward the edges,
+   so the window stays the only thing that reads as content. */
+.court {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  color: rgb(15 17 21 / 0.12);
+  background:
+    radial-gradient(720px 520px at 8% -6%, rgb(123 97 255 / 0.13), transparent 70%),
+    radial-gradient(760px 560px at 96% 104%, rgb(110 190 80 / 0.16), transparent 70%),
+    var(--color-page);
+}
+.court svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(1320px, 94vw);
+  height: auto;
+  transform: translate(-50%, -50%);
+  /* lines stay readable near the window and soften toward the corners */
+  mask-image: radial-gradient(ellipse at center, #000 45%, rgb(0 0 0 / 0.3) 100%);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 45%, rgb(0 0 0 / 0.3) 100%);
+}
+/* Portrait screens stand the court on end so its length runs down the page. */
+@media (orientation: portrait) {
+  .court svg {
+    width: min(1320px, 96vh);
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
 }
 
 /* App spaces: a colour field with its own light. */
