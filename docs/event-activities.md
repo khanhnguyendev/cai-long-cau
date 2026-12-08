@@ -1,6 +1,6 @@
 # Event activities and app links
 
-**Status:** agreed on 2026-12-07. Activities are built (migration `0008`, admin editor, "Các hoạt động" on the event page). Not built yet: the app link API in `src/platform/server/` and the "Xem bảng đấu" / "Xem kết quả" button. They come with the first app that links (`badminton-tour`). The activity link replaces the single `app_id` / `app_ref` pair on `clc_events`.
+**Status:** agreed on 2026-12-07. Activities are built (migration `0008`, admin editor, "Các hoạt động" on the event page). The app link API is built in `src/platform/server/activityLinks.ts` and used by `badminton-tour` (2026-12-08). Not built yet: the "Xem bảng đấu" / "Xem kết quả" button on the event page, and attendee notes written by apps. The activity link replaces the single `app_id` / `app_ref` pair on `clc_events`.
 
 ## Why
 
@@ -45,16 +45,19 @@ RLS is enabled with no policies, the same as the other `clc_*` tables.
 
 - **Optional both ways.** An activity can exist without an app. An app object (a tournament, a Ma Sói room) can exist without an event.
 - **One source of truth.** The link lives on the activity row (`app_id`, `app_ref`). An app finds its event by looking up its own (`app_id`, `app_ref`).
-- **Boundary.** Apps must not import from `src/hub/`. Put a small link API in `src/platform/server/`, for example:
-  - `listLinkableActivities()`
-  - `linkActivity(activityId, appId, appRef)`
-  - `writeActivityResult(appId, appRef, result, attendeeNotes?)`
-- Writes from apps must call `updateTag('clc-hub')` like every admin change.
+- **Boundary.** Apps must not import from `src/hub/`. They use the link API in `src/platform/server/activityLinks.ts`:
+  - `listLinkableActivities(appId, appRef, kind?)`: activities with no link yet, plus the one linked to this app object
+  - `linkedActivity(appId, appRef)`: the linked activity and its event, or null
+  - `linkActivity(activityId | null, appId, appRef)`: link, move or (with null) unlink; one activity per app object
+  - `writeActivityResult(appId, appRef, result)`: write the result text of the linked activity
+- Writes from apps call `revalidateTag('clc-hub', { expire: 0 })` (route handlers can't use `updateTag`).
+- Attendee notes (`attendeeNotes`) are not part of the API yet.
 
-### Badminton (`badminton-tour`, planned)
+### Badminton (`badminton-tour`, built)
 
-- **When creating a tournament,** the admin may pick an event. This creates or attaches an activity with `kind = 'badminton'` and links it to the tournament.
-- **When the tournament ends,** the app writes the podium to `result`. It also sets attendee notes on the event, such as "Vô địch", "Hạng 2", "Trọng tài".
+- **In the tournament admin** (tab "Sự kiện"), an admin picks an existing activity to link, or unlinks it. Creating the activity itself is still done in the event editor.
+- **When the tournament ends,** the app writes the podium to `result` (e.g. "Vô địch: Team 1 · Á quân: Team 3 · Hạng 3: Team 4").
+- Not built yet: attendee notes on the event, such as "Vô địch", "Hạng 2", "Trọng tài".
 
 ### Ma Sói (`werewolf`)
 

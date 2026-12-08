@@ -34,7 +34,7 @@ Web apps for the CLC group, played together in one room. Vietnamese UI, mobile-f
 
 **Caching.** Public pages read through `'use cache'` (tag `clc-hub`, lifetime 1 day). Every admin change calls `updateTag('clc-hub')`, so it appears immediately.
 
-**Activities.** An event holds activities (tournament, gala dinner…), each with its own time, venue and result, shown as "Các hoạt động" on the event page and edited in `/admin` (table `clc_event_activities`). Apps such as `badminton-tour` and `werewolf` will link to an activity or stand alone; the link API is not built yet. Read [docs/event-activities.md](docs/event-activities.md) before touching `app_id` / `app_ref` or building an app that links to events.
+**Activities.** An event holds activities (tournament, gala dinner…), each with its own time, venue and result, shown as "Các hoạt động" on the event page and edited in `/admin` (table `clc_event_activities`). Apps can link to an activity or stand alone: `badminton-tour` links through `src/platform/server/activityLinks.ts` and writes its podium to the activity's result. Read [docs/event-activities.md](docs/event-activities.md) before touching `app_id` / `app_ref` or building an app that links to events.
 
 ## Repository layout
 
@@ -49,6 +49,8 @@ src/
     auth/callback               Google OAuth return (stores the cookie session)
     werewolf/…                  Ma Sói pages        (/werewolf, /werewolf/r/CODE/{gm,play,screen}, /werewolf/j/CODE, /werewolf/rejoin)
     api/werewolf/…              Ma Sói API          (/api/werewolf/rooms/…, /api/werewolf/rejoin)
+    badminton-tour/…            badminton pages     (/badminton-tour, /badminton-tour/t/SLUG/{screen,bracket,ref,admin})
+    api/badminton-tour/…        badminton API       (/api/badminton-tour/tournaments, /api/badminton-tour/t/SLUG/…)
     api/cron/expire             shared daily cleanup, runs every app's job from src/apps/cron.ts
   platform/                     shared by every app: never imports from src/apps
     server/                     supabaseAdmin (service role, server-only), auth (anonymous-user check),
@@ -68,6 +70,10 @@ src/
       client/                   useRoom hook
       components/               GM, player, screen and home UI
       topics.ts                 Realtime topic names
+    badminton-tour/             team badminton tournaments (see docs/badminton-tour.md)
+      engine/                   pure engine: config schema, presets, scoring, ties, schedule, standings, fold
+      server/                   event log store (CAS append), referee PIN + admin access
+      client/, components/      live hook, i18n (vi/en), admin, referee, /screen, /bracket
 supabase/migrations/
   0001_platform.sql             shared conventions + extensions
   0002_werewolf.sql             werewolf_* tables, Realtime policy, werewolf_expire()
@@ -75,6 +81,7 @@ supabase/migrations/
   0004_clc_accounts.sql         clc_admins, clc_accounts, clc_event_enrollments, enroll/check-in columns on clc_events
   0005–0007                     photo blurred previews, own event cover, cover fit
   0008_clc_event_activities.sql clc_event_activities (the parts of an event)
+  0009_badminton_tour.sql       badminton_tour_* tables (append-only event log), append function, Realtime policy
   0005_clc_photo_placeholder.sql  blurred preview (data: URL) per photo
 src/proxy.ts                    refreshes the Google session cookie on hub pages
 ```
@@ -126,7 +133,7 @@ Stack: Next.js 16 (App Router, route handlers) on Vercel, with Supabase for Post
    - Supabase → Authentication → Sign In / Providers → **Google**: enable, paste the client ID and secret.
    - Supabase → Authentication → URL Configuration: Site URL = your production URL; Redirect URLs: `https://<your-domain>/auth/callback`, `http://localhost:3000/auth/callback` (and `https://*-<team>.vercel.app/auth/callback` for previews).
 6. Run the migrations in order, either:
-   - SQL editor: paste and run each file in `supabase/migrations/` (`0001_platform.sql` … `0005_clc_photo_placeholder.sql`), or
+   - SQL editor: paste and run each file in `supabase/migrations/` (`0001_platform.sql` … `0009_badminton_tour.sql`), or
    - CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
 
 ### 2. Environment variables
@@ -205,3 +212,44 @@ Decks: Basic, Advanced and Full presets, plus per-role counts with blocking erro
 - Guard + Witch on the same target (survives / dies).
 - Auto-show recaps.
 - Wolves win on parity.
+
+---
+
+# App: Giải cầu lông (`badminton-tour`)
+
+Runs amateur team badminton tournaments: setup, schedule, live scoring by referees, standings, placement or knockout ties, a live score screen and a bracket screen. Every rule (scoring, tie format, stages, tiebreakers) is config data read by a pure engine, so the next tournament needs no code change. The design, the config schema and the full reference config are in [docs/badminton-tour.md](docs/badminton-tour.md).
+
+| Surface | URL | Who |
+|---|---|---|
+| List / create | `/badminton-tour` | everyone; admins create from a preset |
+| Overview | `/badminton-tour/t/SLUG` | public |
+| Live scores | `/badminton-tour/t/SLUG/screen` (`?rotate=20` on a TV) | audience on TV, iPad, phone |
+| Bracket | `/badminton-tour/t/SLUG/bracket` (`?team=t2`) | every team |
+| Referee pad | `/badminton-tour/t/SLUG/ref` | referees, with the tournament PIN |
+| Admin | `/badminton-tour/t/SLUG/admin` | Google accounts in `clc_admins` |
+
+## Badminton: run a tournament
+1. Apply migration `0009_badminton_tour.sql` (once per Supabase project).
+2. Sign in as an admin, open `/badminton-tour` → **Tạo giải**, pick a preset (e.g. "Cái Lồng Câu 2026") and a slug.
+3. In **Admin**: fill in the teams and players (**Đội & VĐV**), set a referee PIN (**Trọng tài**), optionally link the event activity (**Sự kiện**).
+4. Give the PIN to the referees (they open `/ref` on their phones) and put `/screen` on the TV.
+5. Fix a wrong score in **Kết quả** (quick entry or correction). When the last tie is done, **Kết thúc giải** writes the podium to the linked event.
+
+**The next tournament:** start from the closest preset, then change the rules in the admin **Cấu hình** tab (JSON, checked as you type). Docs: [Rule changes by config only](docs/badminton-tour.md#rule-changes-by-config-only). A format you will reuse can become a preset in `src/apps/badminton-tour/engine/presets.ts`.
+
+## Badminton: local development
+`.env.local` points at production, so test against a local Supabase (`npx supabase start`, Docker required):
+```bash
+npx supabase migration up --local
+# with the local URL and keys from `npx supabase status`:
+npm run seed:badminton -- --preset cai-long-cau-2026 --slug demo-2026 --pin 2468
+npm run dev
+npm test                      # engine: scoring, ties, schedules, standings, full simulated tournament
+```
+`seed:badminton` refuses a non-local Supabase unless `--allow-remote`. The repo is public, so presets only carry placeholder players: copy `scripts/badminton-tour/rosters/<preset>.example.json` to `<preset>.local.json` (git-ignored) to seed real names locally.
+
+**Acceptance test** (local Supabase, app on port 3100, two seeded tournaments `demo-2026` and `demo-bo3` with PIN 2468, see the header of the script):
+```bash
+BASE_URL=http://localhost:3100 node scripts/badminton-tour/e2e.mts [--shots <dir>]
+```
+It plays the whole reference tournament: two referees score two courts at once while a TV shows `/screen` (both cards must update independently over Realtime), then the polling fallback with the WebSocket blocked, admin quick entry, standings → placement ties → podium on `/bracket`, and a best-of-3 tournament set up by config only.
