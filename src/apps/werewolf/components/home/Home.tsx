@@ -1,11 +1,12 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, ViewTransition } from 'react';
+import { useCallback, useEffect, useState, ViewTransition } from 'react';
 import { ChevronLeft, FlaskConical, KeyRound, Moon, Sparkles, Tv, UserRound } from 'lucide-react';
 import { api } from '@/platform/client/api';
 import { ensureSession } from '@/platform/client/supabaseBrowser';
 import { Alert, Button, Card, Field, Segmented, inputCls } from '@/platform/ui/ui';
+import { GoogleButton, SignOutButton } from '@/platform/ui/auth';
 
 export default function Home() {
   const router = useRouter();
@@ -14,6 +15,18 @@ export default function Home() {
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  // The Google account on this browser: needed to create a real room (undefined while loading).
+  const [email, setEmail] = useState<string | null | undefined>(undefined);
+  const loadAccount = useCallback(
+    () =>
+      fetch('/api/werewolf/rooms', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d: { email?: string | null }) => setEmail(d.email ?? null), () => setEmail(null)),
+    [],
+  );
+  useEffect(() => {
+    void loadAccount();
+  }, [loadAccount]);
 
   async function create(demo: boolean) {
     setBusy(demo ? 'demo' : 'create');
@@ -88,12 +101,31 @@ export default function Home() {
               ? 'Quản trò gọi từng vai và nhập hành động trên điện thoại của mình.'
               : 'Mỗi vai tự hành động trên điện thoại; kết quả được tính tự động.'}
           </p>
-          <Button className="w-full" size="lg" loading={busy === 'create'} icon={<Sparkles className="size-5" aria-hidden />} onClick={() => create(false)}>
-            Tạo phòng mới
-          </Button>
-          <Button className="w-full" variant="secondary" loading={busy === 'demo'} icon={<FlaskConical className="size-5" aria-hidden />} onClick={() => create(true)}>
-            Chế độ thử (8 người chơi mẫu)
-          </Button>
+          {email === undefined ? (
+            <Button className="w-full" size="lg" loading disabled aria-label="Đang kiểm tra tài khoản">
+              Tạo phòng mới
+            </Button>
+          ) : email ? (
+            <>
+              <Button className="w-full" size="lg" loading={busy === 'create'} icon={<Sparkles className="size-5" aria-hidden />} onClick={() => create(false)}>
+                Tạo phòng mới
+              </Button>
+              <Button className="w-full" variant="secondary" loading={busy === 'demo'} icon={<FlaskConical className="size-5" aria-hidden />} onClick={() => create(true)}>
+                Chế độ thử (8 người chơi mẫu)
+              </Button>
+              <div className="flex items-center justify-between gap-2 text-xs text-muted">
+                <span className="min-w-0 truncate">
+                  Tài khoản <b className="font-semibold text-fg/80">{email}</b>
+                </span>
+                <SignOutButton label="Đổi tài khoản" onDone={loadAccount} />
+              </div>
+            </>
+          ) : (
+            <div className="space-y-2 rounded-xl bg-surface-2/60 p-3">
+              <p className="text-sm text-muted">Đăng nhập Google để tạo phòng hoặc chơi thử. Người chơi và màn hình TV không cần đăng nhập.</p>
+              <GoogleButton label="Đăng nhập bằng Google" />
+            </div>
+          )}
         </div>
       </Card>
 
