@@ -3,12 +3,15 @@ import { HttpError } from '@/platform/server/auth';
 import { parseConfig, presetConfig } from '@/apps/badminton-tour/engine';
 import { createTournament, listTournaments } from '@/apps/badminton-tour/server/store';
 import { requireAdminCaller } from '@/apps/badminton-tour/server/access';
-import { getAdminUser } from '@/platform/server/admin';
+import { isAdminEmail } from '@/platform/server/admin';
+import { getSessionUser } from '@/platform/server/userSession';
 
 export async function GET() {
   return handle(async () => {
-    const [tournaments, admin] = await Promise.all([listTournaments(), getAdminUser()]);
-    return json({ tournaments, admin: !!admin });
+    const [tournaments, user] = await Promise.all([listTournaments(), getSessionUser()]);
+    const admin = user ? await isAdminEmail(user.email) : false;
+    // the email lets a signed-in non-admin see which account they used (and switch)
+    return json({ tournaments, admin, email: user?.email ?? null });
   });
 }
 

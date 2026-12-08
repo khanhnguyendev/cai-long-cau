@@ -248,7 +248,12 @@
               "kind": "phone"
             },
             {
-              "file": "badminton-02-create.jpg",
+              "file": "badminton-02-home-signed-out.jpg",
+              "caption": "Signed out: sign in with Google right here to create a tournament",
+              "kind": "phone"
+            },
+            {
+              "file": "badminton-03-create.jpg",
               "caption": "Create form, filled in",
               "kind": "phone"
             }
@@ -259,27 +264,32 @@
           "note": "Results, teams and players, configuration, and a referee for each match.",
           "shots": [
             {
-              "file": "badminton-03-admin-results.jpg",
+              "file": "badminton-04-admin-results.jpg",
               "caption": "Admin: Results tab",
               "kind": "phone"
             },
             {
-              "file": "badminton-04-admin-teams.jpg",
+              "file": "badminton-05-admin-signed-out.jpg",
+              "caption": "Admin while signed out: Google sign-in in place",
+              "kind": "phone"
+            },
+            {
+              "file": "badminton-06-admin-teams.jpg",
               "caption": "Teams & players tab",
               "kind": "phone"
             },
             {
-              "file": "badminton-05-admin-config.jpg",
+              "file": "badminton-07-admin-config.jpg",
               "caption": "Configuration tab: rules as JSON, with readable errors",
               "kind": "phone"
             },
             {
-              "file": "badminton-06-admin-referees.jpg",
+              "file": "badminton-08-admin-referees.jpg",
               "caption": "Referees tab: one referee per match, by QR or email",
               "kind": "phone"
             },
             {
-              "file": "badminton-07-admin-qr.jpg",
+              "file": "badminton-09-admin-qr.jpg",
               "caption": "A match's single-use QR code",
               "kind": "phone"
             }
@@ -290,27 +300,27 @@
           "note": "Scan the code, enter a name, start the match, then score with the tiles or the + / − buttons.",
           "shots": [
             {
-              "file": "badminton-08-ref-claim.jpg",
+              "file": "badminton-10-ref-claim.jpg",
               "caption": "After scanning: enter a name to take the match",
               "kind": "phone"
             },
             {
-              "file": "badminton-09-ref-start.jpg",
+              "file": "badminton-11-ref-start.jpg",
               "caption": "Pick the first server and start",
               "kind": "phone"
             },
             {
-              "file": "badminton-10-ref-pad.jpg",
+              "file": "badminton-12-ref-pad.jpg",
               "caption": "Scoring: tap a tile to add a point, − to take one back",
               "kind": "phone"
             },
             {
-              "file": "badminton-11-ref-mine.jpg",
+              "file": "badminton-13-ref-mine.jpg",
               "caption": "This referee's matches",
               "kind": "phone"
             },
             {
-              "file": "badminton-12-ref-none.jpg",
+              "file": "badminton-14-ref-none.jpg",
               "caption": "Someone with no match assigned",
               "kind": "phone"
             }
@@ -321,32 +331,32 @@
           "note": "The venue TV shows live matches court by court; the bracket follows the organisers' poster.",
           "shots": [
             {
-              "file": "badminton-13-tv-live.jpg",
+              "file": "badminton-15-tv-live.jpg",
               "caption": "TV: two courts live",
               "kind": "tv"
             },
             {
-              "file": "badminton-14-screen-phone.jpg",
+              "file": "badminton-16-screen-phone.jpg",
               "caption": "Live view on a spectator's phone",
               "kind": "phone"
             },
             {
-              "file": "badminton-15-bracket-mid.jpg",
+              "file": "badminton-17-bracket-mid.jpg",
               "caption": "Bracket mid round robin (provisional standings)",
               "kind": "tv"
             },
             {
-              "file": "badminton-16-bracket-placement.jpg",
+              "file": "badminton-18-bracket-placement.jpg",
               "caption": "Round robin done: placement matches fill in automatically",
               "kind": "tv"
             },
             {
-              "file": "badminton-17-overview.jpg",
+              "file": "badminton-19-overview.jpg",
               "caption": "Overview on a phone",
               "kind": "phone"
             },
             {
-              "file": "badminton-18-overview-full.jpg",
+              "file": "badminton-20-overview-full.jpg",
               "caption": "Overview, full page",
               "kind": "phone"
             }
@@ -357,22 +367,22 @@
           "note": "Final, third-place match and podium.",
           "shots": [
             {
-              "file": "badminton-19-tv-finished.jpg",
+              "file": "badminton-21-tv-finished.jpg",
               "caption": "TV when the tournament ends: the champion",
               "kind": "tv"
             },
             {
-              "file": "badminton-20-bracket-podium.jpg",
+              "file": "badminton-22-bracket-podium.jpg",
               "caption": "Bracket and podium",
               "kind": "tv"
             },
             {
-              "file": "badminton-21-bracket-myteam.jpg",
+              "file": "badminton-23-bracket-myteam.jpg",
               "caption": "Bracket on a phone, \"My team\" highlighted",
               "kind": "phone"
             },
             {
-              "file": "badminton-22-admin-log.jpg",
+              "file": "badminton-24-admin-log.jpg",
               "caption": "Log: every change, who made it and when",
               "kind": "phone"
             }

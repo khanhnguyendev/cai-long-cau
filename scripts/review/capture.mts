@@ -359,6 +359,10 @@ async function badminton(admin: { name: string; value: string }): Promise<Sectio
   const a = await (await ctx('phone', [admin])).newPage();
   await a.goto(BASE + '/badminton-tour');
   await shot(a, 'home', 'Badminton home (admins see the create form)');
+  const anon = await (await ctx('phone')).newPage();
+  await anon.goto(BASE + '/badminton-tour');
+  await anon.getByRole('button', { name: /Google/ }).scrollIntoViewIfNeeded();
+  await shot(anon, 'home-signed-out', 'Signed out: sign in with Google right here to create a tournament');
   await a.fill('#bt-name', 'Giải thử nghiệm');
   await a.fill('#bt-slug', SLUG);
   await a.fill('#bt-venue', 'Sân thử');
@@ -369,6 +373,9 @@ async function badminton(admin: { name: string; value: string }): Promise<Sectio
 
   group(sec, 'Tournament admin', 'Results, teams and players, configuration, and a referee for each match.');
   await shot(a, 'admin-results', 'Admin: Results tab');
+  await anon.goto(`${BASE}/badminton-tour/t/${SLUG}/admin`);
+  await anon.getByRole('button', { name: /Google/ }).waitFor();
+  await shot(anon, 'admin-signed-out', 'Admin while signed out: Google sign-in in place');
   const tab = (name: string) => a.getByRole('radio', { name }).or(a.getByRole('button', { name, exact: true })).first().click();
   await tab('Đội & VĐV');
   await shot(a, 'admin-teams', 'Teams & players tab');

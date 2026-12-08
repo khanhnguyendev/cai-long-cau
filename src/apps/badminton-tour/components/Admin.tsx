@@ -3,7 +3,6 @@
  * /admin — tournament admin (CLC admins, Google sign-in). Every change is an event: results,
  * corrections (with a reason), config edits (a regenerate once play started), manual tiebreaks.
  */
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Mail, QrCode, X } from 'lucide-react';
@@ -14,6 +13,7 @@ import { api, bt, BtError } from '../client/api';
 import { useTournament } from '../client/useTournament';
 import { useErr, useT } from '../client/i18n';
 import { courtName, gamesText, players, sideName, teamName, tieTitle } from '../client/format';
+import { AdminSignIn } from './AdminSignIn';
 import { Header, Offline, StatusPill } from './shared';
 import { NotFound } from './Overview';
 
@@ -41,29 +41,33 @@ export default function Admin({ slug }: { slug: string }) {
   const t = useT();
   const live = useTournament(slug);
   const [data, setData] = useState<AdminData | null>(null);
-  const [denied, setDenied] = useState(false);
+  // denied: who is signed in (null = nobody), so the page can offer sign-in or a switch
+  const [denied, setDenied] = useState<{ email: string | null } | null>(null);
   const [tab, setTab] = useState<Tab>('results');
 
   const reload = useCallback(
     () =>
       bt<AdminData>(api.admin(slug)).then(setData, (e: BtError) => {
-        if (e.status === 401 || e.status === 403) setDenied(true);
+        if (e.status === 401 || e.status === 403)
+          bt<{ email: string | null }>(api.me(slug)).then(
+            (m) => setDenied({ email: m.email }),
+            () => setDenied({ email: null }),
+          );
       }),
     [slug],
   );
+  // once denied, stop asking on every live update: signing in comes back with a fresh page load
+  const isDenied = denied !== null;
   useEffect(() => {
-    void reload();
-  }, [reload, live.view?.v]);
+    if (!isDenied) void reload();
+  }, [reload, live.view?.v, isDenied]);
 
   if (live.error?.status === 404) return <NotFound />;
   if (denied)
     return (
       <main className="safe-pad mx-auto max-w-md px-4 py-6">
         <Header slug={slug} active="admin" />
-        <Alert kind="info">{t('admin.needLogin')}</Alert>
-        <Link href="/me" className="mt-3 inline-block text-sm underline">
-          /me
-        </Link>
+        <AdminSignIn why={t('admin.needLogin')} email={denied.email} onSignedOut={() => setDenied({ email: null })} />
       </main>
     );
   if (!live.state || !data) return <Spinner label={t('common.loading')} />;
