@@ -4,8 +4,6 @@ import { PRESETS, presetConfig } from '../presets';
 import { allTiesDone } from '../tournament';
 import { Sim, rng } from './helpers';
 
-const RR = ['rr:r1:t1-t2', 'rr:r1:t3-t4', 'rr:r2:t1-t3', 'rr:r2:t2-t4', 'rr:r3:t1-t4', 'rr:r3:t2-t3'];
-
 describe('presets and config validation', () => {
   it.each(PRESETS.map((p) => [p.id]))('preset %s is a valid config', (id) => {
     expect(parseConfig(presetConfig(id)).ok).toBe(true);
