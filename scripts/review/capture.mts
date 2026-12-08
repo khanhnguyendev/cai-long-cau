@@ -177,13 +177,20 @@ async function tokenOf(p: Page): Promise<string> {
   throw new Error('no session in page');
 }
 
-async function werewolf(): Promise<Section> {
+async function werewolf(admin: { name: string; value: string }): Promise<Section> {
   const sec: Section = { id: 'werewolf', title: 'Werewolf (Ma Sói)', intro: "A 6-player game: the game master, 3 player phones, 3 phone-less seats run by the GM, and the shared TV. Manual nights: the GM enters each role's action.", groups: [] };
 
   group(sec, 'Create a room', 'The Werewolf landing page, creating a room, the GM lobby and the shared screen showing the join QR.');
-  const gm = await (await ctx('phone')).newPage();
+  const visitor = await (await ctx('phone')).newPage();
+  await visitor.goto(BASE + '/werewolf');
+  await visitor.getByRole('button', { name: 'Đăng nhập bằng Google' }).waitFor();
+  await shot(visitor, 'home-full', 'Werewolf landing page, signed out: joining is open, creating a room or a demo asks for Google', { full: true });
+  await visitor.context().close();
+  // Any Google account can create a room (the local review admin stands in for one).
+  const gm = await (await ctx('phone', [admin])).newPage();
   await gm.goto(BASE + '/werewolf');
-  await shot(gm, 'home', 'Werewolf landing page');
+  await gm.getByRole('button', { name: /Tạo phòng mới/ }).and(gm.locator(':enabled')).waitFor();
+  await shot(gm, 'home-signed-in-full', 'Signed in with Google: create a room or try the demo', { full: true });
   await gm.getByRole('button', { name: /Tạo phòng mới/ }).click();
   await gm.waitForURL(/\/werewolf\/r\/[A-Z0-9]{6}\/gm/);
   const code = gm.url().match(/\/r\/([A-Z0-9]{6})\//)![1];
@@ -506,7 +513,7 @@ try {
     sectionId = id;
     counter = 0;
     for (const f of readdirSync(SHOTS)) if (f.startsWith(`${id}-`)) rmSync(`${SHOTS}/${f}`);
-    sections.push(id === 'hub' ? await hub(admin) : id === 'werewolf' ? await werewolf() : await badminton(admin));
+    sections.push(id === 'hub' ? await hub(admin) : id === 'werewolf' ? await werewolf(admin) : await badminton(admin));
   }
 } finally {
   await browser.close();

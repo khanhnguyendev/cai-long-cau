@@ -4,6 +4,7 @@ import { suggestDeck } from '@/apps/werewolf/engine/deck';
 import { HttpError, requireUid } from '@/platform/server/auth';
 import { handle, json, readBody } from '@/platform/server/http';
 import { supabaseAdmin } from '@/platform/server/supabaseAdmin';
+import { getSessionUser } from '@/platform/server/userSession';
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const DEMO_NAMES = ['Minh', 'Thảo', 'Tuấn', 'Linh', 'Quân', 'Mai', 'Phúc', 'Ngọc'];
@@ -13,13 +14,26 @@ function code(): string {
   return Array.from(b, (x) => ALPHABET[x % ALPHABET.length]).join('');
 }
 
-/** Create a room. The caller becomes its GM. */
+/** Who may create a room here: the Google account signed in on this browser, if any. */
+export async function GET() {
+  return handle(async () => {
+    const user = await getSessionUser();
+    return json({ email: user?.email ?? null });
+  });
+}
+
+/**
+ * Create a room (or a demo room with bots). The caller becomes its GM.
+ * Creating needs a Google account (any): the game itself still runs on the per-device anonymous
+ * session, so players and the TV never sign in.
+ */
 export async function POST(req: Request) {
   return handle(async () => {
     const uid = await requireUid(req);
     const body = await readBody<{ nightMode?: string; demo?: boolean }>(req);
     const nightMode = body.nightMode === 'auto' ? 'auto' : 'manual';
     const demo = body.demo === true;
+    if (!(await getSessionUser())) throw new HttpError(401, 'Đăng nhập Google để tạo phòng.');
     const state = createGame({ nightMode });
     if (demo) {
       DEMO_NAMES.forEach((name, i) => state.seats.push({ id: i + 1, name, bot: true, role: null, originalRole: null, alive: true, wolfSide: false }));
