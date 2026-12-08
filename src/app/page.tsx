@@ -28,13 +28,13 @@ function AppSpace({ app }: { app: ClcApp }) {
     return (
       <ViewTransition name={`space-${app.id}`} share="morph" default="none">
         <Link href={app.href} title={app.tagline} className={cx('space group flex min-h-48 flex-col justify-between rounded-[20px] p-5 sm:min-h-56 sm:p-6', space)}>
-          <Icon className="size-5 text-white/75" aria-hidden />
+          <Icon className="size-5 opacity-75" aria-hidden />
           <span>
             <span className="block font-display text-[2.5rem] sm:text-5xl">{app.name}</span>
-            <span className="mt-1 block max-w-[34ch] text-sm text-white/75">{app.tagline}</span>
+            <span className="mt-1 block max-w-[34ch] text-sm opacity-75">{app.tagline}</span>
           </span>
           <span className="space-pill inline-flex min-h-10 items-center gap-1.5 self-start rounded-full px-4 text-sm font-semibold">
-            Mở phòng
+            {app.cta}
             <ArrowRight className="size-4 transition-transform duration-300 ease-out group-hover:translate-x-0.5" aria-hidden />
           </span>
         </Link>

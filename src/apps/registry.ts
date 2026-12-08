@@ -11,6 +11,8 @@ export interface ClcApp {
   tagline: string;
   href: string;
   status: AppStatus;
+  /** Label of the open button on the hub space. */
+  cta: string;
   icon: 'moon' | 'trophy';
 }
 
@@ -21,6 +23,7 @@ export const APPS: ClcApp[] = [
     tagline: 'Quản trò Ma Sói cho cả nhóm: điện thoại riêng, quản trò và màn hình TV.',
     href: '/werewolf',
     status: 'live',
+    cta: 'Mở phòng',
     icon: 'moon',
   },
   {
@@ -29,6 +32,7 @@ export const APPS: ClcApp[] = [
     tagline: 'Lịch thi đấu, tính điểm trực tiếp, bảng xếp hạng và sơ đồ giải cầu lông của nhóm.',
     href: '/badminton-tour',
     status: 'live',
+    cta: 'Xem giải',
     icon: 'trophy',
   },
 ];

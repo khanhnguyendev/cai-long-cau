@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "sans\",ui-sans-serif,system-ui,sans-serif",
+        "createdAt": "2026-12-08T04:06:07.855Z",
+        "reason": "Claude: fallback stack after Mona Sans (the DESIGN.md face) in docs/review/index.html, not a new font"
+      }
+    ]
+  }
+}

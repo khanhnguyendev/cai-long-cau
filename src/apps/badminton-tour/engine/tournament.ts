@@ -22,6 +22,11 @@ export const eventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('match_started'), matchId: z.string(), firstServer: side.optional() }),
   z.object({ type: z.literal('point'), matchId: z.string(), side }),
   z.object({ type: z.literal('undo'), matchId: z.string() }),
+  /**
+   * The referee's "−": take back the latest point one side scored in the game being played, or in
+   * the game that just ended while the next one is still 0–0 (which reopens it).
+   */
+  z.object({ type: z.literal('point_removed'), matchId: z.string(), side }),
   /** Quick entry of final scores, or a correction (replaces the points). */
   z.object({ type: z.literal('match_result_set'), matchId: z.string(), games: z.array(game).min(1).max(7), reason: z.string().max(200).optional() }),
   z.object({ type: z.literal('walkover'), matchId: z.string(), winner: side, reason: z.string().max(200).optional() }),
@@ -74,6 +79,12 @@ export function applyEvent(log: Log, ev: TourEvent): Log {
     case 'point':
       rec(ev.matchId).points.push(ev.side);
       break;
+    case 'point_removed': {
+      const pts = rec(ev.matchId).points;
+      const i = pts.lastIndexOf(ev.side);
+      if (i >= 0) pts.splice(i, 1);
+      break;
+    }
     case 'undo': {
       const r = rec(ev.matchId);
       if (r.retired) r.retired = null;
@@ -149,6 +160,8 @@ export interface MatchView {
   /** Lineup still to be picked by the captains. */
   needsLineup: boolean;
   canUndo: boolean;
+  /** Whether "−" can take a point back from each side (see point_removed). */
+  canRemove: { home: boolean; away: boolean };
 }
 
 export interface TieView {
@@ -288,6 +301,10 @@ export function derive(log: Log): TournamentState | null {
           gamePoint: out.status === 'live' ? gamePoint(cur, rule) : { home: false, away: false },
           needsLineup: 'pick' in m.lineup && (!log.lineups.has(`${mids[i]}|home`) || !log.lineups.has(`${mids[i]}|away`)),
           canUndo: !rec.result && !rec.walkover && (rec.points.length > 0 || rec.retired !== null),
+          canRemove:
+            tie.played[i] && !rec.result && !rec.walkover && !rec.retired && out.endedBy !== 'walkover' && out.games.length > 0
+              ? removable(out.games)
+              : { home: false, away: false },
         };
       });
       ties[tid] = {
@@ -378,6 +395,13 @@ function sumGames(t: TieView, matches: Record<string, MatchView>): GameScore {
   return t.matchIds.reduce((s, m) => ({ home: s.home + matches[m].gamesWon.home, away: s.away + matches[m].gamesWon.away }), { home: 0, away: 0 });
 }
 
+/** The game "−" works on: the current one, or the one just finished while the next is still 0–0. */
+function removable(games: GameScore[]): { home: boolean; away: boolean } {
+  const cur = games[games.length - 1];
+  const g = cur.home + cur.away === 0 && games.length > 1 ? games[games.length - 2] : cur;
+  return { home: g.home > 0, away: g.away > 0 };
+}
+
 export const allTiesDone = (s: TournamentState) => s.order.length > 0 && s.order.every((t) => s.ties[t].status === 'done');
 
 // ---------------------------------------------------------------- validation of a new event
@@ -431,6 +455,10 @@ export function validateEvent(log: Log, state: TournamentState | null, ev: TourE
       if (m.status === 'skipped') return 'match_skipped';
       if (m.status === 'done') return 'match_over';
       if (rec.result || rec.walkover) return 'match_over';
+      return null;
+    case 'point_removed':
+      if (!m.canRemove[ev.side]) return 'nothing_to_undo';
+      if (role !== 'admin' && m.status === 'done' && m.endedBy !== 'play') return 'forbidden';
       return null;
     case 'undo':
       if (!m.canUndo) return 'nothing_to_undo';

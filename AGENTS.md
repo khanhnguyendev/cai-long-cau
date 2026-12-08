@@ -19,3 +19,5 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## CLC multi-app repo
 
 This repo hosts every app of the CLC ("Cái Lồng Câu") group: one Next.js deployment, one shared Supabase database. Before adding or changing an app, read "Repository layout" and "Conventions for a new app" in README.md. In short: the home page history (events, photos, members) lives in `src/hub/` with `clc_*` tables and the `clc-media` Storage bucket; app code lives in `src/apps/<id>/`, routes in `src/app/<id>/` and `src/app/api/<id>/`, DB objects are prefixed `<id_snake>_`, Realtime topics `<id>:`, shared code lives in `src/platform/` and never imports from an app, and apps never import from each other.
+
+**Platform review.** `docs/review/` holds screenshots of every flow (hub, Ma Sói, Giải cầu lông) and is published as a review artifact. Any change that adds, removes or changes a screen updates it in the same PR: run `npm run review:capture` against LOCAL Supabase (add steps to `scripts/review/capture.mts` for new screens), check the shots, commit `docs/review/`, and republish the artifact. See `docs/review/README.md`.

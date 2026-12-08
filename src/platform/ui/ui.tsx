@@ -28,8 +28,8 @@ function failed(v: unknown): boolean {
   return v === false || (!!v && typeof v === 'object' && (v as { ok?: unknown }).ok === false);
 }
 
-/** Ripple at the pointer + async click tracking shared by Button and SeatPicker. */
-function usePress(onClick: ((e: React.MouseEvent<HTMLButtonElement>) => unknown) | undefined) {
+/** Ripple at the pointer + async click tracking shared by Button, SeatPicker and app-specific tap targets. */
+export function usePress(onClick: ((e: React.MouseEvent<HTMLButtonElement>) => unknown) | undefined) {
   const [outcome, setOutcome] = useState<Outcome>(null);
   const [ripples, setRipples] = useState<{ id: number; x: number; y: number; d: number }[]>([]);
   const alive = useRef(true);

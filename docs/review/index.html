@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLC: full flow review</title>
+<meta name="claude:search" content="Design review of every flow of the CLC platform: the hub and event admin, the Werewolf (Ma Sói) app for GM, players and shared TV, and the badminton tournament app (creation, referees, live TV, bracket). Screenshots are captured by script and refreshed on every UI change.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400;600;650;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm review sheet in the CLC shell; the screenshots are the content.
+   IDEA: a contact sheet per app, one row per step of its flow, in playing order.
+   COLOUR and TYPE: CLC page grey, white window, ink; each app keeps its own space colour
+   (Ma Sói violet, Giải cầu lông green, hub neutral) only on its section header. Mona Sans. */
+:root{color-scheme:light dark;--page:light-dark(#eceef3,#0f1115);--win:light-dark(#fbfbfd,#171a20);--ink:light-dark(#0f1115,#eef0f4);--muted:light-dark(#5f6474,#a3a8b6);--line:light-dark(rgb(15 17 21/.08),rgb(255 255 255/.09));--wash:light-dark(#f0f1f5,#20242c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 "Mona Sans",ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
+.win{max-width:1280px;margin:clamp(10px,2vw,24px) auto;background:var(--win);border-radius:26px;box-shadow:0 0 0 1px rgb(15 17 21/.06),0 24px 48px -24px rgb(15 17 21/.22);padding:clamp(16px,3vw,40px)}
+h1{font-weight:800;letter-spacing:-.035em;line-height:1.04;font-size:clamp(32px,4.4vw,52px);margin:0;text-wrap:balance}
+.lede{color:var(--muted);max-width:72ch;margin:10px 0 0}
+nav{position:sticky;top:0;z-index:2;display:flex;gap:8px;flex-wrap:wrap;padding:0 0 14px;background:var(--win);border-bottom:1px solid var(--line)}
+nav a{min-height:40px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;background:var(--wash);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+nav a:hover{background:light-dark(#e4e6ec,#2a2f38)}
+.sec{scroll-margin-top:80px;margin-top:clamp(28px,4vw,48px)}
+.space{border-radius:20px;padding:22px 24px;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end}
+.space h2{font-weight:800;letter-spacing:-.03em;font-size:clamp(28px,3.6vw,40px);margin:0;line-height:1.05}
+.space p{margin:8px 0 0;max-width:70ch;opacity:.8}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.meta span{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:rgb(255 255 255/.2)}
+.space-hub .meta span{background:var(--win)}
+.space-hub{background:var(--wash)}
+.space-werewolf{background:linear-gradient(140deg,#2b1d5c,#5b3aa8);color:#f3efff}
+.space-badminton{background:linear-gradient(140deg,#d7f0c4,#a6d98a);color:#16330a}
+.grp{padding-top:clamp(22px,3vw,34px)}
+h3{font-weight:650;letter-spacing:-.015em;font-size:21px;margin:0 0 2px}
+.grp>p{margin:0 0 14px;color:var(--muted);max-width:72ch}
+.strip{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+figure{margin:0;flex:none;scroll-snap-align:start}
+figure img{display:block;width:auto;border-radius:14px;border:1px solid var(--line);cursor:zoom-in;background:var(--wash);height:460px}
+figure.tv img{height:300px}figure.desktop img{height:340px}
+figure.full img{height:460px;width:220px;object-fit:cover;object-position:top}
+figcaption{font-size:13px;color:var(--muted);margin-top:6px;max-width:30ch}
+dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:94vh;overflow:auto}
+dialog::backdrop{background:rgb(0 0 0/.8)}
+dialog img{display:block;max-width:96vw;border-radius:12px}
+dialog img.tall{max-height:none;width:min(520px,96vw)}
+dialog img:not(.tall){max-height:94vh}
+.foot{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+@media(max-width:860px){figure img{height:380px}figure.tv img{height:190px}figure.desktop img{height:240px}figure.full img{height:380px;width:180px}}
+@media(prefers-reduced-motion:no-preference){figure img{transition:transform .26s cubic-bezier(.16,1,.3,1)}figure img:hover{transform:translateY(-2px)}}
+</style>
+</head>
+<body>
+<main class="win">
+  <nav id="nav"></nav>
+  <div id="sections"></div>
+  <p class="foot" id="foot">Captured by <code>scripts/review/capture.mts</code>; how to update: <code>docs/review/README.md</code>.</p>
+</main>
+<dialog id="zoom"></dialog>
+<script src="manifest.js"></script>
+<script>
+{
+  const R = window.REVIEW ?? { sections: [] };
+  const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  if (R.updated) document.getElementById('foot').insertAdjacentText('afterbegin', `Updated ${R.updated}. `);
+  document.getElementById('nav').innerHTML = R.sections.map((s) => `<a href="#${esc(s.id)}">${esc(s.title)}</a>`).join('');
+  const fig = (x) => {
+    const full = /-full\.jpg$/.test(x.file);
+    return `<figure class="${esc(x.kind)}${full ? ' full' : ''}"><img src="shots/${esc(x.file)}" alt="${esc(x.caption)}" loading="lazy" data-full="${full ? 1 : 0}"><figcaption>${esc(x.caption)}</figcaption></figure>`;
+  };
+  const KIND = { phone: ['phone', 'phone'], tv: ['TV', 'TV'], desktop: ['desktop', 'desktop'] };
+  const meta = (s) => {
+    const shots = s.groups.flatMap((g) => g.shots);
+    const n = {};
+    for (const x of shots) n[x.kind] = (n[x.kind] ?? 0) + 1;
+    const tags = [`${shots.length} screens`, `${s.groups.length} steps`, ...Object.entries(n).map(([k, c]) => `${c} ${KIND[k]?.[0] ?? k}`)];
+    return tags.map((t) => `<span>${esc(t)}</span>`).join('');
+  };
+  document.getElementById('sections').innerHTML = R.sections
+    .map(
+      (s) => `<section class="sec" id="${esc(s.id)}">
+        <div class="space space-${esc(s.id)}"><h2>${esc(s.title)}</h2><p>${esc(s.intro)}</p><div class="meta">${meta(s)}</div></div>
+        ${s.groups.map((g) => `<div class="grp"><h3>${esc(g.title)}</h3><p>${esc(g.note)}</p><div class="strip">${g.shots.map(fig).join('')}</div></div>`).join('')}
+      </section>`,
+    )
+    .join('');
+  const dlg = document.getElementById('zoom');
+  const big = dlg.appendChild(document.createElement('img'));
+  document.getElementById('sections').addEventListener('click', (e) => {
+    const img = e.target.closest('figure img');
+    if (!img) return;
+    big.src = img.src;
+    big.alt = img.alt;
+    big.classList.toggle('tall', img.dataset.full === '1');
+    dlg.showModal();
+  });
+  dlg.addEventListener('click', () => dlg.close());
+}
+</script>
+</body>
+</html>

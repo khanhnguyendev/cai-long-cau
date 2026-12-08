@@ -70,8 +70,11 @@ export function Offline({ show }: { show: boolean }) {
   const t = useT();
   if (!show) return null;
   return (
-    <div role="status" className="fixed bottom-3 left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-fg px-3 py-1.5 text-sm text-bg shadow-lg">
-      <WifiOff size={14} aria-hidden /> {t('common.offline')}
+    // Centred by flex, not translate, so the toast's drop-in animation owns the transform.
+    <div className="pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3">
+      <div role="status" className="toast-in inline-flex items-center gap-2 rounded-full bg-fg px-3 py-1.5 text-sm text-bg shadow-lg">
+        <WifiOff size={14} aria-hidden /> {t('common.offline')}
+      </div>
     </div>
   );
 }
@@ -111,7 +114,7 @@ export function TieCard({ s, tie, highlight, defaultOpen = false }: { s: Tournam
   const mine = highlight && (tie.home === highlight || tie.away === highlight);
   const known = tie.home && tie.away;
   return (
-    <article className={cx('rounded-2xl border bg-surface p-3', mine ? 'border-primary ring-2 ring-primary/20' : 'border-line')}>
+    <article className={cx('rounded-2xl border bg-surface p-3 transition-[border-color,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]', mine ? 'border-primary ring-2 ring-primary/20' : 'border-line')}>
       <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between gap-2 text-left text-xs text-muted" aria-expanded={open}>
         <span className="truncate">
           {tieTitle(s, tie, t)}
@@ -126,7 +129,7 @@ export function TieCard({ s, tie, highlight, defaultOpen = false }: { s: Tournam
         <span className="text-lg font-bold">{known && tie.status !== 'scheduled' ? tie.score.away : ''}</span>
       </button>
       {open && known && (
-        <ul className="mt-2 divide-y divide-line border-t border-line">
+        <ul className="tab-in mt-2 divide-y divide-line border-t border-line">
           {tie.matchIds.map((id) => (
             <MatchLine key={id} s={s} m={s.matches[id]} />
           ))}

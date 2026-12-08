@@ -14,8 +14,8 @@ The main rule of the design: **every tournament rule is config data.** A pure en
 | `/badminton-tour/t/<slug>` | public | overview: schedule by round, tie details, standings with "Vì sao?", podium |
 | `/badminton-tour/t/<slug>/screen` | public (TV, iPad, phone) | **live scores**: one card per court for every match in play at once, latest results, standings, placement ties. `?rotate=20` alternates with the bracket every 20 s on a TV, but stays on (or goes back to) live scores while points are coming in. |
 | `/badminton-tour/t/<slug>/bracket` | public | "Sơ đồ giải": rounds, results grid (team × team), standings (marked provisional until the stage ends), placement/knockout ties, podium. "Đội của tôi" highlights one team's path (`?team=t2`, or saved on the device). |
-| `/badminton-tour/t/<slug>/ref` | referees (PIN) | pick a match, then two big score buttons, undo, walkover, retire. Shows the server, game point and "next point wins" from the engine. |
-| `/badminton-tour/t/<slug>/admin` | admins | results (quick final score, corrections, organizer decisions), teams and players, config editor with readable errors, referee PIN, event link, finish/reopen, delete, audit log |
+| `/badminton-tour/t/<slug>/ref` | the match's referee | scan the match QR (type a name) or sign in with the assigned email; your matches, then two big score tiles with − / +, walkover, retire. Shows the server, game point and "next point wins" from the engine. |
+| `/badminton-tour/t/<slug>/admin` | admins | results (quick final score, corrections, organizer decisions), teams and players, config editor with readable errors, referees per match (QR or email), event link, finish/reopen, delete, audit log |
 
 The UI is Vietnamese by default with an English toggle (`?lang=en`, saved on the device). The engine never returns text, only error codes (`err.<code>`), so every message is translated in `src/apps/badminton-tour/i18n/messages.ts`.
 
@@ -35,7 +35,7 @@ src/apps/badminton-tour/
     schedule.ts    circle-method round robin (byes), groups, knockout, placement, manual rounds; stable ids
     standings.ts   table + ordered tiebreakers + "why" trail
     tournament.ts  event schema, fold(events) → TournamentState, validateEvent(role)
-  server/        store (load, cached log, CAS append, ping), access (admin, referee PIN cookie), http
+  server/        store (load, cached log, CAS append, ping), access (admin, per-match referees: QR device cookie or email), http
   client/        useTournament (view + Realtime ping + polling fallback), i18n, api, format
   components/    Admin, Referee, LiveScreen, Bracket, Board, Overview, Home, shared
 src/app/badminton-tour/…          thin pages
@@ -50,7 +50,7 @@ supabase/migrations/0009_badminton_tour.sql
 
 Two tables, RLS on, **no policies**: only the server (service role) reads and writes them.
 
-- `badminton_tour_tournaments`: `id`, `slug` (unique), `title`, `status` (`setup | live | finished`), `head_seq`, `referee_pin_hash`, `referee_secret`, `created_by`, timestamps.
+- `badminton_tour_tournaments`: `id`, `slug` (unique), `title`, `status` (`setup | live | finished`), `head_seq`, `referee_secret` (`referee_pin_hash` unused since 0010), `created_by`, timestamps.
 - `badminton_tour_events`: primary key (`tournament_id`, `seq`), `type`, `payload` jsonb, `actor` (`admin:<email>` or `referee:<device>`), `created_at`. **Append-only:** a trigger rejects UPDATE and DELETE (DELETE is allowed only when the tournament itself is deleted, by cascade).
 
 `badminton_tour_append(tournament, expected_seq, type, payload, actor, status, title)` inserts `seq = head_seq + 1` and moves `head_seq` in one statement (compare-and-swap). On a clash the server reloads the log, validates again and retries (up to 5 times).
@@ -331,9 +331,13 @@ Once play has started the config is locked. An admin can still save with "Tạo 
 
 ## Access
 
-- **Admin:** the existing Google sign-in plus the `clc_admins` table (`src/platform/server/admin.ts`). Admins create tournaments, edit the config and teams, enter and correct results, set the referee PIN, link the event, finish and delete.
-- **Referee:** a 4–8 digit PIN per tournament, stored as a scrypt hash. Entering it sets an HttpOnly cookie `bt_ref_<id>` signed with HMAC for 12 h. Setting a new PIN rotates the secret, so every old referee cookie stops working. A referee can start, score, undo, give a walkover or record a retirement, but cannot enter a final score, correct a finished match or change the config. PIN attempts are limited to 6 per minute (per server instance).
-- **Public:** the overview, `/screen` and `/bracket` need no login. The public view has no PIN hash, no secret and no actor emails.
+- **Admin:** the existing Google sign-in plus the `clc_admins` table (`src/platform/server/admin.ts`). Admins create tournaments, edit the config and teams, enter and correct results, give matches to referees, link the event, finish and delete.
+- **Referee:** exactly one per match (`badminton_tour_referees`, migration 0010). An admin assigns it under **Trọng tài** in one of two ways, and the newer always replaces the older:
+  - **QR code:** a single-use link `/ref?m=<match>&k=<token>`. The first device to open it types a name, no login. The server swaps the token for the device id in one UPDATE, so a second scan fails. The device keeps an HttpOnly cookie `bt_ref_<id>` (its id, HMAC-signed with `referee_secret`, 24 h); one device can hold several matches. Scans are limited to 10 per minute (per server instance).
+  - **Email:** that Google account scores the match once signed in.
+  - A new QR or email revokes the previous referee at once: their next event is refused with `not_referee` and their pad returns to "not your match".
+  - A referee can start, score (+ / −), undo a retirement, give a walkover or record a retirement on **their own matches only**, but cannot enter a final score, correct a finished match or change the config.
+- **Public:** the overview, `/screen` and `/bracket` need no login. The public view has no referee tokens, no secret and no actor emails.
 
 ## Realtime
 

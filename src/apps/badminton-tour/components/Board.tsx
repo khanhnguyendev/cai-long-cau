@@ -157,7 +157,8 @@ export function PlacementBoxes({ s, highlight }: { s: TournamentState; highlight
                     )}
                   >
                     <p className={cx('text-[clamp(0.75rem,1vw,1.15rem)] font-extrabold uppercase', final ? 'text-[var(--ba)]' : 'text-[var(--bp)]')}>{tieTitle(s, tie, t)}</p>
-                    <p className="mt-2 text-[clamp(0.95rem,1.4vw,1.6rem)] font-extrabold uppercase leading-tight">
+                    {/* Remounts when the stage before fills the slot in, so the teams come into focus. */}
+                    <p key={`${tie.home}-${tie.away}`} className="tv-focus mt-2 text-[clamp(0.95rem,1.4vw,1.6rem)] font-extrabold uppercase leading-tight">
                       <span className={cx(tie.winner === 'away' && 'opacity-60')}>{sideName(s, tie, 'home', t)}</span>
                       <span className="mx-2 font-bold opacity-80">{tie.home && tie.away && tie.status !== 'scheduled' ? `${tie.score.home}–${tie.score.away}` : t('common.vs')}</span>
                       <span className={cx(tie.winner === 'home' && 'opacity-60')}>{sideName(s, tie, 'away', t)}</span>

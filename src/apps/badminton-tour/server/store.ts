@@ -13,7 +13,6 @@ export interface TournamentRow {
   title: string;
   status: 'setup' | 'live' | 'finished';
   head_seq: number;
-  referee_pin_hash: string | null;
   referee_secret: string;
   created_by: string | null;
   created_at: string;
@@ -28,7 +27,7 @@ export interface StoredEvent {
   created_at: string;
 }
 
-const ROW = 'id,slug,title,status,head_seq,referee_pin_hash,referee_secret,created_by,created_at,updated_at';
+const ROW = 'id,slug,title,status,head_seq,referee_secret,created_by,created_at,updated_at';
 const PAGE = 1000; // PostgREST max rows per request
 
 export const normSlug = (s: string) => s.trim().toLowerCase().slice(0, 60);
@@ -85,16 +84,21 @@ export interface Loaded {
   state: TournamentState;
 }
 
-export async function loadTournament(slug: string): Promise<Loaded> {
+/** Row + log + derived state; state is null until the first config_set (a tournament being created). */
+async function loadLog(slug: string): Promise<Omit<Loaded, 'state'> & { state: TournamentState | null }> {
   const row = await loadRow(slug);
   const events = await loadEvents(row);
   const log = foldEvents(events.map((e) => e.payload));
-  const state = derive(log);
-  if (!state) throw new HttpError(500, 'Giải chưa có cấu hình hợp lệ.');
-  return { row, events, log, state };
+  return { row, events, log, state: derive(log) };
 }
 
-/** The public view: everything a tournament shows is public (no PINs, no actors). */
+export async function loadTournament(slug: string): Promise<Loaded> {
+  const t = await loadLog(slug);
+  if (!t.state) throw new HttpError(500, 'Giải chưa có cấu hình hợp lệ.');
+  return { ...t, state: t.state };
+}
+
+/** The public view: everything a tournament shows is public (no referee tokens, no actors). */
 export function publicView(t: { row: TournamentRow; state: TournamentState }) {
   return { id: t.row.id, slug: t.row.slug, v: t.row.head_seq, state: t.state };
 }
@@ -105,7 +109,8 @@ export type AppendResult = { ok: true; view: PublicView } | { ok: false; error: 
 /** Validate and append one event (compare-and-swap on head_seq, retried on a clash), then ping screens. */
 export async function appendEvent(slug: string, ev: TourEvent, actor: string, role: Role): Promise<AppendResult> {
   for (let attempt = 0; attempt < 5; attempt++) {
-    const t = await loadTournament(slug);
+    // Not loadTournament: the first event (config_set) is appended to a tournament with no state yet.
+    const t = await loadLog(slug);
     const err = validateEvent(t.log, t.state, ev, role);
     if (err) return { ok: false, error: err };
     applyEvent(t.log, ev);
@@ -172,17 +177,20 @@ export async function createTournament(slug: string, config: unknown, title: str
     throw new HttpError(500, 'Lỗi cơ sở dữ liệu.');
   }
   const row = data as TournamentRow;
-  const r = await appendEvent(row.slug, { type: 'config_set', config }, actor, 'admin');
+  // Never leave a header row without its config: remove it if the first append fails or throws.
+  const drop = () => supabaseAdmin().from(T.tournaments).delete().eq('id', row.id);
+  let r: AppendResult;
+  try {
+    r = await appendEvent(row.slug, { type: 'config_set', config }, actor, 'admin');
+  } catch (e) {
+    await drop();
+    throw e;
+  }
   if (!r.ok) {
-    await supabaseAdmin().from(T.tournaments).delete().eq('id', row.id);
+    await drop();
     throw new HttpError(400, r.error);
   }
   return row;
-}
-
-export async function updateRow(id: string, patch: Partial<Pick<TournamentRow, 'referee_pin_hash' | 'referee_secret'>>) {
-  const { error } = await supabaseAdmin().from(T.tournaments).update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id);
-  if (error) throw new HttpError(500, 'Lỗi cơ sở dữ liệu.');
 }
 
 export async function deleteTournament(id: string) {

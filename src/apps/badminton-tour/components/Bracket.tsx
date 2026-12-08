@@ -61,7 +61,7 @@ export default function Bracket({ slug, team: teamParam }: { slug: string; team:
             </div>
           }
         />
-        {valid && <MyTeam s={state} team={valid} />}
+        {valid && <MyTeam key={valid} s={state} team={valid} />}
         <BracketBoard s={state} highlight={valid} />
       </div>
       <Offline show={stale} />
@@ -106,7 +106,8 @@ export function BracketBoard({ s, highlight }: { s: TournamentState; highlight: 
           {s.podium.length > 0 && (
             <div>
               <p className="mb-2 text-sm font-bold uppercase text-[var(--bp)]">{t('bracket.podium')}</p>
-              <Podium s={s} />
+              {/* The end: places turn over one by one, as on the Ma Sói TV. */}
+              <Podium s={s} className="tv-flip" />
             </div>
           )}
         </Panel>
@@ -196,7 +197,7 @@ function MyTeam({ s, team }: { s: TournamentState; team: string }) {
   const place = s.podium.find((p) => p.team === team);
   const next = tiesOf(s, team).find((x) => x.status !== 'done');
   return (
-    <div className="sticky top-2 z-10 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-2xl border-[3px] border-[var(--ba)] bg-[var(--bp)] px-4 py-2 text-white shadow-lg">
+    <div className="tv-focus sticky top-2 z-10 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-2xl border-[3px] border-[var(--ba)] bg-[var(--bp)] px-4 py-2 text-white shadow-lg">
       <span className="text-lg font-extrabold uppercase">{teamName(s, team)}</span>
       {place ? (
         <span className="font-semibold text-[var(--ba)]">{t('bracket.place', { n: place.place })}</span>

@@ -126,6 +126,36 @@ describe('scoring through events', () => {
     expect(s.state.matches[m].status).toBe('live');
   });
 
+  it('"−" takes back one side\'s latest point in the current game, even if it was not the last rally', () => {
+    const s = new Sim('cai-long-cau-2026');
+    const m = 'rr:r1:t1-t2:AB';
+    expect(s.try({ type: 'point_removed', matchId: m, side: 'home' })).toBe('nothing_to_undo');
+    s.points(m, 'hhaa');
+    s.ok({ type: 'point_removed', matchId: m, side: 'home' });
+    expect(s.state.matches[m]).toMatchObject({ games: [{ home: 1, away: 2 }], server: 'away' });
+    s.ok({ type: 'point_removed', matchId: m, side: 'home' });
+    expect(s.state.matches[m].canRemove).toEqual({ home: false, away: true });
+    expect(s.try({ type: 'point_removed', matchId: m, side: 'home' })).toBe('nothing_to_undo');
+    // Reopens a match the last point ended.
+    s.points(m, 'a'.repeat(23));
+    expect(s.state.matches[m].status).toBe('done');
+    s.ok({ type: 'point_removed', matchId: m, side: 'away' });
+    expect(s.state.matches[m]).toMatchObject({ status: 'live', games: [{ home: 0, away: 24 }] });
+  });
+
+  it('"−" works on the current game of a best-of-3, or reopens the one just finished', () => {
+    const s = new Sim('standard-bo3-21');
+    const m = Object.values(s.state.matches).find((x) => x.home && x.away)!.id;
+    s.game(m, 21, 15).points(m, 'a');
+    expect(s.state.matches[m].canRemove).toEqual({ home: false, away: true });
+    expect(s.try({ type: 'point_removed', matchId: m, side: 'home' })).toBe('nothing_to_undo');
+    s.ok({ type: 'point_removed', matchId: m, side: 'away' });
+    expect(s.state.matches[m].games).toEqual([{ home: 21, away: 15 }, { home: 0, away: 0 }]);
+    expect(s.state.matches[m].canRemove).toEqual({ home: true, away: true });
+    s.ok({ type: 'point_removed', matchId: m, side: 'home' });
+    expect(s.state.matches[m]).toMatchObject({ status: 'live', games: [{ home: 20, away: 15 }], gamesWon: { home: 0, away: 0 } });
+  });
+
   it('referees cannot quick-enter, reset or regenerate; admins can correct with a reason', () => {
     const s = new Sim('cai-long-cau-2026');
     const m = 'rr:r1:t1-t2:AB';

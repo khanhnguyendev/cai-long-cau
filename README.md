@@ -72,7 +72,7 @@ src/
       topics.ts                 Realtime topic names
     badminton-tour/             team badminton tournaments (see docs/badminton-tour.md)
       engine/                   pure engine: config schema, presets, scoring, ties, schedule, standings, fold
-      server/                   event log store (CAS append), referee PIN + admin access
+      server/                   event log store (CAS append), per-match referees + admin access
       client/, components/      live hook, i18n (vi/en), admin, referee, /screen, /bracket
 supabase/migrations/
   0001_platform.sql             shared conventions + extensions
@@ -225,14 +225,14 @@ Runs amateur team badminton tournaments: setup, schedule, live scoring by refere
 | Overview | `/badminton-tour/t/SLUG` | public |
 | Live scores | `/badminton-tour/t/SLUG/screen` (`?rotate=20` on a TV) | audience on TV, iPad, phone |
 | Bracket | `/badminton-tour/t/SLUG/bracket` (`?team=t2`) | every team |
-| Referee pad | `/badminton-tour/t/SLUG/ref` | referees, with the tournament PIN |
+| Referee pad | `/badminton-tour/t/SLUG/ref` | the referee of each match (QR code or assigned email) |
 | Admin | `/badminton-tour/t/SLUG/admin` | Google accounts in `clc_admins` |
 
 ## Badminton: run a tournament
 1. Apply migration `0009_badminton_tour.sql` (once per Supabase project).
 2. Sign in as an admin, open `/badminton-tour` → **Tạo giải**, pick a preset (e.g. "Cái Lồng Câu 2026") and a slug.
-3. In **Admin**: fill in the teams and players (**Đội & VĐV**), set a referee PIN (**Trọng tài**), optionally link the event activity (**Sự kiện**).
-4. Give the PIN to the referees (they open `/ref` on their phones) and put `/screen` on the TV.
+3. In **Admin**: fill in the teams and players (**Đội & VĐV**), give each match its referee (**Trọng tài**: a single-use QR code, or a Google email), optionally link the event activity (**Sự kiện**).
+4. Referees scan their match's QR and type their name (or sign in with the assigned Google account), then score on `/ref`. Put `/screen` on the TV.
 5. Fix a wrong score in **Kết quả** (quick entry or correction). When the last tie is done, **Kết thúc giải** writes the podium to the linked event.
 
 **The next tournament:** start from the closest preset, then change the rules in the admin **Cấu hình** tab (JSON, checked as you type). Docs: [Rule changes by config only](docs/badminton-tour.md#rule-changes-by-config-only). A format you will reuse can become a preset in `src/apps/badminton-tour/engine/presets.ts`.
@@ -242,14 +242,18 @@ Runs amateur team badminton tournaments: setup, schedule, live scoring by refere
 ```bash
 npx supabase migration up --local
 # with the local URL and keys from `npx supabase status`:
-npm run seed:badminton -- --preset cai-long-cau-2026 --slug demo-2026 --pin 2468
+npm run seed:badminton -- --preset cai-long-cau-2026 --slug demo-2026
 npm run dev
 npm test                      # engine: scoring, ties, schedules, standings, full simulated tournament
 ```
 `seed:badminton` refuses a non-local Supabase unless `--allow-remote`. The repo is public, so presets only carry placeholder players: copy `scripts/badminton-tour/rosters/<preset>.example.json` to `<preset>.local.json` (git-ignored) to seed real names locally.
 
-**Acceptance test** (local Supabase, app on port 3100, two seeded tournaments `demo-2026` and `demo-bo3` with PIN 2468, see the header of the script):
+**Acceptance test** (local Supabase, app on port 3100, two seeded tournaments `demo-2026` and `demo-bo3`, see the header of the script):
 ```bash
 BASE_URL=http://localhost:3100 node scripts/badminton-tour/e2e.mts [--shots <dir>]
 ```
 It plays the whole reference tournament: two referees score two courts at once while a TV shows `/screen` (both cards must update independently over Realtime), then the polling fallback with the WebSocket blocked, admin quick entry, standings → placement ties → podium on `/bracket`, and a best-of-3 tournament set up by config only.
+
+## Platform review (screenshots of every flow)
+
+`docs/review/` is a browsable sheet of every main screen of the hub, Ma Sói and Giải cầu lông, captured by `npm run review:capture` (Playwright, local Supabase only) and published as a review artifact. Update it in the same PR whenever a screen is added, removed or changed. See [docs/review/README.md](docs/review/README.md).
