@@ -45,3 +45,6 @@ next-env.d.ts
 # impeccable scratch (screenshots, caches)
 .impeccable/review/
 .impeccable/hook.cache.json
+
+# badminton-tour real rosters (the repo is public)
+scripts/badminton-tour/rosters/*.local.json

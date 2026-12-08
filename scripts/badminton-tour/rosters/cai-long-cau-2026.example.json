@@ -1,0 +1,10 @@
+{
+  "_comment": "Copy to cai-long-cau-2026.local.json (git-ignored) and fill in the real roster. Slots A–E as on the poster.",
+  "referees": ["Trọng tài 1", "Trọng tài 2"],
+  "teams": [
+    { "id": "t1", "name": "Team 1", "players": { "A": "…", "B": "…", "C": "…", "D": "…", "E": "…" } },
+    { "id": "t2", "name": "Team 2", "players": { "A": "…", "B": "…", "C": "…", "D": "…", "E": "…" } },
+    { "id": "t3", "name": "Team 3", "players": { "A": "…", "B": "…", "C": "…", "D": "…", "E": "…" } },
+    { "id": "t4", "name": "Team 4", "players": { "A": "…", "B": "…", "C": "…", "D": "…", "E": "…" } }
+  ]
+}
