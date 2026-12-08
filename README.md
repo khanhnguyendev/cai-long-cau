@@ -56,6 +56,7 @@ src/
     server/                     supabaseAdmin (service role, server-only), auth (anonymous-user check),
                                 userSession (Google cookie session), http helpers
     client/                     browser Supabase client + session restore, api() fetch wrapper with server clock
+    live.ts                     LiveItem: one entry of the hub's "Đang diễn ra" block
     ui/ui.tsx                   design-system components (Button, Card, Modal, Countdown, SeatPicker, …)
   hub/                          the CLC home's history feature (events, photos, members)
     server/                     cached reads (data.ts), viewer + accounts (account.ts), admin reads (admin.ts),
@@ -64,6 +65,7 @@ src/
   apps/
     registry.ts                 list of apps shown on the hub
     cron.ts                     cleanup jobs per app
+    live.ts                     what each app has going on now (the hub's "Đang diễn ra"), from <app>/server/live.ts
     werewolf/                   everything specific to Ma Sói
       engine/                   pure rules engine + tests (no I/O)
       server/                   room store, projections → views, broadcast, zod schemas, table names
