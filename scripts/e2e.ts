@@ -219,6 +219,14 @@ async function runMode(mode: 'manual' | 'auto') {
     if (alivePhone) check((await alivePhone.call(`/api/werewolf/rooms/${code}/dead-chat`)).status === 403, 'living player cannot read dead chat');
     if (deadPhone) check((await deadPhone.call(`/api/werewolf/rooms/${code}/dead-chat?as=player`)).status === 200, 'dead player can read dead chat');
     await leakCheck(`day ${n}`);
+    // a lynched captain leaves a "pick the next captain" task that blocks the night: settle it
+    for (let g = 0; g < 6 && st.pending?.length; g++) {
+      const p = st.pending[0];
+      const target = living().find((x: any) => x.id !== p.seat)?.id ?? null;
+      const r = await gmAct({ type: 'pending_resolve', id: p.id, target, accept: false });
+      if (!r.data?.ok) await gmAct({ type: 'pending_resolve', id: p.id, target: null, accept: false });
+      st = await gmView();
+    }
     if (st.phase === 'day') await gmAct({ type: 'start_night' });
   }
 
@@ -233,7 +241,7 @@ async function runMode(mode: 'manual' | 'auto') {
   await playDay(1);
   if (st.phase === 'night') await playNight(2);
   st = await gmView();
-  check(st.nightNum >= 2 || st.phase === 'end', `two nights completed in ${mode} mode`);
+  check(st.nightNum >= 2 || st.phase === 'end', `two nights completed in ${mode} mode (phase ${st.phase}, night ${st.nightNum}, pending ${JSON.stringify(st.pending ?? null)})`);
   void ROLE_IDS;
   void roleOf;
 }

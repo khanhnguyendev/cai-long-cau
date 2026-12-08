@@ -42,11 +42,11 @@ export function LiveBar({ v, code, online, connected, dim }: { v: PublicView; co
           </span>
         )}
         {/* at night the stage itself carries the big "Đêm N" */}
-        <h1 key={phaseTitle(v)} className={cx('tv-focus font-display text-6xl 2xl:text-7xl', v.phase === 'night' && 'sr-only')}>
+        <h1 key={`title:${phaseTitle(v)}`} className={cx('tv-focus font-display text-6xl 2xl:text-7xl', v.phase === 'night' && 'sr-only')}>
           {phaseTitle(v)}
         </h1>
-        {label && v.phase !== 'lobby' && v.phase !== 'night' && (
-          <span key={label} className="tv-pop rounded-full border border-line bg-surface px-4 py-1.5 text-2xl font-semibold text-fg/90">
+        {label && label !== phaseTitle(v) && v.phase !== 'lobby' && v.phase !== 'night' && (
+          <span key={`label:${label}`} className="tv-pop rounded-full border border-line bg-surface px-4 py-1.5 text-2xl font-semibold text-fg/90">
             {label}
           </span>
         )}

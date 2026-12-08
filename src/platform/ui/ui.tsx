@@ -477,7 +477,7 @@ export function SeatPicker({
             disabled={dis}
             onClick={() => toggle(s.id)}
             className={cx(
-              'flex min-h-14 cursor-pointer items-center gap-2.5 rounded-xl border px-2.5 text-left transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-35',
+              'flex min-h-14 cursor-pointer items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-35',
               busyId !== null && busyId !== s.id && 'opacity-60',
               sel ? 'border-primary bg-primary/20' : 'border-line bg-surface-2 hover:border-line-strong',
             )}
@@ -491,10 +491,15 @@ export function SeatPicker({
             ) : (
               <span className="avatar size-8" data-empty aria-hidden><Skull className="size-4" /></span>
             )}
-            <span className="min-w-0 flex-1 truncate font-semibold">{s.name}</span>
+            {/* the hint (a role chip, "đêm trước"…) sits under the name so it never squeezes the name out */}
+            <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+              <span className="flex w-full min-w-0 items-center gap-1.5">
+                <span className="min-w-0 truncate font-semibold">{s.name}</span>
+                {s.captain && <Crown className="size-4 shrink-0 text-moon" aria-label="Đội Trưởng" />}
+              </span>
+              {hint?.(s)}
+            </span>
             {!s.alive && <span className="sr-only">đã chết</span>}
-            {s.captain && <Crown className="size-4 shrink-0 text-moon" aria-label="Đội Trưởng" />}
-            {hint?.(s)}
           </button>
         );
       })}

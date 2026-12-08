@@ -49,7 +49,12 @@ export function useRoom(code: string, as: As, seat: number | null, enabled = tru
     }
     inflight.current = (async () => {
       try {
-        const v = await api<RoomView>(`/api/werewolf/rooms/${code}/view?${qs}`);
+        const v = await api<RoomView | { as: 'guest'; message: string }>(`/api/werewolf/rooms/${code}/view?${qs}`);
+        if (v.as === 'guest') {
+          // this device has no seat yet: same as the former 403, the page shows the join form
+          setError({ status: 403, message: v.message });
+          return;
+        }
         if (v.version >= versionRef.current || v.as !== view?.as) {
           versionRef.current = v.version;
           setView(v);

@@ -61,7 +61,7 @@ export const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('rename_seat'), seat, name: z.string().min(1).max(24) }),
   z.object({ type: z.literal('remove_seat'), seat }),
   z.object({ type: z.literal('move_seat'), seat, dir: z.union([z.literal(-1), z.literal(1)]) }),
-  z.object({ type: z.literal('set_deck'), deck: z.record(role, z.number().int().min(0).max(20)) }),
+  z.object({ type: z.literal('set_deck'), deck: z.partialRecord(role, z.number().int().min(0).max(20)) }),
   z.object({ type: z.literal('update_settings'), patch: settingsPatch }),
   z.object({ type: z.literal('deal') }),
   z.object({ type: z.literal('restart') }),

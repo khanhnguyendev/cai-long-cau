@@ -14,7 +14,6 @@
  */
 import { chromium, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
-import { ROLE_ORDER } from '../../src/apps/werewolf/engine/roles.ts';
 import { mkdirSync, readFileSync, rmSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:3100';
@@ -71,8 +70,16 @@ async function ctx(kind: Kind, cookies: { name: string; value: string }[] = []):
   });
   c.on('page', (p) => {
     p.on('pageerror', (e) => console.log(`  ⚠ page error on ${p.url()}: ${e.message}`));
-    p.on('console', (m) => {
-      if (m.type() === 'error') console.log(`  ⚠ console error on ${p.url()}: ${m.text().slice(0, 200)}`);
+    p.on('response', (r) => {
+      if (r.status() >= 400) console.log(`  ⚠ ${r.status()} ${r.request().method()} ${r.url().replace(BASE, '')} (on ${p.url().replace(BASE, '')})`);
+    });
+    p.on('console', async (m) => {
+      if (m.type() !== 'error') return;
+      // React logs format strings ("same key, `%s`"): fill them in from the arguments.
+      const args = await Promise.all(m.args().map((a) => a.jsonValue().catch(() => '?')));
+      let text = typeof args[0] === 'string' ? args[0] : m.text();
+      for (const a of args.slice(1)) text = text.replace(/%[sdo]/, typeof a === 'string' ? a : JSON.stringify(a));
+      console.log(`  ⚠ console error on ${p.url()}: ${text.slice(0, 240)}`);
     });
   });
   KIND_OF.set(c, kind);
@@ -211,9 +218,7 @@ async function werewolf(): Promise<Section> {
     }
   };
   for (const n of ['Dũng', 'Giang', 'Hà']) await gmAct({ type: 'add_seat', name: n });
-  // the schema wants every role in the deck, zero or not
-  const deck = Object.fromEntries(ROLE_ORDER.map((r) => [r, 0]));
-  await gmAct({ type: 'set_deck', deck: { ...deck, werewolf: 2, seer: 1, witch: 1, villager: 2 } });
+  await gmAct({ type: 'set_deck', deck: { werewolf: 2, seer: 1, witch: 1, villager: 2 } });
   await shot(players[0].page, 'player-lobby', 'Player in the lobby');
   await shot(gm, 'gm-lobby', 'GM: lobby, deck and settings');
   await shot(tv, 'tv-lobby-full', 'Shared screen with a full table', { wait: 1200 });
