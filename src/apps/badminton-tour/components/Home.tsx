@@ -1,13 +1,14 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, ViewTransition } from 'react';
+import { useCallback, useEffect, useState, ViewTransition } from 'react';
 import { Check, ChevronRight, Sparkles, Trophy } from 'lucide-react';
 import { Alert, Button, Card, Field, Spinner, cx, inputCls } from '@/platform/ui/ui';
 import { PRESETS, presetConfig } from '../engine/presets';
 import { BtError, api, bt } from '../client/api';
 import { useErr, useT } from '../client/i18n';
 import { Header } from './shared';
+import { AdminSignIn } from './AdminSignIn';
 
 interface Item {
   id: string;
@@ -19,11 +20,12 @@ interface Item {
 
 export default function Home() {
   const t = useT();
-  const [data, setData] = useState<{ tournaments: Item[]; admin: boolean } | null>(null);
+  const [data, setData] = useState<{ tournaments: Item[]; admin: boolean; email: string | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const load = useCallback(() => bt<{ tournaments: Item[]; admin: boolean; email: string | null }>(api.tournaments).then(setData, (e: Error) => setError(e.message)), []);
   useEffect(() => {
-    bt<{ tournaments: Item[]; admin: boolean }>(api.tournaments).then(setData, (e: Error) => setError(e.message));
-  }, []);
+    void load();
+  }, [load]);
 
   return (
     <main className="safe-pad mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 px-4 pt-3 pb-8">
@@ -59,7 +61,7 @@ export default function Home() {
               ))}
             </ul>
           )}
-          {data.admin ? <CreateForm /> : <p className="text-sm text-muted">{t('home.adminOnly')}</p>}
+          {data.admin ? <CreateForm /> : <AdminSignIn why={t('home.adminOnly')} email={data.email} onSignedOut={load} />}
         </div>
       )}
     </main>

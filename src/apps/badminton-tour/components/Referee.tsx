@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, LogIn, LogOut, Minus, Plus, QrCode, Undo2 } from 'lucide-react';
 import { Alert, Button, Card, Field, Modal, Spinner, cx, inputCls, usePress, useToast } from '@/platform/ui/ui';
-import { signInWithGoogle } from '@/platform/client/googleAuth';
+import { GoogleButton } from '@/platform/ui/auth';
 import type { MatchView, Side, TourEvent, TournamentState } from '../engine';
 import { api, bt } from '../client/api';
 import { useTournament } from '../client/useTournament';
@@ -183,9 +183,7 @@ function NoAccess({ email, other, onBack }: { email: string | null; other: boole
         {email ? (
           <Alert kind="info">{t(other ? 'ref.signedIn' : 'ref.signedInNone', { email })}</Alert>
         ) : (
-          <Button variant="secondary" className="w-full" icon={<LogIn size={18} />} onClick={() => signInWithGoogle(location.pathname + location.search)}>
-            {t('ref.signIn')}
-          </Button>
+          <GoogleButton size="md" label={t('ref.signIn')} errorLabel={t('auth.failed')} />
         )}
         {onBack && (
           <Button variant="secondary" className="w-full" onClick={onBack}>
