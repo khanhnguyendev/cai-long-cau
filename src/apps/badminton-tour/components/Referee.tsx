@@ -154,7 +154,7 @@ function MatchButton({ s, m, onOpen }: { s: TournamentState; m: MatchView; onOpe
   const tie = s.ties[m.tieId];
   const g = currentGame(m);
   return (
-    <button type="button" onClick={() => onOpen(m.id)} className="w-full rounded-xl border border-line-strong bg-surface px-3 py-2.5 text-left hover:bg-surface-2">
+    <button type="button" data-match={m.id} onClick={() => onOpen(m.id)} className="w-full rounded-xl border border-line-strong bg-surface px-3 py-2.5 text-left hover:bg-surface-2">
       <span className="flex items-center justify-between gap-2 text-xs text-muted">
         <span className="truncate">
           {tieTitle(s, tie, t)} · {courtName(s, m.court)} · <b className="text-fg">{m.code}</b>
@@ -165,11 +165,11 @@ function MatchButton({ s, m, onOpen }: { s: TournamentState; m: MatchView; onOpe
         <span className="truncate">
           <b>{teamName(s, tie.home)}</b> · {players(m, 'home')}
         </span>
-        <span className="tabular font-bold">{m.status === 'live' ? g.home : ''}</span>
+        <span className="font-bold">{m.status === 'live' ? g.home : ''}</span>
         <span className="truncate">
           <b>{teamName(s, tie.away)}</b> · {players(m, 'away')}
         </span>
-        <span className="tabular font-bold">{m.status === 'live' ? g.away : ''}</span>
+        <span className="font-bold">{m.status === 'live' ? g.away : ''}</span>
       </span>
     </button>
   );
@@ -213,6 +213,7 @@ function Pad({ s, m, send, onBack, onOpen }: { s: TournamentState; m: MatchView;
   const half = (x: Side) => (
     <button
       type="button"
+      data-side={x}
       disabled={done || m.status === 'skipped' || m.status === 'scheduled'}
       onClick={() => setQueue((q) => [...q, x])}
       className={cx(
@@ -223,7 +224,7 @@ function Pad({ s, m, send, onBack, onOpen }: { s: TournamentState; m: MatchView;
     >
       <span className="text-sm font-bold uppercase tracking-wide opacity-80">{teamName(s, tie[x])}</span>
       <span className="text-base font-semibold">{players(m, x)}</span>
-      <span key={shown[x]} className="tv-pop tabular text-[min(28vw,9rem)] font-black leading-none">
+      <span key={shown[x]} className="tv-pop text-[min(28vw,9rem)] font-black leading-none">
         {shown[x]}
       </span>
       {m.server === x && !done && <span className="absolute right-3 top-3 rounded-full bg-white/90 px-2 py-0.5 text-xs font-bold text-[#0b1f3f]">{t('match.serving')}</span>}
@@ -237,15 +238,15 @@ function Pad({ s, m, send, onBack, onOpen }: { s: TournamentState; m: MatchView;
       style={{ '--bp': s.config.meta.branding.primary, '--ba': s.config.meta.branding.accent } as React.CSSProperties}
     >
       <div className="flex items-center justify-between gap-2">
-        <button type="button" onClick={onBack} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-sm text-muted hover:bg-surface-2">
-          <ChevronLeft size={16} aria-hidden /> {t('ref.back')}
+        <button type="button" onClick={onBack} aria-label={t('ref.back')} className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-2">
+          <ChevronLeft size={20} aria-hidden />
         </button>
-        <span className="truncate text-sm font-semibold">
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold">
           {courtName(s, m.court)} · {tieTitle(s, tie, t)} · {m.code} · {sideName(s, tie, 'home', t)} {tie.score.home}–{tie.score.away} {sideName(s, tie, 'away', t)}
         </span>
       </div>
       {m.games.length > 1 && (
-        <p className="tabular text-center text-sm text-muted">{m.games.slice(0, -1).map((x) => `${x.home}–${x.away}`).join(' · ')}</p>
+        <p className="text-center text-sm text-muted">{m.games.slice(0, -1).map((x) => `${x.home}–${x.away}`).join(' · ')}</p>
       )}
       {m.changeEnds && <Alert kind="warn">{t('match.changeEnds')}</Alert>}
 
@@ -274,7 +275,7 @@ function Pad({ s, m, send, onBack, onOpen }: { s: TournamentState; m: MatchView;
         </>
       )}
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-2 [&_button]:whitespace-nowrap">
         <Button variant="secondary" icon={<Undo2 size={18} />} disabled={!m.canUndo || queue.length > 0} onClick={() => act({ type: 'undo', matchId: m.id })}>
           {t('ref.undo')}
         </Button>

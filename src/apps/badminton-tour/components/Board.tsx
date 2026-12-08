@@ -59,7 +59,7 @@ export function TieBox({ s, tie, highlight, onOpen }: { s: TournamentState; tie:
           {tieTitle(s, tie, t)} <span className="text-[var(--bp)]/50">|</span> {sideName(s, tie, 'home', t)} <span className="font-medium normal-case">{t('common.vs')}</span> {sideName(s, tie, 'away', t)}
         </span>
         {known && tie.status !== 'scheduled' && (
-          <span className={cx('tabular shrink-0 rounded-md px-1.5 text-[clamp(0.8rem,1vw,1.1rem)] font-extrabold', tie.status === 'live' ? 'bg-red-600 text-white' : 'bg-[var(--bp)] text-white')}>
+          <span className={cx('shrink-0 rounded-md px-1.5 text-[clamp(0.8rem,1vw,1.1rem)] font-extrabold', tie.status === 'live' ? 'bg-red-600 text-white' : 'bg-[var(--bp)] text-white')}>
             {tie.score.home}–{tie.score.away}
           </span>
         )}
@@ -81,7 +81,7 @@ function MatchRow({ s, m, known }: { s: TournamentState; m: MatchView; known: bo
     <li className={cx('grid grid-cols-[2.2rem_1fr_auto_1fr] items-center gap-1.5 text-[clamp(0.68rem,0.82vw,0.92rem)]', m.status === 'skipped' && 'opacity-40')}>
       <span className="rounded-md bg-[var(--bp)] py-0.5 text-center text-[0.7rem] font-bold text-white">{m.code}</span>
       <span className={cx('truncate rounded-md border border-[var(--bp)]/25 bg-white px-1.5 py-0.5', m.winner === 'home' && 'border-[var(--ba)] font-bold')}>{known ? players(m, 'home') : '—'}</span>
-      <span className={cx('tabular min-w-[3.2rem] text-center font-bold', m.status === 'live' ? 'text-red-600' : 'text-[var(--bp)]')}>
+      <span className={cx('min-w-[3.2rem] text-center font-bold', m.status === 'live' ? 'text-red-600' : 'text-[var(--bp)]')}>
         {score ?? (m.status === 'skipped' ? '–' : '')}
       </span>
       <span className={cx('truncate rounded-md border border-[var(--bp)]/25 bg-white px-1.5 py-0.5', m.winner === 'away' && 'border-[var(--ba)] font-bold')}>{known ? players(m, 'away') : '—'}</span>
@@ -117,8 +117,8 @@ export function RankBoxes({ s, highlight }: { s: TournamentState; highlight?: st
                       <span className="text-[var(--bp)]/40">•</span>
                       <span className="min-w-0 flex-1 truncate font-semibold">{shown ? teamName(s, r.team) : '___'}</span>
                       {shown && (
-                        <span className="tabular text-[0.75rem] font-semibold text-[var(--bp)]/70">
-                          {r.points}đ · {r.matchesWon}–{r.matchesLost}
+                        <span className="text-[0.75rem] font-semibold text-[var(--bp)]/70">
+                          {r.points}{t('table.ptsShort')} · {r.matchesWon}–{r.matchesLost}
                         </span>
                       )}
                     </li>

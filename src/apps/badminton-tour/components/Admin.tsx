@@ -118,7 +118,7 @@ function Results({ s, send }: { s: TournamentState; send: Send }) {
                       </span>
                       <span className="flex items-center gap-2">
                         {tie.home && tie.away && tie.status !== 'scheduled' && (
-                          <b className="tabular">
+                          <b className="">
                             {tie.score.home}–{tie.score.away}
                           </b>
                         )}
@@ -135,7 +135,7 @@ function Results({ s, send }: { s: TournamentState; send: Send }) {
                               <span className="min-w-0 flex-1 truncate text-muted">
                                 {players(m, 'home')} · {players(m, 'away')}
                               </span>
-                              <span className="tabular font-semibold">{m.status === 'done' || m.status === 'live' ? gamesText(m) : ''}</span>
+                              <span className="font-semibold">{m.status === 'done' || m.status === 'live' ? gamesText(m) : ''}</span>
                               <Button size="sm" variant="secondary" disabled={m.status === 'skipped' || s.status === 'finished'} onClick={() => setEdit(mid)}>
                                 {t('admin.quick')}
                               </Button>
@@ -188,7 +188,7 @@ function QuickEntry({ s, m, send, onClose }: { s: TournamentState; m: MatchView;
                   key={k}
                   aria-label={`${i + 1}-${k}`}
                   inputMode="numeric"
-                  className={cx(inputCls, 'tabular text-center text-xl', k === 1 && 'col-start-3')}
+                  className={cx(inputCls, 'text-center text-xl', k === 1 && 'col-start-3')}
                   value={g[k]}
                   onChange={(e) => setGames((gs) => gs.map((x, j) => (j === i ? (k === 0 ? [e.target.value.replace(/\D/g, ''), x[1]] : [x[0], e.target.value.replace(/\D/g, '')]) : x)))}
                 />
@@ -482,7 +482,7 @@ function Log({ data }: { data: AdminData }) {
     <ol className="space-y-1 text-sm">
       {data.log.map((e) => (
         <li key={e.seq} className="grid grid-cols-[3rem_1fr] gap-2 rounded-lg bg-surface px-3 py-1.5">
-          <span className="tabular text-muted">#{e.seq}</span>
+          <span className="text-muted">#{e.seq}</span>
           <span className="min-w-0">
             <b>{e.type}</b> <span className="text-muted">· {e.actor} · {new Date(e.at).toLocaleString('vi-VN')}</span>
             <code className="block truncate text-xs text-muted">{JSON.stringify({ ...e.event, type: undefined })}</code>

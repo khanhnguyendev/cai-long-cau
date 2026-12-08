@@ -163,7 +163,7 @@ function ResultsGrid({ s, highlight }: { s: TournamentState; highlight: string |
                       <tr key={a} className={cx(highlight === a && 'bg-[var(--ba)]/20')}>
                         <th className="whitespace-nowrap px-2 py-1 text-left font-bold text-[var(--bp)]">{teamName(s, a)}</th>
                         {teams.map((b) => (
-                          <td key={b} className={cx('tabular border border-[var(--bp)]/10 px-1 py-1 font-semibold', a === b && 'bg-[var(--bp)]/10')}>
+                          <td key={b} className={cx('border border-[var(--bp)]/10 px-1 py-1 font-semibold', a === b && 'bg-[var(--bp)]/10')}>
                             {a === b ? '' : cell(a, b)}
                           </td>
                         ))}

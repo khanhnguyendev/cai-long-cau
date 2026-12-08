@@ -82,7 +82,7 @@ export function MatchLine({ m }: { s?: TournamentState; m: MatchView }) {
   const aw = m.winner === 'away';
   return (
     <li className={cx('grid grid-cols-[2.5rem_1fr_auto] items-center gap-2 py-1.5 text-sm', m.status === 'skipped' && 'opacity-50')}>
-      <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-center text-xs font-bold tabular" title={t(`disc.${m.discipline}`)}>
+      <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-center text-xs font-bold" title={t(`disc.${m.discipline}`)}>
         {m.code}
       </span>
       <span className="min-w-0">
@@ -93,7 +93,7 @@ export function MatchLine({ m }: { s?: TournamentState; m: MatchView }) {
         {m.status === 'scheduled' || m.status === 'skipped' ? (
           <StatusPill status={m.status} />
         ) : (
-          <span className="tabular font-semibold">
+          <span className="font-semibold">
             {m.status === 'live' && <span className="mr-1 inline-block size-2 rounded-full bg-danger tv-live-dot align-middle" aria-hidden />}
             {gamesText(m)}
             {m.endedBy === 'walkover' && <span className="ml-1 text-xs text-muted">W.O.</span>}
@@ -121,9 +121,9 @@ export function TieCard({ s, tie, highlight, defaultOpen = false }: { s: Tournam
       </button>
       <button type="button" onClick={() => setOpen((o) => !o)} className="mt-2 grid w-full grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-left">
         <span className={cx('truncate', tie.winner === 'home' ? 'font-bold' : 'font-medium', !tie.home && 'italic text-muted')}>{sideName(s, tie, 'home', t)}</span>
-        <span className="tabular text-lg font-bold">{known && tie.status !== 'scheduled' ? tie.score.home : ''}</span>
+        <span className="text-lg font-bold">{known && tie.status !== 'scheduled' ? tie.score.home : ''}</span>
         <span className={cx('truncate', tie.winner === 'away' ? 'font-bold' : 'font-medium', !tie.away && 'italic text-muted')}>{sideName(s, tie, 'away', t)}</span>
-        <span className="tabular text-lg font-bold">{known && tie.status !== 'scheduled' ? tie.score.away : ''}</span>
+        <span className="text-lg font-bold">{known && tie.status !== 'scheduled' ? tie.score.away : ''}</span>
       </button>
       {open && known && (
         <ul className="mt-2 divide-y divide-line border-t border-line">
@@ -167,16 +167,16 @@ export function StandingsTable({ s, table, highlight }: { s: TournamentState; ta
           <tbody>
             {table.rows.map((r) => (
               <tr key={r.team} className={cx('border-b border-line last:border-0', highlight === r.team && 'bg-primary/5')}>
-                <td className="px-3 py-2 font-bold tabular">{r.rank}</td>
+                <td className="px-3 py-2 font-bold">{r.rank}</td>
                 <td className="px-2 py-2 font-medium">{teamName(s, r.team)}</td>
-                <td className="px-2 py-2 text-center tabular">{r.played}</td>
-                <td className="px-2 py-2 text-center tabular">{r.won}</td>
-                <td className="px-2 py-2 text-center tabular">{r.lost}</td>
-                <td className="px-2 py-2 text-center tabular">
+                <td className="px-2 py-2 text-center">{r.played}</td>
+                <td className="px-2 py-2 text-center">{r.won}</td>
+                <td className="px-2 py-2 text-center">{r.lost}</td>
+                <td className="px-2 py-2 text-center">
                   {r.matchesWon}–{r.matchesLost}
                 </td>
-                <td className="px-2 py-2 text-center tabular">{signed(r.pointsFor - r.pointsAgainst)}</td>
-                <td className="px-2 py-2 text-center font-bold tabular">{r.points}</td>
+                <td className="px-2 py-2 text-center">{signed(r.pointsFor - r.pointsAgainst)}</td>
+                <td className="px-2 py-2 text-center font-bold">{r.points}</td>
                 <td className="px-2 py-2 text-right">
                   <button type="button" onClick={() => setWhy(r.team)} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs text-muted hover:bg-surface-2">
                     <HelpCircle size={13} aria-hidden /> {t('table.why')}
@@ -210,7 +210,7 @@ function WhyBody({ s, table, team }: { s: TournamentState; table: TableView; tea
               .map((x) => (
                 <li key={x} className={cx('flex justify-between rounded-lg px-2 py-1', x === team ? 'bg-primary/10 font-semibold' : 'bg-surface-2')}>
                   <span>{teamName(s, x)}</span>
-                  <span className="tabular">{st.criterion === 'manual' ? `#${-st.values[x] + 1}` : signedIf(st.criterion, st.values[x])}</span>
+                  <span className="">{st.criterion === 'manual' ? `#${-st.values[x] + 1}` : signedIf(st.criterion, st.values[x])}</span>
                 </li>
               ))}
           </ul>

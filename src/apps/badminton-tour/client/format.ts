@@ -34,7 +34,9 @@ export function sourceLabel(s: TournamentState, src: Source, t: T): string {
       const [first, second, nth] = t('source.rankGroup', { group: g.replace(/^(Bảng|Group)\s+/i, ''), rank: src.rank }).split('|');
       return src.rank === 1 ? first : src.rank === 2 ? second : nth;
     }
-    return t('source.rank', { rank: src.rank, stage: stageName(s, src.stage) });
+    // with a single ranked stage, 'Hạng 1' is enough (as on the poster)
+    const ranked = s.config.stages.filter((x) => x.type === 'round_robin' || x.type === 'groups').length;
+    return ranked > 1 ? t('source.rank', { rank: src.rank, stage: stageName(s, src.stage) }) : t('source.rankOnly', { rank: src.rank });
   }
   const tid = 'winnerOf' in src ? src.winnerOf : src.loserOf;
   const tie = s.ties[tid];

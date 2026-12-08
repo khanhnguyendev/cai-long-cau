@@ -70,7 +70,7 @@ export default function LiveScreen({ slug, rotate }: { slug: string; rotate: num
           <BracketBoard s={state} highlight={null} />
         ) : (
           <>
-            <Courts s={state} />
+            {state.status !== 'finished' && <Courts s={state} />}
             <div className="grid gap-[clamp(0.75rem,1.4vw,1.75rem)] lg:grid-cols-[1.4fr_1fr_1fr]">
               <Recent s={state} />
               <div className="space-y-3">
@@ -125,13 +125,13 @@ function LiveCard({ s, m, big }: { s: TournamentState; m: MatchView; big: boolea
       </div>
       <div className="flex items-center gap-2">
         {done.map((d, i) => (
-          <span key={i} className={cx('tabular rounded-md px-1.5 text-[clamp(0.8rem,1.2vw,1.4rem)] font-bold', d[x] > d[x === 'home' ? 'away' : 'home'] ? 'bg-white/20 text-white' : 'text-white/50')}>
+          <span key={i} className={cx('rounded-md px-1.5 text-[clamp(0.8rem,1.2vw,1.4rem)] font-bold', d[x] > d[x === 'home' ? 'away' : 'home'] ? 'bg-white/20 text-white' : 'text-white/50')}>
             {d[x]}
           </span>
         ))}
         <span
           key={g[x]}
-          className={cx('tv-pop tabular min-w-[2ch] text-right font-black leading-none text-white', big ? 'text-[clamp(3.5rem,9vw,10rem)]' : 'text-[clamp(2.75rem,6vw,6.5rem)]')}
+          className={cx('tv-pop min-w-[2ch] text-right font-black leading-none text-white', big ? 'text-[clamp(3.5rem,9vw,10rem)]' : 'text-[clamp(2.75rem,6vw,6.5rem)]')}
         >
           {g[x]}
         </span>
@@ -140,12 +140,12 @@ function LiveCard({ s, m, big }: { s: TournamentState; m: MatchView; big: boolea
   );
   const gp = m.gamePoint.home || m.gamePoint.away;
   return (
-    <article className="overflow-hidden rounded-[28px] border-[3px] border-[var(--ba)] bg-[var(--bp)] shadow-xl">
+    <article data-live-match={m.id} data-court={m.court ?? ''} data-score={`${g.home}-${g.away}`} className="overflow-hidden rounded-[28px] border-[3px] border-[var(--ba)] bg-[var(--bp)] shadow-xl">
       <div className="flex items-center justify-between gap-3 bg-black/20 px-[clamp(0.9rem,1.6vw,1.75rem)] py-2 text-white">
         <span className="truncate text-[clamp(0.75rem,1vw,1.15rem)] font-bold uppercase">
           {court} · {tieTitle(s, tie, t)} · <span className="text-[var(--ba)]">{m.code}</span> <span className="font-medium normal-case text-white/70">{t(`disc.${m.discipline}`)}</span>
         </span>
-        <span className="tabular shrink-0 text-[clamp(0.75rem,1vw,1.15rem)] font-semibold text-white/80">
+        <span className="shrink-0 text-[clamp(0.75rem,1vw,1.15rem)] font-semibold text-white/80">
           {t('screen.tieScore')} {tie.score.home}–{tie.score.away}
         </span>
       </div>
@@ -201,7 +201,7 @@ function Recent({ s }: { s: TournamentState }) {
     <div className="space-y-3">
       <Bar>{t('screen.recent')}</Bar>
       {done.length === 0 ? (
-        <p className="rounded-2xl bg-white/60 p-4 text-center text-[var(--bp)]/60">{t('screen.noLive')}</p>
+        <p className="rounded-2xl bg-white/60 p-4 text-center text-[var(--bp)]/60">{t('screen.noResults')}</p>
       ) : (
         <ul className="space-y-1.5">
           {done.map((m) => {
@@ -213,7 +213,7 @@ function Recent({ s }: { s: TournamentState }) {
                   <b className={cx(m.winner !== 'home' && 'font-medium')}>{teamName(s, tie.home)}</b> <span className="text-[var(--bp)]/50">{t('common.vs')}</span>{' '}
                   <b className={cx(m.winner !== 'away' && 'font-medium')}>{teamName(s, tie.away)}</b>
                 </span>
-                <span className="tabular font-bold text-[var(--bp)]">{m.endedBy === 'walkover' ? 'W.O.' : m.games.map((g) => `${g.home}–${g.away}`).join(' ')}</span>
+                <span className="font-bold text-[var(--bp)]">{m.endedBy === 'walkover' ? 'W.O.' : m.games.map((g) => `${g.home}–${g.away}`).join(' ')}</span>
               </li>
             );
           })}
