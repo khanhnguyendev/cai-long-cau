@@ -17,7 +17,7 @@ Files:
 | `index.html` | the review page (reads `manifest.js`) |
 | `manifest.json` | sections, groups, captions and shot files (written by the script) |
 | `manifest.js` | the same data as a script, so the page also works from disk |
-| `shots/*.jpg` | the screenshots: phones at 390×844 @2x, desktop at 1280×800, TV at 1920×1080 |
+| `shots/*.jpg` | the screenshots: phones at 390×844 @2x, desktop at 1280×800, TV at 1920×1080, iPad (landscape) at 1180×820 |
 
 ## Keep it current
 

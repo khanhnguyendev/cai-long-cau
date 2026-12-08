@@ -107,12 +107,12 @@ export function PublicLog({ v, big, limit = 30, className }: { v: PublicView; bi
 
   return (
     <div ref={box} className={cx('flex flex-col gap-4 overflow-y-auto overscroll-contain', className)} aria-label="Nhật ký công khai" tabIndex={0}>
-      {!items.length && <p className={cx('text-muted', big ? 'text-xl' : 'text-sm')}>Chưa có sự kiện.</p>}
+      {!items.length && <p className={cx('text-muted', big ? 'text-base xl:text-xl' : 'text-sm')}>Chưa có sự kiện.</p>}
       {groups.map((g, gi) => {
         const night = g.at.startsWith('N');
         return (
           <section key={`${g.at}-${gi}`} className="flex flex-col gap-1">
-            <h3 className={cx('flex items-center gap-1.5 font-title text-muted', big ? 'text-lg' : 'text-xs')}>
+            <h3 className={cx('flex items-center gap-1.5 font-title text-muted', big ? 'text-sm xl:text-lg' : 'text-xs')}>
               {night ? <Moon className={big ? 'size-5' : 'size-3.5'} aria-hidden /> : g.at.startsWith('D') ? <Sun className={big ? 'size-5' : 'size-3.5'} aria-hidden /> : null}
               {phaseName(g.at)}
             </h3>
@@ -122,9 +122,9 @@ export function PublicLog({ v, big, limit = 30, className }: { v: PublicView; bi
                 const T = TONE[tone];
                 const ballots = ballotsOf(e.text);
                 return (
-                  <li key={`${e.t}-${i}`} className={cx('log-in flex items-start rounded-xl', big ? 'gap-3 px-2 py-2 text-xl' : 'gap-2.5 px-1.5 py-1.5 text-sm', T.row)}>
-                    <span className={cx('grid shrink-0 place-items-center rounded-lg', T.tile, big ? 'size-9' : 'size-6')} title={T.label}>
-                      <T.Icon className={big ? 'size-5' : 'size-3.5'} aria-hidden />
+                  <li key={`${e.t}-${i}`} className={cx('log-in flex items-start rounded-xl', big ? 'gap-2.5 px-1.5 py-1.5 text-base xl:gap-3 xl:px-2 xl:py-2 xl:text-xl' : 'gap-2.5 px-1.5 py-1.5 text-sm', T.row)}>
+                    <span className={cx('grid shrink-0 place-items-center rounded-lg', T.tile, big ? 'size-7 xl:size-9' : 'size-6')} title={T.label}>
+                      <T.Icon className={big ? 'size-4 xl:size-5' : 'size-3.5'} aria-hidden />
                       <span className="sr-only">{T.label}: </span>
                     </span>
                     <p className={cx('min-w-0 flex-1 leading-snug text-fg/85', big ? 'pt-1' : 'pt-0.5', (tone === 'death' || tone === 'win') && 'font-medium text-fg')}>
