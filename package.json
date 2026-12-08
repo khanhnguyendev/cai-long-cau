@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "node --env-file=.env.local scripts/e2e.ts",
-    "seed:badminton": "node --env-file-if-exists=.env.local scripts/badminton-tour/seed.mts"
+    "seed:badminton": "node --env-file-if-exists=.env.local scripts/badminton-tour/seed.mts",
+    "review:capture": "node scripts/review/capture.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

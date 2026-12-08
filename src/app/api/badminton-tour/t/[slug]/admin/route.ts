@@ -1,20 +1,21 @@
-import { randomBytes } from 'node:crypto';
 import { handle, json, readBody } from '@/platform/server/http';
 import { HttpError } from '@/platform/server/auth';
 import { linkActivity, linkedActivity, listLinkableActivities, writeActivityResult } from '@/platform/server/activityLinks';
-import { deleteTournament, loadRow, loadTournament, podiumLine, updateRow } from '@/apps/badminton-tour/server/store';
-import { hashPin, requireAdminCaller, validPin } from '@/apps/badminton-tour/server/access';
+import { deleteTournament, loadRow, loadTournament, podiumLine } from '@/apps/badminton-tour/server/store';
+import { requireAdminCaller } from '@/apps/badminton-tour/server/access';
+import { assignEmail, clearReferee, listReferees, newQr, validEmail } from '@/apps/badminton-tour/server/referees';
 import { APP_ID } from '@/apps/badminton-tour/server/tables';
 
-/** Admin-only details: the audit log, PIN status and the hub event link. */
+/** Admin-only details: the audit log, the referee of each match and the hub event link. */
 export async function GET(_req: Request, { params }: { params: Promise<{ slug: string }> }) {
   return handle(async () => {
     await requireAdminCaller();
     const { slug } = await params;
     const t = await loadTournament(slug);
-    const [link, linkable] = await Promise.all([linkedActivity(APP_ID, t.row.id), listLinkableActivities(APP_ID, t.row.id, 'badminton')]);
+    const [link, linkable, refs] = await Promise.all([linkedActivity(APP_ID, t.row.id), listLinkableActivities(APP_ID, t.row.id, 'badminton'), listReferees(t.row.id)]);
     return json({
-      hasPin: !!t.row.referee_pin_hash,
+      // An unscanned QR token is shown to admins only, so they can display the code again.
+      referees: refs.map((r) => ({ matchId: r.match_id, email: r.email, name: r.name, token: r.qr_token, claimed: !!r.device, at: r.updated_at })),
       link,
       linkable,
       log: t.events
@@ -27,21 +28,36 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   });
 }
 
-type Action = { action: 'set_pin'; pin: string | null } | { action: 'link'; activityId: string | null } | { action: 'delete'; confirm: string };
+type Action =
+  | { action: 'ref_email'; matchId: string; email: string }
+  | { action: 'ref_qr'; matchId: string }
+  | { action: 'ref_clear'; matchId: string }
+  | { action: 'link'; activityId: string | null } | { action: 'delete'; confirm: string };
 
 export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   return handle(async () => {
-    await requireAdminCaller();
+    const admin = await requireAdminCaller();
     const { slug } = await params;
     const row = await loadRow(slug);
     const body = await readBody<Action>(req);
+    // Referee actions name a match of this tournament.
+    const match = async (id: unknown) => {
+      const t = await loadTournament(slug);
+      if (typeof id !== 'string' || !t.state.matches[id]) throw new HttpError(400, 'unknown_match');
+      return id;
+    };
     switch (body.action) {
-      case 'set_pin': {
-        if (body.pin !== null && !validPin(body.pin)) throw new HttpError(400, 'PIN gồm 4–8 chữ số.');
-        // a new PIN (or none) also signs every referee device out
-        await updateRow(row.id, { referee_pin_hash: body.pin ? hashPin(body.pin) : null, referee_secret: randomBytes(32).toString('hex') });
+      // Each one replaces whoever referees the match now.
+      case 'ref_email': {
+        if (!validEmail(body.email)) throw new HttpError(400, 'bad_email');
+        await assignEmail(row.id, await match(body.matchId), body.email.trim().toLowerCase(), admin.actor);
         return json({ ok: true });
       }
+      case 'ref_qr':
+        return json({ ok: true, token: await newQr(row.id, await match(body.matchId), admin.actor) });
+      case 'ref_clear':
+        await clearReferee(row.id, await match(body.matchId));
+        return json({ ok: true });
       case 'link': {
         try {
           await linkActivity(body.activityId, APP_ID, row.id);

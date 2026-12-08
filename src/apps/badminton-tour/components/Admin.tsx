@@ -6,8 +6,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, Mail, QrCode, X } from 'lucide-react';
 import { Alert, Button, Card, Field, Modal, Segmented, Spinner, cx, inputCls, useToast } from '@/platform/ui/ui';
+import { qrDataUrl } from '@/platform/client/qr';
 import { parseConfig, type MatchView, type TableView, type TourEvent, type TournamentConfig, type TournamentState } from '../engine';
 import { api, bt, BtError } from '../client/api';
 import { useTournament } from '../client/useTournament';
@@ -19,8 +20,17 @@ import { NotFound } from './Overview';
 type Tab = 'results' | 'teams' | 'config' | 'access' | 'event' | 'log';
 type Send = (e: TourEvent) => Promise<{ ok: boolean; error?: string }>;
 
+interface RefereeInfo {
+  matchId: string;
+  email: string | null;
+  name: string | null;
+  /** Unscanned QR token (admins only). */
+  token: string | null;
+  claimed: boolean;
+}
+
 interface AdminData {
-  hasPin: boolean;
+  referees: RefereeInfo[];
   link: { id: string; title: string; eventTitle: string; eventSlug: string } | null;
   linkable: { id: string; title: string; eventTitle: string; startsAt: string; linked: boolean; taken: boolean }[];
   log: { seq: number; type: string; actor: string; at: string; event: Record<string, unknown> }[];
@@ -82,12 +92,15 @@ export default function Admin({ slug }: { slug: string }) {
           <Alert kind="warn">{t('admin.orphans', { n: s.orphans.length, ids: s.orphans.join(', ') })}</Alert>
         </div>
       )}
-      {tab === 'results' && <Results s={s} send={live.send} />}
-      {tab === 'teams' && <Teams s={s} send={live.send} />}
-      {tab === 'config' && <ConfigEditor s={s} send={live.send} />}
-      {tab === 'access' && <Access slug={slug} data={data} reload={reload} />}
-      {tab === 'event' && <EventTab slug={slug} s={s} data={data} reload={reload} send={live.send} />}
-      {tab === 'log' && <Log data={data} />}
+      {/* Tab content rises in, as in the Ma Sói GM and player apps. */}
+      <div key={tab} className="tab-in">
+        {tab === 'results' && <Results s={s} send={live.send} />}
+        {tab === 'teams' && <Teams s={s} send={live.send} />}
+        {tab === 'config' && <ConfigEditor s={s} send={live.send} />}
+        {tab === 'access' && <Access slug={slug} s={s} data={data} reload={reload} />}
+        {tab === 'event' && <EventTab slug={slug} s={s} data={data} reload={reload} send={live.send} />}
+        {tab === 'log' && <Log data={data} />}
+      </div>
       <Offline show={live.stale} />
     </main>
   );
@@ -370,16 +383,22 @@ function ConfigEditor({ s, send }: { s: TournamentState; send: Send }) {
 }
 
 // ---------------------------------------------------------------- access, event link, log
-function Access({ slug, data, reload }: { slug: string; data: AdminData; reload: () => Promise<void> }) {
+/**
+ * One referee per match. Each row says who has the match; "Mã QR" makes a single-use code (and
+ * shows it), "Email" gives the match to a Google account. Either one revokes the previous referee.
+ */
+function Access({ slug, s, data, reload }: { slug: string; s: TournamentState; data: AdminData; reload: () => Promise<void> }) {
   const t = useT();
   const err = useErr();
   const toast = useToast();
-  const [pin, setPin] = useState('');
-  const set = async (value: string | null) => {
+  const [qr, setQr] = useState<string | null>(null); // match whose code is on screen
+  const [ask, setAsk] = useState<{ kind: 'qr' | 'email' | 'clear'; matchId: string } | null>(null);
+  const [email, setEmail] = useState('');
+  const byMatch = useMemo(() => new Map(data.referees.map((r) => [r.matchId, r])), [data.referees]);
+
+  const post = async (body: Record<string, unknown>) => {
     try {
-      await bt(api.admin(slug), { method: 'POST', body: { action: 'set_pin', pin: value } });
-      toast(value ? t('admin.pinSet') : t('admin.pinOff'), 'ok');
-      setPin('');
+      await bt(api.admin(slug), { method: 'POST', body });
       await reload();
       return true;
     } catch (e) {
@@ -387,28 +406,211 @@ function Access({ slug, data, reload }: { slug: string; data: AdminData; reload:
       return false;
     }
   };
+  const who = (r: RefereeInfo | undefined) => (!r ? null : r.email ?? (r.claimed ? t('admin.ref.qrBy', { name: r.name ?? '?' }) : null));
+  const label = (id: string) => {
+    const m = s.matches[id];
+    return `${tieTitle(s, s.ties[m.tieId], t)} · ${m.code}`;
+  };
+  const newQr = async (matchId: string) => {
+    if (await post({ action: 'ref_qr', matchId })) {
+      setAsk(null);
+      setQr(matchId);
+      return true;
+    }
+    return false;
+  };
+  // While a code is on screen, watch for the scan (claims don't ping the tournament channel).
+  const showing = qr ? byMatch.get(qr) : undefined;
+  useEffect(() => {
+    if (!qr || showing?.claimed) return;
+    const id = setInterval(() => void reload(), 3000);
+    return () => clearInterval(id);
+  }, [qr, showing?.claimed, reload]);
+
+  const current = ask ? byMatch.get(ask.matchId) : undefined;
   return (
-    <Card title={t('ref.pin')}>
-      <div className="space-y-3">
-        <p className="text-sm">{data.hasPin ? t('admin.pinStatusOn') : t('admin.pinStatusOff')}</p>
-        <Field id="bt-newpin" label={t('admin.pinNew')}>
-          <input id="bt-newpin" className={cx(inputCls, 'tracking-[0.3em]')} inputMode="numeric" maxLength={8} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
-        </Field>
-        <div className="flex flex-wrap gap-2">
-          <Button disabled={pin.length < 4} onClick={() => set(pin)}>
-            {t('common.save')}
-          </Button>
-          {data.hasPin && (
-            <Button variant="secondary" onClick={() => set(null)}>
-              {t('admin.pinDisable')}
-            </Button>
-          )}
-        </div>
-        <p className="text-sm text-muted">
-          {t('nav.referee')}: <Link className="underline" href={`/badminton-tour/t/${slug}/ref`}>{`/badminton-tour/t/${slug}/ref`}</Link>
-        </p>
+    <div className="space-y-6">
+      <Alert kind="info">{t('admin.ref.intro')}</Alert>
+      {s.stages.map((st) => (
+        <section key={st.id}>
+          <h2 className="mb-2 font-bold">{st.name}</h2>
+          <div className="settle space-y-3">
+            {st.rounds.flatMap((r) =>
+              r.tieIds.map((tid) => {
+                const tie = s.ties[tid];
+                return (
+                  <div key={tid} className="rounded-2xl border border-line bg-surface p-3">
+                    <p className="mb-2 text-sm font-semibold">
+                      {tieTitle(s, tie, t)} · {courtName(s, tie.court)} · {sideName(s, tie, 'home', t)} {t('common.vs')} {sideName(s, tie, 'away', t)}
+                    </p>
+                    <ul className="divide-y divide-line">
+                      {tie.matchIds.map((mid) => {
+                        const m = s.matches[mid];
+                        const r = byMatch.get(mid);
+                        const w = who(r);
+                        return (
+                          <li key={mid} data-ref-row={mid} className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-2.5 sm:grid-cols-[2.25rem_minmax(0,1fr)_auto]">
+                            <span className="font-bold">{m.code}</span>
+                            <span className="min-w-0 text-sm">
+                              {w ? (
+                                <span className="inline-flex items-center gap-1.5 font-semibold">
+                                  {r?.email ? <Mail size={14} aria-hidden /> : <QrCode size={14} aria-hidden />}
+                                  <span className="truncate">{w}</span>
+                                </span>
+                              ) : r?.token ? (
+                                <span className="text-warn">{t('admin.ref.qrWaiting')}</span>
+                              ) : (
+                                <span className="text-muted">{t('admin.ref.none')}</span>
+                              )}
+                            </span>
+                            <span className="col-start-2 flex items-center gap-1.5 sm:col-start-auto [&_button]:whitespace-nowrap">
+                              <Button size="sm" variant="secondary" icon={<QrCode size={16} />} onClick={() => (r?.token ? setQr(mid) : w ? setAsk({ kind: 'qr', matchId: mid }) : newQr(mid))}>
+                                {r?.token ? t('admin.ref.showQr') : t('admin.ref.qr')}
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                icon={<Mail size={16} />}
+                                onClick={() => {
+                                  setEmail(r?.email ?? '');
+                                  setAsk({ kind: 'email', matchId: mid });
+                                }}
+                              >
+                                {t('admin.ref.byEmail')}
+                              </Button>
+                              {r && (
+                                <button type="button" aria-label={t('admin.ref.clear')} onClick={() => setAsk({ kind: 'clear', matchId: mid })} className="inline-flex size-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-fg">
+                                  <X size={16} aria-hidden />
+                                </button>
+                              )}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                );
+              }),
+            )}
+          </div>
+        </section>
+      ))}
+
+      <Modal open={!!ask} onClose={() => setAsk(null)} title={ask ? (ask.kind === 'email' ? t('admin.ref.emailTitle', { match: label(ask.matchId) }) : ask.kind === 'qr' ? t('admin.ref.newQr') : t('admin.ref.clearConfirm')) : ''}>
+        {ask && (
+          <div className="space-y-4">
+            {who(current) && <Alert kind="warn">{t('admin.ref.replaceWarn', { who: who(current)! })}</Alert>}
+            {!who(current) && current?.token && ask.kind !== 'clear' && <Alert kind="warn">{t('admin.ref.pendingWarn')}</Alert>}
+            {ask.kind === 'email' ? (
+              <form
+                className="space-y-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                }}
+              >
+                <Field id="bt-ref-email" label={t('admin.ref.emailLabel')}>
+                  <input id="bt-ref-email" type="email" autoComplete="off" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} />
+                </Field>
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={!email.trim()}
+                  onClick={async () => {
+                    const ok = await post({ action: 'ref_email', matchId: ask.matchId, email });
+                    if (ok) {
+                      toast(t('admin.ref.saved', { who: email.trim().toLowerCase() }), 'ok');
+                      setAsk(null);
+                    }
+                    return ok;
+                  }}
+                >
+                  {t('admin.ref.assign')}
+                </Button>
+              </form>
+            ) : ask.kind === 'qr' ? (
+              <Button className="w-full" icon={<QrCode size={18} />} onClick={() => newQr(ask.matchId)}>
+                {t('admin.ref.newQr')}
+              </Button>
+            ) : (
+              <Button
+                variant="danger"
+                className="w-full"
+                onClick={async () => {
+                  const ok = await post({ action: 'ref_clear', matchId: ask.matchId });
+                  if (ok) {
+                    toast(t('admin.ref.cleared'), 'ok');
+                    setAsk(null);
+                  }
+                  return ok;
+                }}
+              >
+                {t('admin.ref.clear')}
+              </Button>
+            )}
+          </div>
+        )}
+      </Modal>
+
+      <Modal open={!!qr} onClose={() => setQr(null)} title={qr ? t('admin.ref.qrTitle', { match: label(qr) }) : ''}>
+        {qr && <QrPanel slug={slug} s={s} matchId={qr} info={showing} onNew={() => newQr(qr)} />}
+      </Modal>
+    </div>
+  );
+}
+
+/** The code to scan, big enough to read from a phone held out at arm's length. */
+function QrPanel({ slug, s, matchId, info, onNew }: { slug: string; s: TournamentState; matchId: string; info: RefereeInfo | undefined; onNew: () => Promise<boolean> }) {
+  const t = useT();
+  const toast = useToast();
+  const [img, setImg] = useState<string | null>(null);
+  const m = s.matches[matchId];
+  const tie = s.ties[m.tieId];
+  const url = info?.token ? `${location.origin}/badminton-tour/t/${slug}/ref?m=${encodeURIComponent(matchId)}&k=${info.token}` : null;
+  useEffect(() => {
+    let live = true;
+    if (url) void qrDataUrl(url, 560).then((d) => live && setImg(d));
+    return () => {
+      live = false;
+    };
+  }, [url]);
+  if (info?.claimed || info?.email) {
+    return (
+      <div className="tab-in space-y-4">
+        <Alert kind="ok">{t('admin.ref.claimed', { name: info.email ?? info.name ?? '?' })}</Alert>
+        <Button variant="secondary" className="w-full" icon={<QrCode size={18} />} onClick={onNew}>
+          {t('admin.ref.newQr')}
+        </Button>
       </div>
-    </Card>
+    );
+  }
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">
+        {courtName(s, m.court)} · <b>{sideName(s, tie, 'home', t)}</b> {t('common.vs')} <b>{sideName(s, tie, 'away', t)}</b>
+      </p>
+      <div className="mx-auto grid aspect-square w-full max-w-80 place-items-center rounded-2xl bg-white p-3">
+        {/* eslint-disable-next-line @next/next/no-img-element -- data: URL QR */}
+        {img ? <img key={img} src={img} alt={t('admin.ref.qr')} className="tv-focus size-full" /> : <Spinner label="" />}
+      </div>
+      <p className="text-center text-sm text-muted">{t('admin.ref.qrNote')}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          variant="secondary"
+          className="whitespace-nowrap"
+          onClick={async () => {
+            if (!url) return false;
+            await navigator.clipboard.writeText(url).catch(() => {});
+            toast(t('admin.ref.copied'), 'ok');
+            return true;
+          }}
+        >
+          {t('admin.ref.copy')}
+        </Button>
+        <Button variant="secondary" className="whitespace-nowrap" icon={<QrCode size={18} />} onClick={onNew}>
+          {t('admin.ref.newQr')}
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -481,7 +683,7 @@ function Log({ data }: { data: AdminData }) {
   return (
     <ol className="space-y-1 text-sm">
       {data.log.map((e) => (
-        <li key={e.seq} className="grid grid-cols-[3rem_1fr] gap-2 rounded-lg bg-surface px-3 py-1.5">
+        <li key={e.seq} className="log-in grid grid-cols-[3rem_1fr] gap-2 rounded-lg bg-surface px-3 py-1.5">
           <span className="text-muted">#{e.seq}</span>
           <span className="min-w-0">
             <b>{e.type}</b> <span className="text-muted">· {e.actor} · {new Date(e.at).toLocaleString('vi-VN')}</span>

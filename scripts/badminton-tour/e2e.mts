@@ -5,12 +5,13 @@
  *   BASE_URL=http://localhost:3100 NEXT_PUBLIC_SUPABASE_URL=… NEXT_PUBLIC_SUPABASE_ANON_KEY=… \
  *   SUPABASE_SERVICE_ROLE_KEY=… node scripts/badminton-tour/e2e.mts [--shots <dir>]
  *
- * Needs two tournaments seeded from presets with referee PIN 2468:
- *   npm run seed:badminton -- --preset cai-long-cau-2026 --slug demo-2026 --pin 2468
- *   npm run seed:badminton -- --preset standard-bo3-21 --slug demo-bo3 --pin 2468
+ * Needs two tournaments seeded from presets:
+ *   npm run seed:badminton -- --preset cai-long-cau-2026 --slug demo-2026
+ *   npm run seed:badminton -- --preset standard-bo3-21 --slug demo-bo3
  *
  * Plays the whole reference tournament: two referee phones score two courts at once while a
- * TV shows /screen (both cards must update independently over Realtime), the polling fallback
+ * TV shows /screen (both cards must update independently over Realtime), per-match referees
+ * (single-use QR codes, revocation by a newer code), the polling fallback
  * with the WebSocket blocked, quick entry by an admin, standings → placement ties → podium on
  * /bracket, and a best-of-3 tournament (rule change by config only).
  * Creates a password admin user in the local auth (refuses non-local Supabase URLs).
@@ -32,7 +33,6 @@ const SHOTS = (() => {
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 const SLUG = 'demo-2026';
-const PIN = '2468';
 let failures = 0;
 function check(cond: unknown, msg: string) {
   console.log(`  ${cond ? '✔' : '✘'} ${msg}`);
@@ -74,9 +74,25 @@ async function adminCookie() {
 async function view(slug = SLUG): Promise<any> {
   return (await fetch(`${BASE}/api/badminton-tour/t/${slug}/view`, { cache: 'no-store' })).json();
 }
-async function refereeCookie(slug = SLUG): Promise<string> {
-  const r = await fetch(`${BASE}/api/badminton-tour/t/${slug}/referee`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: PIN }) });
-  return (r.headers.get('set-cookie') ?? '').split(';')[0];
+let adminHeader = '';
+/** Admin makes a fresh single-use QR token for a match (revoking its current referee). */
+async function giveQr(matchId: string, slug = SLUG): Promise<string> {
+  const r = await fetch(`${BASE}/api/badminton-tour/t/${slug}/admin`, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie: adminHeader }, body: JSON.stringify({ action: 'ref_qr', matchId }) });
+  const j: any = await r.json();
+  if (!j.token) throw new Error(`ref_qr ${matchId}: ${JSON.stringify(j)}`);
+  return j.token;
+}
+async function scan(matchId: string, token: string, name: string, slug = SLUG, cookie = ''): Promise<Response> {
+  return fetch(`${BASE}/api/badminton-tour/t/${slug}/referee`, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify({ matchId, token, name }) });
+}
+/** A referee "phone" over the API: scans a new QR for each match, keeping one device cookie. */
+async function claim(matchIds: string[], name: string, slug = SLUG, cookie = ''): Promise<string> {
+  for (const m of matchIds) {
+    const r = await scan(m, await giveQr(m, slug), name, slug, cookie);
+    if (!r.ok) throw new Error(`claim ${m}: ${r.status}`);
+    cookie = (r.headers.get('set-cookie') ?? '').split(';')[0] || cookie;
+  }
+  return cookie;
 }
 async function send(cookie: string, event: unknown, slug = SLUG): Promise<any> {
   const r = await fetch(`${BASE}/api/badminton-tour/t/${slug}/events`, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify({ event }) });
@@ -103,11 +119,20 @@ async function finish(cookie: string, matchId: string, side: 'home' | 'away', sl
   }
 }
 
-async function refLogin(ctx: BrowserContext, slug = SLUG): Promise<Page> {
-  const p = await ctx.newPage();
-  await p.goto(`${BASE}/badminton-tour/t/${slug}/ref`);
-  await p.fill('#bt-pin', PIN);
+/** Scan a match's QR in the browser: the claim screen, a name, then the scoring pad. */
+async function scanInPage(p: Page, matchId: string, name: string, slug = SLUG) {
+  await p.goto(`${BASE}/badminton-tour/t/${slug}/ref?m=${encodeURIComponent(matchId)}&k=${await giveQr(matchId, slug)}`);
+  await p.waitForSelector('#bt-ref-name');
+  await p.fill('#bt-ref-name', name);
   await p.click('button[type=submit]');
+  // the pad (scheduled matches show "Bắt đầu trận" first)
+  await p.locator('[data-side=home]').or(p.getByRole('button', { name: /Bắt đầu trận/ })).first().waitFor();
+}
+
+async function refLogin(ctx: BrowserContext, matchIds: string[], name: string, slug = SLUG): Promise<Page> {
+  const p = await ctx.newPage();
+  for (const m of matchIds) await scanInPage(p, m, name, slug);
+  await p.goto(`${BASE}/badminton-tour/t/${slug}/ref`);
   await p.waitForSelector('[data-match]');
   return p;
 }
@@ -122,17 +147,19 @@ const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isM
 const tv = { viewport: { width: 1920, height: 1080 } };
 const ipad = { viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2 };
 try {
+  const admin = await adminCookie();
+  adminHeader = `${admin.name}=${admin.value}`;
   console.log('1. Two referees, two courts, one TV (Realtime)');
   const tvCtx = await browser.newContext(tv);
   const screen = await tvCtx.newPage();
   await screen.goto(`${BASE}/badminton-tour/t/${SLUG}/screen`);
   await screen.waitForSelector('text=CÁI LỒNG CÂU');
   await shot(screen, 'screen-tv-before');
-  const r1 = await refLogin(await browser.newContext(phone));
-  const r2 = await refLogin(await browser.newContext(phone));
-  check(true, 'both referee phones entered the PIN');
   const m1 = 'rr:r1:t1-t2:AB';
   const m2 = 'rr:r1:t3-t4:AB';
+  const r1 = await refLogin(await browser.newContext(phone), [m1], 'Trọng tài sân 1');
+  const r2 = await refLogin(await browser.newContext(phone), [m2], 'Trọng tài sân 2');
+  check((await r1.locator('[data-match]').count()) === 1, 'each referee phone scanned its QR and sees only its own match');
   await r1.click(`[data-match="${m1}"]`);
   await r2.click(`[data-match="${m2}"]`);
   await shot(r1, 'ref-start');
@@ -184,7 +211,8 @@ try {
   const off = await offCtx.newPage();
   await off.goto(`${BASE}/badminton-tour/t/${SLUG}/screen`);
   await off.waitForSelector(`[data-live-match="${m1}"]`);
-  const refApi = await refereeCookie();
+  // From here an API "phone" takes court 1 and 2 over (a newer QR revokes the browser referees).
+  let refApi = await claim([m1, m2, 'rr:r1:t1-t2:DE'], 'API');
   const s0 = (await liveScore(off, m1))!;
   await send(refApi, { type: 'point', matchId: m1, side: 'away' });
   const [h0, a0] = s0.split('-').map(Number);
@@ -196,12 +224,18 @@ try {
   const after1 = (await view()).state.matches[m1];
   check(after1.status === 'done' && after1.winner === 'home', `court 1 AB finished ${after1.games[0].home}–${after1.games[0].away}`);
   await finish(refApi, m2, 'away');
-  const admin = await adminCookie();
-  const adminHeader = `${admin.name}=${admin.value}`;
   const result = (matchId: string, h: number, a: number, slug = SLUG) => send(adminHeader, { type: 'match_result_set', matchId, games: [{ home: h, away: a }] }, slug);
   // referees may not quick-enter
   const denied = await send(refApi, { type: 'match_result_set', matchId: 'rr:r1:t1-t2:DE', games: [{ home: 25, away: 3 }] });
   check(denied.ok === false && denied.error === 'forbidden', 'referees cannot quick-enter results');
+  // one referee per match: a new code revokes the API phone, and a code works only once
+  const tk = await giveQr('rr:r1:t1-t2:DE');
+  const revoked = await send(refApi, { type: 'match_started', matchId: 'rr:r1:t1-t2:DE' });
+  check(revoked.error === 'not_referee', 'a new QR revokes the previous referee of the match');
+  check((await scan('rr:r1:t1-t2:DE', tk, 'Ai đó')).ok, 'the new QR works once…');
+  check((await scan('rr:r1:t1-t2:DE', tk, 'Người khác')).status === 410, '…and a second scan is refused');
+  const other = await send(refApi, { type: 'match_started', matchId: 'rr:r1:t1-t2:AC' });
+  check(other.error === 'not_referee', 'a referee cannot score a match that is not theirs');
   const bad = await result('rr:r1:t1-t2:DE', 25, 24);
   check(bad.ok === false && bad.error === 'result_invalid_game', 'quick entry rejects 25–24 (win by 2)');
   await result('rr:r1:t1-t2:DE', 25, 21);
@@ -242,16 +276,17 @@ try {
   await shot(brTv, 'bracket-tv-placement');
 
   console.log('4. Placement ties live on the TV, then the podium');
-  await r1.goto(`${BASE}/badminton-tour/t/${SLUG}/ref?m=final:p12:AB`);
+  await scanInPage(r1, 'final:p12:AB', 'Trọng tài sân 1');
   await r1.getByRole('button', { name: /Bắt đầu trận/ }).last().click();
   await r1.waitForSelector('[data-side=home]:not([disabled])');
   for (let i = 0; i < 6; i++) await r1.click(i % 3 ? '[data-side=home]' : '[data-side=away]');
-  await r2.goto(`${BASE}/badminton-tour/t/${SLUG}/ref?m=final:p34:AB`);
+  await scanInPage(r2, 'final:p34:AB', 'Trọng tài sân 2');
   await r2.getByRole('button', { name: /Bắt đầu trận/ }).last().click();
   await r2.waitForSelector('[data-side=away]:not([disabled])');
   for (let i = 0; i < 4; i++) await r2.click('[data-side=away]');
   check(await until(async () => (await liveScore(screen, 'final:p12:AB')) === '4-2' && (await liveScore(screen, 'final:p34:AB')) === '0-4', 5000), 'TV shows both placement matches live');
   await shot(screen, 'screen-tv-final-live');
+  refApi = await claim(['final:p12:AB', 'final:p34:AB', 'final:p34:AC'], 'API', SLUG, refApi);
   await finish(refApi, 'final:p12:AB', 'home');
   v = await view();
   const fin = v.state.matches['final:p12:AB'];
@@ -290,18 +325,18 @@ try {
   check(log.log.some((e: any) => e.actor.startsWith('referee:')) && log.log.some((e: any) => e.actor.startsWith('admin:')), `audit log has ${log.eventCount} events with referee and admin actors`);
 
   console.log('6. Rule change by config only: best of 3 to 21 (demo-bo3)');
-  const rb = await refereeCookie('demo-bo3');
   const vb = await view('demo-bo3');
   const mb = vb.state.ties[vb.state.order[0]].matchIds[0];
+  let rb = await claim([mb], 'API', 'demo-bo3');
   await playGame(rb, mb, 21, 15, 'demo-bo3');
   let mm = (await view('demo-bo3')).state.matches[mb];
   check(mm.status === 'live' && mm.gamesWon.home === 1, `after 21–15 the match is still live (game 1–0, best of 3)`);
   await playGame(rb, mb, 18, 21, 'demo-bo3');
   await playGame(rb, mb, 20, 20, 'demo-bo3');
-  const pb = await refLogin(await browser.newContext(phone), 'demo-bo3');
-  await pb.goto(`${BASE}/badminton-tour/t/demo-bo3/ref?m=${mb}`);
-  await pb.waitForSelector('[data-side=home]');
+  const pb = await (await browser.newContext(phone)).newPage();
+  await scanInPage(pb, mb, 'Trọng tài', 'demo-bo3');
   await shot(pb, 'ref-pad-bo3-deuce');
+  rb = await claim([mb], 'API', 'demo-bo3', rb);
   await playGame(rb, mb, 2, 0, 'demo-bo3');
   mm = (await view('demo-bo3')).state.matches[mb];
   check(mm.status === 'done' && mm.games.length === 3 && mm.games[2].home === 22 && mm.games[2].away === 20, `decider 22–20 ends it 2–1 (${mm.games.map((g: any) => `${g.home}–${g.away}`).join(', ')})`);

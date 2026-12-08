@@ -1,7 +1,7 @@
 /**
  * Seed a badminton tournament from a preset (no hand-written SQL), like an admin creating it.
  *
- *   npm run seed:badminton -- --preset cai-long-cau-2026 --slug cai-long-cau-2026 [--pin 2468]
+ *   npm run seed:badminton -- --preset cai-long-cau-2026 --slug cai-long-cau-2026
  *        [--roster scripts/badminton-tour/rosters/cai-long-cau-2026.local.json] [--allow-remote]
  *
  * The repo is public, so presets carry placeholder players. A roster file (git-ignored
@@ -12,7 +12,6 @@
  * .env.local points at production.
  */
 import { createClient } from '@supabase/supabase-js';
-import { randomBytes, scryptSync } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseConfig } from '../../src/apps/badminton-tour/engine/config.ts';
 import { PRESETS, presetConfig } from '../../src/apps/badminton-tour/engine/presets.ts';
@@ -26,7 +25,6 @@ const flag = (name: string) => args.includes(`--${name}`);
 
 const presetId = opt('preset') ?? 'cai-long-cau-2026';
 const slug = opt('slug') ?? presetId;
-const pin = opt('pin');
 const rosterPath = opt('roster') ?? `scripts/badminton-tour/rosters/${presetId}.local.json`;
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -66,15 +64,10 @@ if (!parsed.ok) {
   process.exit(1);
 }
 
-function hashPin(p: string) {
-  const salt = randomBytes(16);
-  return `scrypt$${salt.toString('hex')}$${scryptSync(p, salt, 32).toString('hex')}`;
-}
-
 const db = createClient(url, service, { auth: { persistSession: false } });
 const { data: row, error } = await db
   .from('badminton_tour_tournaments')
-  .insert({ slug, title: parsed.config.meta.name, created_by: 'seed', referee_pin_hash: pin ? hashPin(pin) : null })
+  .insert({ slug, title: parsed.config.meta.name, created_by: 'seed' })
   .select('id')
   .single();
 if (error) throw new Error(`insert: ${error.message}`);
@@ -88,4 +81,4 @@ const { data: seq, error: e2 } = await db.rpc('badminton_tour_append', {
   p_title: parsed.config.meta.name,
 });
 if (e2 || seq !== 1) throw new Error(`append: ${e2?.message ?? 'conflict'}`);
-console.log(`Seeded "${parsed.config.meta.name}" → /badminton-tour/t/${slug}${pin ? ' (referee PIN set)' : ''}`);
+console.log(`Seeded "${parsed.config.meta.name}" → /badminton-tour/t/${slug} (give referees their matches under Admin → Trọng tài)`);

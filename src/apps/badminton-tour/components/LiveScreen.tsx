@@ -66,10 +66,13 @@ export default function LiveScreen({ slug, rotate }: { slug: string; rotate: num
     <Stage s={state}>
       <div className="mx-auto flex min-h-dvh max-w-[1920px] flex-col gap-[clamp(0.75rem,1.4vw,1.75rem)] p-[clamp(0.75rem,2vw,2.5rem)]">
         <StageTitle s={state} right={status} />
+        {/* Switching boards brings the new one into focus, like a Ma Sói phase change on the TV. */}
         {showBracket ? (
-          <BracketBoard s={state} highlight={null} />
+          <div key="bracket" className="tv-focus">
+            <BracketBoard s={state} highlight={null} />
+          </div>
         ) : (
-          <>
+          <div key="live" className="tv-focus flex flex-col gap-[clamp(0.75rem,1.4vw,1.75rem)]">
             {state.status !== 'finished' && <Courts s={state} />}
             <div className="grid gap-[clamp(0.75rem,1.4vw,1.75rem)] lg:grid-cols-[1.4fr_1fr_1fr]">
               <Recent s={state} />
@@ -83,7 +86,7 @@ export default function LiveScreen({ slug, rotate }: { slug: string; rotate: num
                 <PlacementBoxes s={state} />
               </div>
             </div>
-          </>
+          </div>
         )}
       </div>
     </Stage>
@@ -101,7 +104,7 @@ function Courts({ s }: { s: TournamentState }) {
   return (
     <section aria-label={t('screen.live')}>
       <div className={cx('grid gap-[clamp(0.75rem,1.4vw,1.75rem)]', cards.length > 1 && 'md:grid-cols-2', cards.length > 4 && 'xl:grid-cols-3')}>
-        {cards.map((c, i) => (c.match ? <LiveCard key={c.match.id} s={s} m={c.match} big={big} /> : <IdleCard key={`${c.court?.id}-${i}`} s={s} name={c.court?.name ?? ''} next={c.next} />))}
+        {cards.map((c, i) => (c.match ? <LiveCard key={c.match.id} s={s} m={c.match} big={big} /> : <IdleCard key={`${c.court?.id}-${i}-${c.next?.id ?? 'free'}`} s={s} name={c.court?.name ?? ''} next={c.next} />))}
       </div>
       {n === 0 && <p className="text-center text-[var(--bp)]/60">{t('screen.noLive')}</p>}
     </section>
@@ -140,7 +143,7 @@ function LiveCard({ s, m, big }: { s: TournamentState; m: MatchView; big: boolea
   );
   const gp = m.gamePoint.home || m.gamePoint.away;
   return (
-    <article data-live-match={m.id} data-court={m.court ?? ''} data-score={`${g.home}-${g.away}`} className="overflow-hidden rounded-[28px] border-[3px] border-[var(--ba)] bg-[var(--bp)] shadow-xl">
+    <article data-live-match={m.id} data-court={m.court ?? ''} data-score={`${g.home}-${g.away}`} className="tv-focus overflow-hidden rounded-[28px] border-[3px] border-[var(--ba)] bg-[var(--bp)] shadow-xl">
       <div className="flex items-center justify-between gap-3 bg-black/20 px-[clamp(0.9rem,1.6vw,1.75rem)] py-2 text-white">
         <span className="truncate text-[clamp(0.75rem,1vw,1.15rem)] font-bold uppercase">
           {court} · {tieTitle(s, tie, t)} · <span className="text-[var(--ba)]">{m.code}</span> <span className="font-medium normal-case text-white/70">{t(`disc.${m.discipline}`)}</span>
@@ -168,7 +171,7 @@ function IdleCard({ s, name, next }: { s: TournamentState; name: string; next: M
   const t = useT();
   const tie = next ? s.ties[next.tieId] : null;
   return (
-    <article className="flex min-h-[clamp(8rem,16vw,15rem)] flex-col justify-center rounded-[28px] border-2 border-dashed border-[var(--bp)]/30 bg-white/60 p-[clamp(0.9rem,1.6vw,1.75rem)]">
+    <article className="tv-focus flex min-h-[clamp(8rem,16vw,15rem)] flex-col justify-center rounded-[28px] border-2 border-dashed border-[var(--bp)]/30 bg-white/60 p-[clamp(0.9rem,1.6vw,1.75rem)]">
       <p className="text-[clamp(0.75rem,1vw,1.15rem)] font-bold uppercase text-[var(--bp)]/70">{name}</p>
       {next && tie ? (
         <>
@@ -207,7 +210,7 @@ function Recent({ s }: { s: TournamentState }) {
           {done.map((m) => {
             const tie = s.ties[m.tieId];
             return (
-              <li key={m.id} className="grid grid-cols-[auto_1fr_auto] items-center gap-2 rounded-xl bg-white/80 px-3 py-1.5 text-[clamp(0.75rem,0.95vw,1.05rem)] shadow-sm">
+              <li key={m.id} className="log-in grid grid-cols-[auto_1fr_auto] items-center gap-2 rounded-xl bg-white/80 px-3 py-1.5 text-[clamp(0.75rem,0.95vw,1.05rem)] shadow-sm">
                 <span className="rounded-md bg-[var(--bp)] px-1.5 text-[0.7rem] font-bold text-white">{m.code}</span>
                 <span className="truncate">
                   <b className={cx(m.winner !== 'home' && 'font-medium')}>{teamName(s, tie.home)}</b> <span className="text-[var(--bp)]/50">{t('common.vs')}</span>{' '}
@@ -228,7 +231,7 @@ function Champion({ s }: { s: TournamentState }) {
   const first = s.podium.find((p) => p.place === 1);
   if (!first) return null;
   return (
-    <div className="tv-pop rounded-2xl border-[3px] border-[var(--ba)] bg-[var(--bp)] p-4 text-center text-white shadow-xl">
+    <div className="tv-focus tv-shine rounded-2xl border-[3px] border-[var(--ba)] bg-[var(--bp)] p-4 text-center text-white shadow-xl">
       <Trophy className="mx-auto text-[var(--ba)]" size={40} aria-hidden />
       <p className="mt-1 text-sm font-bold uppercase text-[var(--ba)]">{t('screen.champion')}</p>
       <p className="text-[clamp(1.5rem,2.6vw,3rem)] font-black uppercase">{teamName(s, first.team)}</p>
