@@ -14,7 +14,8 @@ create table if not exists public.badminton_tour_tournaments (
   -- scrypt hash of the referee PIN ("scrypt$<salt hex>$<hash hex>"); null = no referee access.
   referee_pin_hash text,
   -- HMAC key for referee cookies; rotating it signs every referee out.
-  referee_secret text not null default encode(gen_random_bytes(32), 'hex'),
+  -- Built from gen_random_uuid() (core Postgres): pgcrypto's gen_random_bytes is in the "extensions" schema on hosted Supabase.
+  referee_secret text not null default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
   created_by text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
