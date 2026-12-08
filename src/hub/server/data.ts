@@ -1,6 +1,7 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { supabaseAdmin } from '@/platform/server/supabaseAdmin';
+import type { LiveItem } from '@/platform/live';
 import {
   DEFAULT_SETTINGS,
   type ActivityKind,
@@ -186,6 +187,35 @@ export async function readSettings(): Promise<HubSettings> {
   const { data, error } = await supabaseAdmin().from('clc_settings').select('value').eq('key', 'home').maybeSingle();
   if (error) throw new Error(error.message);
   return { ...DEFAULT_SETTINGS, ...((data?.value as Partial<HubSettings> | undefined) ?? {}) };
+}
+
+// ---- live (not cached: read per request) ------------------------------------
+/** An event without an end time counts as running for this long after it starts. */
+const OPEN_ENDED_MS = 4 * 60 * 60 * 1000;
+
+/** Published events running right now, for the "Đang diễn ra" block. */
+export async function getLiveEvents(now = Date.now()): Promise<LiveItem[]> {
+  if (!hubConfigured()) return [];
+  const iso = new Date(now).toISOString();
+  const openSince = new Date(now - OPEN_ENDED_MS).toISOString();
+  const { data, error } = await supabaseAdmin()
+    .from('clc_events')
+    .select('slug, title, starts_at, location_name')
+    .eq('published', true)
+    .lte('starts_at', iso)
+    .or(`ends_at.gte.${iso},and(ends_at.is.null,starts_at.gte.${openSince})`)
+    .order('starts_at', { ascending: false })
+    .limit(4);
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as { slug: string; title: string; starts_at: string; location_name: string | null }[]).map((e) => ({
+    key: `event:${e.slug}`,
+    kind: 'event' as const,
+    title: e.title,
+    detail: e.location_name ? `Sự kiện · ${e.location_name}` : 'Sự kiện',
+    href: `/events/${e.slug}`,
+    cta: 'Xem',
+    at: e.starts_at,
+  }));
 }
 
 // ---- public, cached reads ---------------------------------------------------

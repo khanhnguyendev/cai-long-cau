@@ -2,7 +2,10 @@ import Link from 'next/link';
 import { Suspense, ViewTransition } from 'react';
 import { ArrowRight, Moon, Trophy } from 'lucide-react';
 import { APPS, type ClcApp } from '@/apps/registry';
-import { getHomeData } from '@/hub/server/data';
+import { connection } from 'next/server';
+import { liveFromApps } from '@/apps/live';
+import { getHomeData, getLiveEvents } from '@/hub/server/data';
+import { LiveNow } from '@/hub/components/LiveNow';
 import { EventTimeline } from '@/hub/components/EventTimeline';
 import { AttendanceHistory } from '@/hub/components/AttendanceHistory';
 import { HubTabs } from '@/hub/components/HubTabs';
@@ -53,6 +56,14 @@ function AppSpace({ app }: { app: ClcApp }) {
   );
 }
 
+/** Read per request (the rest of the page is cached): events in progress first, then apps by latest activity. */
+async function Live() {
+  await connection();
+  const [events, apps] = await Promise.all([getLiveEvents().catch(() => []), liveFromApps()]);
+  // a handful at most: the block leads the page, the apps must stay in view
+  return <LiveNow items={[...events, ...apps.sort((a, b) => b.at.localeCompare(a.at))].slice(0, 5)} />;
+}
+
 export default async function Hub() {
   const data = await getHomeData();
   const showPeople = !!data.people && data.people.length > 0;
@@ -60,6 +71,9 @@ export default async function Hub() {
   const home = (
     <div className="flex flex-1 flex-col gap-8 px-3 pb-4 pt-2 sm:px-6">
       <h1 className="sr-only">CLC · Cái Lồng Câu: chơi cùng nhau, nhớ cùng nhau</h1>
+      <Suspense fallback={null}>
+        <Live />
+      </Suspense>
       <section aria-labelledby="apps" className="flex flex-col gap-2.5">
         <h2 id="apps" className="sr-only">
           Ứng dụng
