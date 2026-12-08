@@ -38,7 +38,7 @@ export default function ScreenApp({ code }: { code: string }) {
 
   if (v.phase === 'lobby') {
     return (
-      <div className="flex min-h-dvh flex-col gap-8 p-6 xl:p-10">
+      <div className="flex min-h-dvh flex-col gap-6 p-4 sm:gap-8 sm:p-6 xl:p-10">
         {bar}
         <Lobby v={v} code={code} online={online} />
       </div>
@@ -47,7 +47,7 @@ export default function ScreenApp({ code }: { code: string }) {
 
   if (v.phase === 'night') {
     return (
-      <div className="flex h-dvh flex-col bg-[#05040b] p-6 xl:p-10">
+      <div className="flex min-h-dvh flex-col bg-[#05040b] p-4 sm:p-6 lg:h-dvh xl:p-10">
         {bar}
         <NightStage v={v} />
         <Spotlight v={v} />
@@ -55,21 +55,22 @@ export default function ScreenApp({ code }: { code: string }) {
     );
   }
 
-  // In game the TV is a fixed, non-scrolling board: stage + log on the left, the table fills the right.
+  // From lg up (iPad landscape, TV) the screen is a fixed, non-scrolling board: stage + log on the
+  // left, the table fills the right. Narrower (phones, iPad portrait) it scrolls: stage, table, log.
   return (
-    <div className="flex min-h-dvh flex-col gap-6 p-6 xl:h-dvh xl:p-10">
+    <div className="flex min-h-dvh flex-col gap-4 overflow-x-clip p-4 sm:gap-6 sm:p-6 lg:h-dvh xl:p-10">
       {bar}
-      <div key={v.phase} className="tv-focus grid min-h-0 flex-1 gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <section className="flex min-h-0 min-w-0 flex-col gap-6">
-          <div className="flex min-h-0 flex-initial flex-col gap-6 overflow-y-auto pb-2 [mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)]">
+      <div key={v.phase} className="tv-focus flex min-h-0 flex-1 flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:gap-8">
+        <section className="contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:gap-6">
+          <div className="order-1 flex flex-col gap-4 sm:gap-6 lg:min-h-0 lg:flex-initial lg:overflow-y-auto lg:pb-2 lg:[mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)]">
             {v.recaps.map((r) => (
               <RecapCard key={r.key} recap={r} big />
             ))}
             {v.phase === 'day' && <DayStage v={v} />}
             {v.phase === 'end' && <EndStage v={v} />}
           </div>
-          <div className="flex min-h-[32%] flex-1 flex-col rounded-[28px] border border-line bg-surface/70 p-6">
-            <h2 className="mb-3 border-b border-line pb-2 font-title text-3xl">Nhật ký</h2>
+          <div className="order-3 flex h-[70dvh] min-h-80 flex-col rounded-3xl border border-line bg-surface/70 p-4 sm:p-6 lg:h-auto lg:min-h-[32%] lg:flex-1 xl:rounded-[28px]">
+            <h2 className="mb-3 border-b border-line pb-2 font-title text-2xl xl:text-3xl">Nhật ký</h2>
             <PublicLog v={v} big limit={60} className="min-h-0 flex-1 pr-2 pt-2 [mask-image:linear-gradient(to_bottom,transparent,black_1.5rem)]" />
           </div>
         </section>
@@ -84,7 +85,7 @@ function DayStage({ v }: { v: PublicView }) {
   const d = v.day!;
   const showResult = !d.vote && v.lastVote && v.lastVote.at === `D${v.dayNum}`;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 sm:gap-6">
       {d.stage === 'dawn' && <DawnStage v={v} />}
       <PendingStage v={v} />
       {d.vote ? <VoteStage v={v} /> : <SpeakerStage v={v} />}
@@ -101,20 +102,20 @@ function Lobby({ v, code, online }: { v: PublicView; code: string; online: Set<s
     if (url) void qrDataUrl(url, 480).then(setQr);
   }, [url]);
   return (
-    <div className="grid gap-10 lg:grid-cols-[auto_1fr]">
-      <div className="tv-focus rounded-[28px] bg-white p-5 text-center shadow-[0_18px_40px_-18px_rgb(0_0_0/0.8)]">
+    <div className="grid gap-6 sm:gap-10 md:grid-cols-[auto_1fr]">
+      <div className="tv-focus mx-auto rounded-3xl bg-white p-3 text-center shadow-[0_18px_40px_-18px_rgb(0_0_0/0.8)] sm:p-5 xl:rounded-[28px]">
         {/* eslint-disable-next-line @next/next/no-img-element -- data: URL QR */}
-        {qr ? <img src={qr} alt={`Mã QR vào phòng ${code}`} className="size-80" /> : <div className="size-80" />}
+        {qr ? <img src={qr} alt={`Mã QR vào phòng ${code}`} className="size-56 sm:size-72 xl:size-80" /> : <div className="size-56 sm:size-72 xl:size-80" />}
       </div>
-      <div className="flex flex-col justify-center gap-2">
-        <p className="font-title text-3xl text-muted">Mã phòng</p>
-        <p className="font-display text-[10rem] leading-[0.9] tracking-[0.08em] tabular">{code}</p>
-        <p className="mt-2 text-2xl text-muted">Quét mã QR hoặc vào trang chủ và nhập mã.</p>
+      <div className="flex flex-col justify-center gap-1 text-center sm:gap-2 md:text-left">
+        <p className="font-title text-xl text-muted xl:text-3xl">Mã phòng</p>
+        <p className="font-display text-[min(17vw,10rem)] leading-[0.9] tracking-[0.08em] tabular md:text-[min(11vw,10rem)]">{code}</p>
+        <p className="mt-2 text-base text-muted sm:text-xl xl:text-2xl">Quét mã QR hoặc vào trang chủ và nhập mã.</p>
       </div>
-      <div className="space-y-4 lg:col-span-2">
-        <div className="flex items-baseline justify-between gap-4">
-          <p className="font-display text-5xl">Người chơi ({sum.total})</p>
-          <p key={`${sum.ready}-${sum.total}`} className={cx('tv-pop text-3xl font-semibold', sum.missing ? 'text-warn' : sum.allReady ? 'text-ok' : 'text-muted')}>
+      <div className="space-y-4 md:col-span-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <p className="font-display text-3xl sm:text-4xl xl:text-5xl">Người chơi ({sum.total})</p>
+          <p key={`${sum.ready}-${sum.total}`} className={cx('tv-pop text-lg font-semibold sm:text-2xl xl:text-3xl', sum.missing ? 'text-warn' : sum.allReady ? 'text-ok' : 'text-muted')}>
             {sum.missing ? `Cần thêm ${sum.missing} người` : sum.allReady ? 'Tất cả đã sẵn sàng!' : `${sum.ready}/${sum.total} sẵn sàng`}
           </p>
         </div>

@@ -54,32 +54,32 @@ export function Spotlight({ v }: { v: PublicView }) {
   return (
     <div
       key={current.t + current.text}
-      className="tv-spot-bg fixed inset-0 z-40 grid cursor-pointer place-items-center bg-black/55 p-10 backdrop-blur-md"
+      className="tv-spot-bg fixed inset-0 z-40 flex cursor-pointer items-center justify-center bg-black/55 p-4 backdrop-blur-md sm:p-10"
       onClick={() => setQueue((q) => q.slice(1))}
       role="status"
       aria-live="assertive"
     >
-      <div className="tv-spot-in relative w-[min(72rem,92vw)] overflow-hidden rounded-[32px] border border-line bg-surface/95 px-14 py-12 shadow-[0_40px_120px_-30px_rgb(0_0_0/0.9)]">
+      <div className="tv-spot-in relative w-full max-w-6xl overflow-hidden rounded-3xl border border-line bg-surface/95 px-6 py-8 sm:px-10 sm:py-10 xl:rounded-[32px] xl:px-14 xl:py-12 shadow-[0_40px_120px_-30px_rgb(0_0_0/0.9)]">
         <div className={cx('pointer-events-none absolute -right-24 -top-24 size-96 rounded-full blur-3xl', GLOW[tone] ?? 'bg-primary/30')} aria-hidden />
-        <div className="relative flex items-center gap-10">
+        <div className="relative flex flex-col items-center gap-6 text-center sm:flex-row sm:gap-10 sm:text-left">
           {seat ? (
             <span
-              className={cx('avatar relative size-40 shrink-0 text-7xl font-semibold', tone === 'death' && 'grayscale')}
+              className={cx('avatar relative size-24 shrink-0 text-5xl font-semibold sm:size-32 sm:text-6xl xl:size-40 xl:text-7xl', tone === 'death' && 'grayscale')}
               data-empty={tone === 'death' ? '' : undefined}
               style={{ '--h': hueFor(seat.name, seat.id) } as React.CSSProperties}
               aria-hidden
             >
               {seat.name.slice(0, 1).toUpperCase()}
-              <span className={cx('tv-pop absolute -bottom-2 -right-2 grid size-16 place-items-center rounded-2xl shadow-lg', T.tile, 'bg-surface')} style={{ animationDelay: '350ms' }}>
-                <T.Icon className="size-9" />
+              <span className={cx('tv-pop absolute -bottom-2 -right-2 grid size-11 place-items-center rounded-xl shadow-lg sm:size-14 xl:size-16 xl:rounded-2xl', T.tile, 'bg-surface')} style={{ animationDelay: '350ms' }}>
+                <T.Icon className="size-6 sm:size-8 xl:size-9" />
               </span>
             </span>
           ) : (
-            <span className={cx('grid size-40 shrink-0 place-items-center rounded-[28px]', T.tile)} aria-hidden>
-              <T.Icon className="size-20" />
+            <span className={cx('grid size-24 shrink-0 place-items-center rounded-3xl sm:size-32 xl:size-40 xl:rounded-[28px]', T.tile)} aria-hidden>
+              <T.Icon className="size-12 sm:size-16 xl:size-20" />
             </span>
           )}
-          <p className="min-w-0 font-display text-6xl leading-[1.08] text-balance text-fg/90">
+          <p className="min-w-0 font-display text-3xl leading-[1.08] sm:text-5xl xl:text-6xl text-balance text-fg/90">
             <Line text={current.text} names={names} huge />
           </p>
         </div>
@@ -87,7 +87,7 @@ export function Spotlight({ v }: { v: PublicView }) {
           <div className={cx('tv-drain h-full', tone === 'death' ? 'bg-danger' : tone === 'win' ? 'bg-moon' : tone === 'captain' ? 'bg-warn' : 'bg-primary')} style={{ animationDuration: `${SHOW_MS}ms` }} />
         </div>
       </div>
-      {queue.length > 1 && <p className="absolute bottom-10 text-2xl font-semibold text-white/70">+{queue.length - 1} sự kiện tiếp theo</p>}
+      {queue.length > 1 && <p className="absolute bottom-6 text-lg font-semibold sm:bottom-10 sm:text-2xl text-white/70">+{queue.length - 1} sự kiện tiếp theo</p>}
     </div>
   );
 }

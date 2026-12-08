@@ -412,7 +412,7 @@ export function Countdown({
     if ('vibrate' in navigator) navigator.vibrate?.([200, 100, 200]);
   }, [warn, vibrate, deadline]);
   if (ms === null) return <span className="text-muted">—</span>;
-  const cls = { sm: 'text-lg', md: 'text-4xl', lg: 'text-7xl leading-none', xl: 'text-[min(22vw,12rem)] leading-none' }[size];
+  const cls = { sm: 'text-lg', md: 'text-4xl', lg: 'text-5xl leading-none xl:text-7xl', xl: 'text-[min(22vw,12rem)] leading-none' }[size];
   return (
     <span
       role="timer"

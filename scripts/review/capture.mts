@@ -32,7 +32,7 @@ const onlyArg = (() => {
   return i > 0 ? (process.argv[i + 1].split(',') as SectionId[]) : [...ALL];
 })();
 
-type Kind = 'phone' | 'tv' | 'desktop';
+type Kind = 'phone' | 'tv' | 'desktop' | 'tablet';
 interface Shot {
   file: string;
   caption: string;
@@ -53,13 +53,15 @@ interface Section {
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'vi-VN' };
 const DESKTOP = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, locale: 'vi-VN' };
 const TV = { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, locale: 'vi-VN' };
+/** iPad Air in landscape, the other common "shared screen". */
+const TABLET = { viewport: { width: 1180, height: 820 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'vi-VN' };
 const KIND_OF = new WeakMap<BrowserContext, Kind>();
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const browser: Browser = await chromium.launch();
 
 async function ctx(kind: Kind, cookies: { name: string; value: string }[] = []): Promise<BrowserContext> {
-  const c = await browser.newContext(kind === 'phone' ? PHONE : kind === 'tv' ? TV : DESKTOP);
+  const c = await browser.newContext(kind === 'phone' ? PHONE : kind === 'tv' ? TV : kind === 'tablet' ? TABLET : DESKTOP);
   if (cookies.length) await c.addCookies(cookies.map((k) => ({ ...k, url: BASE })));
   // Hide the Next.js dev indicator; report page errors (they also show as "Issues" in dev).
   await c.addInitScript(() => {
@@ -188,6 +190,11 @@ async function werewolf(): Promise<Section> {
   const tv = await (await ctx('tv')).newPage();
   await tv.goto(`${BASE}/werewolf/r/${code}/screen`);
   await shot(tv, 'tv-lobby', 'Shared screen: room code and QR', { wait: 1500 });
+  // The shared screen also opened on a phone and on an iPad: same page, laid out for the device.
+  const tvPhone = await (await ctx('phone')).newPage();
+  await tvPhone.goto(`${BASE}/werewolf/r/${code}/screen`);
+  const tvPad = await (await ctx('tablet')).newPage();
+  await tvPad.goto(`${BASE}/werewolf/r/${code}/screen`);
 
   const names = ['An', 'Bình', 'Chi'];
   const players: { name: string; page: Page; token: string }[] = [];
@@ -222,6 +229,8 @@ async function werewolf(): Promise<Section> {
   await shot(players[0].page, 'player-lobby', 'Player in the lobby');
   await shot(gm, 'gm-lobby', 'GM: lobby, deck and settings');
   await shot(tv, 'tv-lobby-full', 'Shared screen with a full table', { wait: 1200 });
+  await shot(tvPhone, 'screen-phone-lobby', 'Shared screen on a phone: lobby', { full: true });
+  await shot(tvPad, 'screen-ipad-lobby', 'Shared screen on an iPad: lobby');
 
   group(sec, 'Deal and night', 'Each phone sees only its own role. The GM calls the roles one by one.');
   const dealt = await gmAct({ type: 'deal' });
@@ -244,6 +253,7 @@ async function werewolf(): Promise<Section> {
   }
   await shot(gm, 'gm-night', 'GM: first step of the night', { full: true });
   await shot(tv, 'tv-night', 'Shared screen at night');
+  await shot(tvPhone, 'screen-phone-night', 'Shared screen on a phone at night');
 
   const living = () => st.seats.filter((s: any) => s.alive);
   async function night() {
@@ -303,6 +313,8 @@ async function werewolf(): Promise<Section> {
   st = await gmView();
   await shot(alivePlayer().page, 'lynch-vote', 'Lynch vote on a phone', { wait: 1200 });
   await shot(tv, 'tv-vote', 'Shared screen: who has voted, never for whom', { wait: 1200 });
+  await shot(tvPhone, 'screen-phone-vote', 'Shared screen on a phone during the vote', { full: true });
+  await shot(tvPad, 'screen-ipad-vote', 'Shared screen on an iPad during the vote');
   await shot(gm, 'gm-vote', 'GM during the vote', { full: true });
   await voteAll(living().find((s: any) => s.wolfSide).id);
   await gmAct({ type: 'vote_close' });
@@ -335,7 +347,10 @@ async function werewolf(): Promise<Section> {
 
   group(sec, 'End of game', 'All roles revealed, the winning side and the game log.');
   await shot(tv, 'tv-end-spotlight', 'Shared screen announcing the final events in turn', { wait: 2500 });
+  await shot(tvPhone, 'screen-phone-spotlight', 'The same announcement on a phone', { wait: 200 });
   await shot(tv, 'tv-end', 'Shared screen at the end: winners and revealed roles', { wait: 16000 });
+  await shot(tvPhone, 'screen-phone-end', 'Shared screen on a phone at the end', { full: true, wait: 300 });
+  await shot(tvPad, 'screen-ipad-end', 'Shared screen on an iPad at the end', { wait: 300 });
   await shot(players[0].page, 'player-end', 'Player phone at the end', { wait: 1500 });
   await shot(gm, 'gm-end', 'GM at the end', { full: true });
   return sec;

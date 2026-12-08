@@ -23,9 +23,9 @@ export function phaseTitle(v: Pick<PublicView, 'phase' | 'nightNum' | 'dayNum'>)
 export function RecapCard({ recap, big, actions }: { recap: Recap; big?: boolean; actions?: React.ReactNode }) {
   const [copied, setCopied] = useState(false);
   return (
-    <article className={cx('rounded-2xl border border-line bg-surface p-4', big && 'p-8')}>
+    <article className={cx('rounded-2xl border border-line bg-surface p-4', big && 'p-5 sm:p-6 xl:p-8')}>
       <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className={cx(big ? 'font-display text-5xl' : 'font-title text-lg')}>{recap.title}</h3>
+        <h3 className={cx(big ? 'font-display text-3xl xl:text-5xl' : 'font-title text-lg')}>{recap.title}</h3>
         <div className="flex flex-wrap gap-2">
           {actions}
           {!big && (
@@ -44,11 +44,11 @@ export function RecapCard({ recap, big, actions }: { recap: Recap; big?: boolean
           )}
         </div>
       </header>
-      <div className={cx('space-y-3', big && 'grid grid-cols-2 gap-6 space-y-0')}>
+      <div className={cx('space-y-3', big && 'grid gap-4 space-y-0 sm:grid-cols-2 xl:gap-6')}>
         {recap.sections.map((s, i) => (
           <section key={i}>
-            <h4 className={cx('font-title text-moon', big ? 'text-3xl' : 'text-sm')}>{s.title}</h4>
-            <ul className={cx('mt-1 space-y-0.5 text-muted', big ? 'text-xl' : 'text-sm')}>
+            <h4 className={cx('font-title text-moon', big ? 'text-xl xl:text-3xl' : 'text-sm')}>{s.title}</h4>
+            <ul className={cx('mt-1 space-y-0.5 text-muted', big ? 'text-base xl:text-xl' : 'text-sm')}>
               {s.lines.map((l, j) => (
                 <li key={j} className="text-fg/90">
                   {l}
@@ -110,17 +110,17 @@ export function VoteResult({ v, r, big }: { v: PublicView; r: PublicVoteResult; 
     }
   }
   const captain = v.seats.find((s) => s.captain)?.id ?? null;
-  const nameW = big ? 'w-40' : 'w-28';
+  const nameW = big ? 'w-24 sm:w-32 xl:w-40' : 'w-28';
 
   return (
     <div className={cx('space-y-2', big && 'space-y-3')}>
-      <p className={cx('font-bold', big ? 'text-3xl' : 'text-base')}>{r.note}</p>
+      <p className={cx('font-bold', big ? 'text-xl xl:text-3xl' : 'text-base')}>{r.note}</p>
       <ul className={cx('flex flex-col', big ? 'gap-3' : 'gap-2')}>
         {rows.map(([k, n]) => {
           const who = voters.get(k) ?? [];
           return (
             <li key={k}>
-              <div className={cx('flex items-center gap-3', big ? 'text-2xl' : 'text-sm')}>
+              <div className={cx('flex items-center gap-3', big ? 'text-lg xl:text-2xl' : 'text-sm')}>
                 <span className={cx('shrink-0 truncate font-semibold', nameW)}>{label(k)}</span>
                 <span className="h-3 flex-1 overflow-hidden rounded-md bg-surface-2">
                   <span className={cx('bar-grow block h-full', k === 'blank' ? 'bg-muted/60' : k === 'die' ? 'bg-danger' : 'bg-primary')} style={{ width: `${(n / max) * 100}%` }} />
@@ -128,7 +128,7 @@ export function VoteResult({ v, r, big }: { v: PublicView; r: PublicVoteResult; 
                 <span className="tabular w-8 text-right font-bold">{n}</span>
               </div>
               {who.length > 0 && (
-                <ul className={cx('mt-0.5', big ? 'ml-3 text-xl' : 'ml-2 text-xs')} aria-label={`Bầu cho ${label(k)}`}>
+                <ul className={cx('mt-0.5', big ? 'ml-3 text-base xl:text-xl' : 'ml-2 text-xs')} aria-label={`Bầu cho ${label(k)}`}>
                   {who.map((x) => (
                     <li
                       key={x.id}
@@ -157,7 +157,7 @@ export function VoteResult({ v, r, big }: { v: PublicView; r: PublicVoteResult; 
         })}
       </ul>
       {!r.ballots && r.notVoted.length > 0 && (
-        <p className={cx('text-danger-fg', big ? 'text-xl' : 'text-xs')}>Không bỏ phiếu (tính là phiếu trắng): {r.notVoted.map((id) => seatName(v, id)).join(', ')}</p>
+        <p className={cx('text-danger-fg', big ? 'text-base xl:text-xl' : 'text-xs')}>Không bỏ phiếu (tính là phiếu trắng): {r.notVoted.map((id) => seatName(v, id)).join(', ')}</p>
       )}
     </div>
   );
