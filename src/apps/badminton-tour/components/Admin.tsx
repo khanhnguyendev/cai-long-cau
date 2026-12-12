@@ -14,6 +14,7 @@ import { useTournament } from '../client/useTournament';
 import { useErr, useT } from '../client/i18n';
 import { courtName, gamesText, players, sideName, teamName, tieTitle } from '../client/format';
 import { AdminSignIn } from './AdminSignIn';
+import { DrawTeams } from './DrawTeams';
 import { Header, Offline, StatusPill } from './shared';
 import { NotFound } from './Overview';
 
@@ -287,6 +288,16 @@ async function saveConfig(s: TournamentState, config: unknown, send: Send) {
 }
 
 function Teams({ s, send }: { s: TournamentState; send: Send }) {
+  // the editor restarts from the saved config after a draw is applied
+  return (
+    <div className="space-y-4">
+      {!s.locked && <DrawTeams s={s} send={send} />}
+      <TeamsEditor key={JSON.stringify(s.config.teams)} s={s} send={send} />
+    </div>
+  );
+}
+
+function TeamsEditor({ s, send }: { s: TournamentState; send: Send }) {
   const t = useT();
   const err = useErr();
   const toast = useToast();
