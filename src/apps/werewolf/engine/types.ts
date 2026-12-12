@@ -213,6 +213,8 @@ export interface SpeakingState {
   deadline: number | null;
   pausedRemaining: number | null;
   durationSec: number;
+  /** Manual mode: the speaker tapped "Nói xong" and waits for the GM to call the next one. */
+  finished?: boolean;
 }
 
 export type DayStage =

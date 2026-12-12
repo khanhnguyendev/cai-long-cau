@@ -317,6 +317,45 @@ describe('rules', () => {
     expect(g.seat('An').alive).toBe(true);
   });
 
+  it('speaker_done: auto moves on, manual tells the GM, defense goes to the vote', () => {
+    const g = new Sim({ captainEnabled: false, houseRuleDefense: true });
+    g.dealAs(['werewolf', 'werewolf', 'villager', 'villager', 'villager', 'villager', 'villager', 'villager']);
+    g.ok({ type: 'night_submit', step: 'wolves', data: { target: null }, ack: true });
+    g.ok({ type: 'start_day' });
+
+    // auto: the next speaker starts with a fresh clock
+    g.ok({ type: 'speak_start', kind: 'intro', auto: true });
+    const [first, second] = g.s.day!.speaking!.order;
+    expect(g.err({ type: 'speaker_done' }, P(second))).toContain('Chưa đến lượt');
+    expect(g.err({ type: 'speaker_done' })).toContain('người chơi');
+    g.advance(5_000).ok({ type: 'speaker_done' }, P(first));
+    expect(g.s.day!.speaking!.current).toBe(second);
+    expect(g.s.day!.speaking!.deadline).toBe(g.now + g.s.settings.introSeconds * 1000);
+
+    // manual: the clock stops, the turn stays until the GM calls the next speaker
+    g.ok({ type: 'speak_start', kind: 'debate', auto: false });
+    g.ok({ type: 'speaker_timer' });
+    g.ok({ type: 'speaker_done' }, P(first));
+    let sp = g.s.day!.speaking!;
+    expect(sp.current).toBe(first);
+    expect(sp.finished).toBe(true);
+    expect(sp.deadline).toBeNull();
+    const pub = projectPublic(g.s, 'screen', g.now);
+    expect(pub.day!.speaking!.finished).toBe(true);
+    g.ok({ type: 'speaker_next' });
+    sp = g.s.day!.speaking!;
+    expect(sp.current).toBe(second);
+    expect(sp.finished).toBe(false);
+
+    // defense: ending early opens the live-or-die vote
+    g.ok({ type: 'vote_start', kind: 'lynch' });
+    for (const p of g.s.seats) g.ok({ type: 'vote_cast', target: p.name === 'An' ? g.id('Chi') : g.id('An') }, P(p.id));
+    g.ok({ type: 'vote_close' });
+    expect(g.s.day!.stage).toBe('defense');
+    g.ok({ type: 'speaker_done' }, P(g.id('An')));
+    expect(g.s.day!.stage).toBe('confirm_vote');
+  });
+
   it('players cannot do GM actions or act out of turn', () => {
     const g = new Sim({ nightMode: 'auto' });
     g.dealAs([...ROLES8]);

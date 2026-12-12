@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-08",
+  "updated": "2026-12-12",
   "sections": [
     {
       "id": "hub",
@@ -199,37 +199,62 @@
               "kind": "phone"
             },
             {
-              "file": "werewolf-21-tv-speak.jpg",
+              "file": "werewolf-21-speaking-next.jpg",
+              "caption": "Next in line: a short buzz and \"Bạn nói tiếp theo\"",
+              "kind": "phone"
+            },
+            {
+              "file": "werewolf-22-speaking-turn.jpg",
+              "caption": "Your turn: the phone buzzes and takes over (big clock, \"Nói xong\")",
+              "kind": "phone"
+            },
+            {
+              "file": "werewolf-23-tv-speak.jpg",
               "caption": "Speaking turns on the shared screen",
               "kind": "tv"
             },
             {
-              "file": "werewolf-22-lynch-vote.jpg",
+              "file": "werewolf-24-speaking-done.jpg",
+              "caption": "After \"Nói xong\" (manual mode): the clock stops, the GM calls the next one",
+              "kind": "phone"
+            },
+            {
+              "file": "werewolf-25-gm-speaker-done.jpg",
+              "caption": "GM: told the speaker is done, one tap to call the next",
+              "kind": "phone"
+            },
+            {
+              "file": "werewolf-26-tv-speak-done.jpg",
+              "caption": "Shared screen: the speaker is done",
+              "kind": "tv"
+            },
+            {
+              "file": "werewolf-27-lynch-vote.jpg",
               "caption": "Lynch vote on a phone",
               "kind": "phone"
             },
             {
-              "file": "werewolf-23-tv-vote.jpg",
+              "file": "werewolf-28-tv-vote.jpg",
               "caption": "Shared screen: who has voted, never for whom",
               "kind": "tv"
             },
             {
-              "file": "werewolf-24-screen-phone-vote.jpg",
+              "file": "werewolf-29-screen-phone-vote.jpg",
               "caption": "Shared screen on a phone during the vote",
               "kind": "phone"
             },
             {
-              "file": "werewolf-25-screen-ipad-vote.jpg",
+              "file": "werewolf-30-screen-ipad-vote.jpg",
               "caption": "Shared screen on an iPad during the vote",
               "kind": "tablet"
             },
             {
-              "file": "werewolf-26-gm-vote.jpg",
+              "file": "werewolf-31-gm-vote.jpg",
               "caption": "GM during the vote",
               "kind": "phone"
             },
             {
-              "file": "werewolf-27-tv-after-vote.jpg",
+              "file": "werewolf-32-tv-after-vote.jpg",
               "caption": "Vote result",
               "kind": "tv"
             }
@@ -240,37 +265,37 @@
           "note": "All roles revealed, the winning side and the game log.",
           "shots": [
             {
-              "file": "werewolf-28-tv-end-spotlight.jpg",
+              "file": "werewolf-33-tv-end-spotlight.jpg",
               "caption": "Shared screen announcing the final events in turn",
               "kind": "tv"
             },
             {
-              "file": "werewolf-29-screen-phone-spotlight.jpg",
+              "file": "werewolf-34-screen-phone-spotlight.jpg",
               "caption": "The same announcement on a phone",
               "kind": "phone"
             },
             {
-              "file": "werewolf-30-tv-end.jpg",
+              "file": "werewolf-35-tv-end.jpg",
               "caption": "Shared screen at the end: winners and revealed roles",
               "kind": "tv"
             },
             {
-              "file": "werewolf-31-screen-phone-end.jpg",
+              "file": "werewolf-36-screen-phone-end.jpg",
               "caption": "Shared screen on a phone at the end",
               "kind": "phone"
             },
             {
-              "file": "werewolf-32-screen-ipad-end.jpg",
+              "file": "werewolf-37-screen-ipad-end.jpg",
               "caption": "Shared screen on an iPad at the end",
               "kind": "tablet"
             },
             {
-              "file": "werewolf-33-player-end.jpg",
+              "file": "werewolf-38-player-end.jpg",
               "caption": "Player phone at the end",
               "kind": "phone"
             },
             {
-              "file": "werewolf-34-gm-end.jpg",
+              "file": "werewolf-39-gm-end.jpg",
               "caption": "GM at the end",
               "kind": "phone"
             }

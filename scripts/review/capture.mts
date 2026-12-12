@@ -315,7 +315,27 @@ async function werewolf(admin: { name: string; value: string }): Promise<Section
     await resolvePending();
   }
   await gmAct({ type: 'speak_start', kind: 'intro', auto: false });
+  // A phone player who is not first in the order: shown first as next in line, then on their turn.
+  st = await gmView();
+  const phoneOf = (id: number) => players.find((p) => seatId(p.name) === id);
+  const order: number[] = st.day.speaking.order;
+  const k = order.findIndex((id, i) => i > 0 && phoneOf(id));
+  const speaker = k > 0 ? phoneOf(order[k])! : alivePlayer();
+  if (k > 0) {
+    await gmAct({ type: 'speaker_next', seat: order[k - 1] });
+    await shot(speaker.page, 'speaking-next', 'Next in line: a short buzz and "Bạn nói tiếp theo"', { wait: 1200 });
+  }
+  await gmAct({ type: 'speaker_next', seat: seatId(speaker.name) });
+  await gmAct({ type: 'speaker_timer' });
+  await shot(speaker.page, 'speaking-turn', 'Your turn: the phone buzzes and takes over (big clock, "Nói xong")', { wait: 1500 });
   await shot(tv, 'tv-speak', 'Speaking turns on the shared screen', { wait: 1200 });
+  const doneBtn = speaker.page.getByRole('button', { name: 'Nói xong', exact: true });
+  if (await doneBtn.isVisible()) {
+    await doneBtn.click();
+    await shot(speaker.page, 'speaking-done', 'After "Nói xong" (manual mode): the clock stops, the GM calls the next one', { wait: 1200 });
+    await shot(gm, 'gm-speaker-done', 'GM: told the speaker is done, one tap to call the next', { full: true, wait: 1000 });
+    await shot(tv, 'tv-speak-done', 'Shared screen: the speaker is done', { wait: 800 });
+  } else console.log('  ! no "Nói xong" button on the speaker phone');
   await gmAct({ type: 'vote_start', kind: 'lynch' });
   st = await gmView();
   await shot(alivePlayer().page, 'lynch-vote', 'Lynch vote on a phone', { wait: 1200 });

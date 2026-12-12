@@ -4,6 +4,7 @@ import {
   judgeSignal,
   resolvePending,
   resolveVote,
+  speakerDone,
   speakerNext,
   speakerStart,
   startSpeaking,
@@ -111,6 +112,7 @@ export type Action =
   | { type: 'speak_start'; kind: 'intro' | 'debate'; auto: boolean }
   | { type: 'speaker_timer' }
   | { type: 'speaker_next'; seat?: number | null }
+  | { type: 'speaker_done' } // player: the current speaker ends their turn early
   | { type: 'timer_pause' }
   | { type: 'timer_resume' }
   | { type: 'timer_add'; sec: number }
@@ -296,6 +298,9 @@ function dispatch(s: GameState, a: Action, actor: Actor, now: number, rng: Rng):
       return;
     case 'speaker_next':
       speakerNext(s, now, a.seat);
+      return;
+    case 'speaker_done':
+      speakerDone(s, playerSeat(actor), now);
       return;
     case 'timer_pause':
       timerPause(s, now);

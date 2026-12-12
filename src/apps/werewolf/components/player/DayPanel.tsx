@@ -1,11 +1,12 @@
 'use client';
 import { useState } from 'react';
-import { Crown, Gavel, Mic, Sun, VoteIcon } from 'lucide-react';
+import { Crown, Gavel, Sun, VoteIcon } from 'lucide-react';
 import type { Action } from '@/apps/werewolf/engine/game';
 import type { PlayerView, PublicView } from '@/apps/werewolf/engine/projections';
 import type { ActResult } from '@/apps/werewolf/client/useRoom';
 import { Alert, Button, Card, Countdown, SeatPicker, cx, useToast } from '@/platform/ui/ui';
 import { VoteResult, VoteStatus, seatName } from '@/apps/werewolf/components/shared';
+import { SpeakingTurn } from './SpeakingTurn';
 
 type Act = (a: Action) => Promise<ActResult>;
 
@@ -22,32 +23,6 @@ export function Announcements({ v, big }: { v: PublicView; big?: boolean }) {
           <li key={i}>{a}</li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-export function SpeakerBox({ v, me, big }: { v: PublicView; me?: number; big?: boolean }) {
-  const sp = v.day?.speaking;
-  if (!sp) return null;
-  const mine = me !== undefined && sp.current === me;
-  const kind = sp.kind === 'intro' ? 'Tự giới thiệu' : sp.kind === 'defense' ? 'Biện hộ' : 'Tranh luận';
-  return (
-    <div className={cx('rounded-2xl border p-4', mine ? 'border-moon bg-moon/10' : 'border-line bg-surface', big && 'p-8')}>
-      <p className={cx('font-semibold text-muted', big ? 'text-2xl' : 'text-sm')}>{kind}</p>
-      {sp.current === null ? (
-        <p className={cx('font-bold', big ? 'text-4xl' : 'text-xl')}>Đã hết lượt nói.</p>
-      ) : (
-        <div className="flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <p className={cx('flex items-center gap-2 truncate font-title', big ? 'text-6xl' : 'text-2xl')}>
-              <Mic className={cx('shrink-0 text-moon', big ? 'size-12' : 'size-6')} aria-hidden />
-              {mine ? 'Đến lượt bạn!' : seatName(v, sp.current)}
-            </p>
-            {sp.next !== null && <p className={cx('text-muted', big ? 'text-3xl mt-2' : 'text-sm')}>Tiếp theo: {seatName(v, sp.next)}</p>}
-          </div>
-          <Countdown deadline={sp.deadline} paused={sp.pausedRemaining} vibrate={mine} size={big ? 'xl' : 'md'} label="Thời gian nói" />
-        </div>
-      )}
     </div>
   );
 }
@@ -77,7 +52,7 @@ export function DayPanel({ v, act }: { v: PlayerView; act: Act }) {
       setErr(r.error ?? 'Lỗi');
       toast(r.error ?? 'Không gửi được, thử lại nhé');
     } else {
-      toast(a.type === 'vote_cast' ? 'Đã ghi nhận phiếu của bạn' : a.type === 'judge_signal' ? 'Đã báo quản trò' : 'Đã xác nhận', 'ok');
+      toast(a.type === 'vote_cast' ? 'Đã ghi nhận phiếu của bạn' : a.type === 'judge_signal' ? 'Đã báo quản trò' : a.type === 'speaker_done' ? 'Đã kết thúc lượt nói' : 'Đã xác nhận', 'ok');
     }
     return r.ok;
   };
@@ -121,7 +96,7 @@ export function DayPanel({ v, act }: { v: PlayerView; act: Act }) {
       {d.stage === 'dawn' && <Announcements v={v} />}
       {v.pending.length > 0 && !v.myPending.length && <Alert kind="info">Đang chờ {seatName(v, v.pending[0].seat)} quyết định…</Alert>}
 
-      <SpeakerBox v={v} me={me} />
+      <SpeakingTurn v={v} me={me} busy={busy} onDone={() => run({ type: 'speaker_done' })} />
 
       {vote && (
         <Card

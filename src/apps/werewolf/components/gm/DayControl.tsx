@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Bot, Crown, Moon, Pause, Play, Plus, SkipForward, Timer, VoteIcon } from 'lucide-react';
+import { Bot, Check, Crown, Moon, Pause, Play, Plus, SkipForward, Timer, VoteIcon } from 'lucide-react';
 import type { GMView } from '@/apps/werewolf/engine/projections';
 import { projectPublic } from '@/apps/werewolf/engine/projections';
 import { roleName } from '@/apps/werewolf/engine/roles';
@@ -85,10 +85,21 @@ export function DayControl({ g, act, online, isDemo }: { g: GMView; act: GmAct; 
                   <p className="truncate text-2xl font-title">{sp.current !== null ? seatName(pub, sp.current) : 'Đã hết lượt'}</p>
                   {sp.current !== null && sp.order[sp.idx + 1] !== undefined && <p className="text-sm text-muted">Tiếp: {seatName(pub, sp.order[sp.idx + 1])}</p>}
                 </div>
-                <Countdown deadline={sp.deadline} paused={sp.pausedRemaining} size="md" />
+                {!sp.finished && <Countdown deadline={sp.deadline} paused={sp.pausedRemaining} size="md" />}
               </div>
+              {sp.finished && sp.current !== null && (
+                <div role="status" className="flex items-center justify-between gap-3 rounded-xl border border-ok/40 bg-ok/10 p-3">
+                  <p className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+                    <Check className="size-5 shrink-0 text-ok" aria-hidden />
+                    <span className="min-w-0">{seatName(pub, sp.current)} đã nói xong</span>
+                  </p>
+                  <Button size="sm" icon={<SkipForward className="size-4" aria-hidden />} onClick={() => act({ type: 'speaker_next' })}>
+                    Người tiếp
+                  </Button>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-2">
-                {sp.deadline === null && sp.pausedRemaining === null && sp.current !== null && (
+                {sp.deadline === null && sp.pausedRemaining === null && sp.current !== null && !sp.finished && (
                   <Button icon={<Play className="size-5" aria-hidden />} onClick={() => act({ type: 'speaker_timer' })}>Bắt đầu giờ</Button>
                 )}
                 {sp.deadline !== null && <Button variant="secondary" icon={<Pause className="size-5" aria-hidden />} onClick={() => act({ type: 'timer_pause' })}>Tạm dừng</Button>}
@@ -97,7 +108,7 @@ export function DayControl({ g, act, online, isDemo }: { g: GMView; act: GmAct; 
                 {sp.kind === 'defense' ? (
                   <Button variant="secondary" onClick={() => act({ type: 'defense_end' })}>Kết thúc biện hộ</Button>
                 ) : (
-                  <Button variant="secondary" icon={<SkipForward className="size-5" aria-hidden />} onClick={() => act({ type: 'speaker_next' })}>Người tiếp</Button>
+                  !sp.finished && <Button variant="secondary" icon={<SkipForward className="size-5" aria-hidden />} onClick={() => act({ type: 'speaker_next' })}>Người tiếp</Button>
                 )}
               </div>
               {sp.kind !== 'defense' && (

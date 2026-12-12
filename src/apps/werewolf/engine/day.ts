@@ -40,6 +40,32 @@ export function speakerStart(s: GameState, now: number) {
   if (sp.current === null) fail('Chưa chọn người nói.');
   sp.deadline = now + sp.durationSec * 1000;
   sp.pausedRemaining = null;
+  sp.finished = false;
+}
+
+/**
+ * The current speaker ends their turn early ("Nói xong" on their phone).
+ * Defense: straight to the live-or-die vote. Auto: the next speaker starts. Manual: the clock
+ * stops and the GM is told, so they still decide who speaks next.
+ */
+export function speakerDone(s: GameState, seatId: number, now: number) {
+  const d = requireDay(s);
+  const sp = requireSpeaking(s);
+  if (sp.current !== seatId) fail('Chưa đến lượt bạn nói.');
+  if (sp.kind === 'defense') {
+    if (d.stage !== 'defense' || d.accused === null) fail('Không có ai đang biện hộ.');
+    log(s, 'public', `${name(s, seatId)} kết thúc biện hộ.`, now);
+    startVote(s, 'confirm', now, [d.accused], 1);
+    return;
+  }
+  if (sp.auto) {
+    speakerNext(s, now);
+    return;
+  }
+  if (sp.finished) return;
+  sp.finished = true;
+  sp.deadline = null;
+  sp.pausedRemaining = null;
 }
 
 export function speakerNext(s: GameState, now: number, pickSeat?: number | null) {
@@ -55,6 +81,7 @@ export function speakerNext(s: GameState, now: number, pickSeat?: number | null)
     sp.current = sp.order[sp.idx] ?? null;
   }
   sp.pausedRemaining = null;
+  sp.finished = false;
   sp.deadline = sp.current !== null && sp.auto ? now + sp.durationSec * 1000 : null;
   if (sp.current === null) log(s, 'public', 'Mọi người đã nói xong.', now);
 }

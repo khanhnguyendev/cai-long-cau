@@ -166,12 +166,14 @@ export function SpeakerStage({ v }: { v: PublicView }) {
     );
   }
   const paused = sp.pausedRemaining !== null;
+  // the speaker tapped "Nói xong" (manual mode): quiet the mic until the GM calls the next one
+  const quiet = paused || !!sp.finished;
   return (
     <section className={cx(card, 'flex flex-col gap-4 xl:gap-6')} aria-live="polite">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div key={sp.current} className="tv-focus flex min-w-0 items-center gap-4 xl:gap-7">
           <span className="relative shrink-0">
-            <Face v={v} id={sp.current} className={cx('size-20 text-4xl sm:size-24 sm:text-5xl xl:size-32 xl:text-6xl', !paused && 'tv-ring')} />
+            <Face v={v} id={sp.current} className={cx('size-20 text-4xl sm:size-24 sm:text-5xl xl:size-32 xl:text-6xl', !quiet && 'tv-ring')} />
             <Mic className="absolute -bottom-1 -right-1 size-8 rounded-full bg-moon p-1.5 text-bg xl:size-11 xl:p-2" aria-hidden />
           </span>
           <div className="min-w-0">
@@ -179,14 +181,15 @@ export function SpeakerStage({ v }: { v: PublicView }) {
               {kind}
               {sp.kind !== 'defense' && <span className="tabular"> · đã nói {sp.done.length}/{v.aliveCount}</span>}
               {paused && <span className="text-warn"> · tạm dừng</span>}
+              {sp.finished && <span className="text-ok"> · đã nói xong</span>}
             </p>
             <p className="flex items-center gap-3 font-display text-4xl sm:text-5xl xl:gap-5 xl:text-7xl">
               <span className="min-w-0 truncate">{seatName(v, sp.current)}</span>
-              <Eq paused={paused} />
+              <Eq paused={quiet} />
             </p>
           </div>
         </div>
-        <Countdown deadline={sp.deadline} paused={sp.pausedRemaining} size="lg" label="Thời gian nói" />
+        {!sp.finished && <Countdown deadline={sp.deadline} paused={sp.pausedRemaining} size="lg" label="Thời gian nói" />}
       </div>
       <TimeBar deadline={sp.deadline} paused={sp.pausedRemaining} totalSec={sp.durationSec} />
       {sp.next !== null && (

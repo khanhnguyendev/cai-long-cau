@@ -30,6 +30,8 @@ export interface PublicSpeaking {
   pausedRemaining: number | null;
   durationSec: number;
   done: number[];
+  /** Manual mode: the current speaker said they are done; the GM calls the next one. */
+  finished: boolean;
 }
 
 export interface PublicVote {
@@ -163,6 +165,7 @@ export function projectPublic(s: GameState, audience: 'screen' | 'player', now: 
       pausedRemaining: sp.pausedRemaining,
       durationSec: sp.durationSec,
       done: sp.order.slice(0, Math.max(0, sp.idx)),
+      finished: !!sp.finished,
     };
   }
   let vote: PublicVote | null = null;

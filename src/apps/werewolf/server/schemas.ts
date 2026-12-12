@@ -73,6 +73,7 @@ export const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('start_day') }),
   z.object({ type: z.literal('speak_start'), kind: z.enum(['intro', 'debate']), auto: z.boolean() }),
   z.object({ type: z.literal('speaker_timer') }),
+  z.object({ type: z.literal('speaker_done') }),
   z.object({ type: z.literal('speaker_next'), seat: seatOrNull.optional() }),
   z.object({ type: z.literal('timer_pause') }),
   z.object({ type: z.literal('timer_resume') }),
@@ -100,7 +101,7 @@ export const actionSchema = z.discriminatedUnion('type', [
 ]);
 
 /** Actions a player device may send. Everything else is GM-only (also enforced in the engine). */
-export const PLAYER_ACTIONS = new Set(['set_ready', 'night_act', 'wolf_vote', 'peek', 'vote_cast', 'judge_signal', 'pending_resolve']);
+export const PLAYER_ACTIONS = new Set(['set_ready', 'night_act', 'wolf_vote', 'peek', 'vote_cast', 'judge_signal', 'pending_resolve', 'speaker_done']);
 
 export function parseAction(body: unknown): Action {
   const r = actionSchema.safeParse(body);
