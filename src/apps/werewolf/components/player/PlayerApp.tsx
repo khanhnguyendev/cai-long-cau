@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { BookOpen, Check, Hand, IdCard, MessageCircle, NotebookPen, Skull, Swords, Trophy, WifiOff } from 'lucide-react';
 import { api } from '@/platform/client/api';
+import { useAudioUnlock } from '@/platform/client/chime';
 import { ensureSession } from '@/platform/client/supabaseBrowser';
 import { useRoom } from '@/apps/werewolf/client/useRoom';
 import { WINNER_LABEL } from '@/apps/werewolf/engine/win';
@@ -30,6 +31,8 @@ export default function PlayerApp({ code }: { code: string }) {
 }
 
 function Player({ code }: { code: string }) {
+  // iPhone cannot vibrate: the speaking-turn chime needs audio unlocked by a first tap.
+  useAudioUnlock();
   const sp = useSearchParams();
   const demoSeat = sp.get('as') !== null ? Number(sp.get('as')) : null;
   const { view, error, act, refresh, connected, chatPing, online } = useRoom(code, 'player', demoSeat);

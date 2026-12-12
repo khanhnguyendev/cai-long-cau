@@ -64,6 +64,16 @@ async function ctx(kind: Kind, cookies: { name: string; value: string }[] = []):
   const c = await browser.newContext(kind === 'phone' ? PHONE : kind === 'tv' ? TV : kind === 'tablet' ? TABLET : DESKTOP);
   if (cookies.length) await c.addCookies(cookies.map((k) => ({ ...k, url: BASE })));
   // Hide the Next.js dev indicator; report page errors (they also show as "Issues" in dev).
+  // Count the notes the page starts playing (the speaking-turn chime), so the run can check it sounds.
+  await c.addInitScript(() => {
+    const w = window as unknown as { __clcNotes: number };
+    w.__clcNotes = 0;
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...a: Parameters<typeof start>) {
+      w.__clcNotes++;
+      return start.apply(this, a);
+    };
+  });
   await c.addInitScript(() => {
     const css = 'nextjs-portal{display:none!important}';
     const add = () => document.head?.appendChild(Object.assign(document.createElement('style'), { textContent: css }));
@@ -321,13 +331,17 @@ async function werewolf(admin: { name: string; value: string }): Promise<Section
   const order: number[] = st.day.speaking.order;
   const k = order.findIndex((id, i) => i > 0 && phoneOf(id));
   const speaker = k > 0 ? phoneOf(order[k])! : alivePlayer();
+  const notes = () => speaker.page.evaluate(() => (window as unknown as { __clcNotes: number }).__clcNotes);
   if (k > 0) {
     await gmAct({ type: 'speaker_next', seat: order[k - 1] });
-    await shot(speaker.page, 'speaking-next', 'Next in line: a short buzz and "Bạn nói tiếp theo"', { wait: 1200 });
+    await shot(speaker.page, 'speaking-next', 'Next in line: a short buzz and chime, "Bạn nói tiếp theo"', { wait: 1200 });
   }
+  const before = await notes();
   await gmAct({ type: 'speaker_next', seat: seatId(speaker.name) });
   await gmAct({ type: 'speaker_timer' });
-  await shot(speaker.page, 'speaking-turn', 'Your turn: the phone buzzes and takes over (big clock, "Nói xong")', { wait: 1500 });
+  await shot(speaker.page, 'speaking-turn', 'Your turn: buzz + chime (iPhone too), the phone takes over (big clock, "Nói xong")', { wait: 1500 });
+  const played = (await notes()) - before;
+  console.log(played >= 4 ? `  🔔 turn chime played (${played} notes)` : `  ⚠ no turn chime on the speaker's phone (${played} notes)`);
   await shot(tv, 'tv-speak', 'Speaking turns on the shared screen', { wait: 1200 });
   const doneBtn = speaker.page.getByRole('button', { name: 'Nói xong', exact: true });
   if (await doneBtn.isVisible()) {
@@ -335,6 +349,9 @@ async function werewolf(admin: { name: string; value: string }): Promise<Section
     await shot(speaker.page, 'speaking-done', 'After "Nói xong" (manual mode): the clock stops, the GM calls the next one', { wait: 1200 });
     await shot(gm, 'gm-speaker-done', 'GM: told the speaker is done, one tap to call the next', { full: true, wait: 1000 });
     await shot(tv, 'tv-speak-done', 'Shared screen: the speaker is done', { wait: 800 });
+    // After a reload nothing has been tapped yet, so the browser blocks sound: the card asks for a tap.
+    await speaker.page.reload();
+    await shot(speaker.page, 'speaking-sound-locked', 'After a reload: "tap to turn on the turn chime" (browsers need one tap first)', { wait: 2500 });
   } else console.log('  ! no "Nói xong" button on the speaker phone');
   await gmAct({ type: 'vote_start', kind: 'lynch' });
   st = await gmView();

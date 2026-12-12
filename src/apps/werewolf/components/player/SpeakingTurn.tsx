@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Hourglass, Mic, SkipForward } from 'lucide-react';
+import { BellRing, Check, ChevronDown, Hourglass, Mic, SkipForward, Volume2, VolumeX } from 'lucide-react';
+import { chime, setSoundEnabled, unlockAudio, useAudioReady } from '@/platform/client/chime';
 import type { PublicView } from '@/apps/werewolf/engine/projections';
 import { seatName } from '@/apps/werewolf/components/shared';
 import { TimeBar } from '@/apps/werewolf/components/screen/stages';
@@ -16,9 +17,10 @@ const HINT: Record<Speaking['kind'], string> = {
   defense: 'Thuyết phục mọi người tha cho bạn.',
 };
 
-/** Android buzzes; iPhone has no Vibration API and simply stays silent. */
-function buzz(pattern: number | number[]) {
-  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate?.(pattern);
+/** Android buzzes; iPhone has no Vibration API, so every phone also plays a chime (when unlocked and not muted). */
+function notify(kind: 'turn' | 'next') {
+  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate?.(kind === 'turn' ? [300, 120, 300] : 120);
+  chime(kind);
 }
 
 /** Identifies one turn, so a buzz or a dismissed overlay belongs to that turn only. */
@@ -54,6 +56,7 @@ export function SpeakingTurn({ v, me, onDone, busy }: { v: PublicView; me: numbe
   const nextUp = !!sp && !mine && sp.next === me;
   const key = sp ? turnKey(sp) : '';
   const [hidden, setHidden] = useState<string | null>(null);
+  const audio = useAudioReady();
 
   // Buzz once per turn, on the change only (not on reload or every update).
   const buzzed = useRef<string | null>(null);
@@ -67,7 +70,7 @@ export function SpeakingTurn({ v, me, onDone, busy }: { v: PublicView; me: numbe
     }
     if (!tag || buzzed.current === tag) return;
     buzzed.current = tag;
-    buzz(mine ? [300, 120, 300] : 120);
+    notify(mine ? 'turn' : 'next');
   }, [mine, nextUp, key]);
 
   if (!sp) return null;
@@ -79,7 +82,31 @@ export function SpeakingTurn({ v, me, onDone, busy }: { v: PublicView; me: numbe
         aria-live="polite"
         className={cx('rounded-2xl border p-4', mine ? 'border-moon bg-moon/10' : nextUp ? 'border-moon/50 bg-moon/5' : 'border-line bg-surface')}
       >
-        <p className="text-sm font-semibold text-muted">{KIND[sp.kind]}</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-semibold text-muted">{KIND[sp.kind]}</p>
+          <button
+            type="button"
+            aria-pressed={audio.enabled}
+            onClick={() => {
+              unlockAudio();
+              setSoundEnabled(!audio.enabled);
+            }}
+            className="-my-2 -mr-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-fg"
+          >
+            {audio.enabled ? <Volume2 className="size-4" aria-hidden /> : <VolumeX className="size-4" aria-hidden />}
+            {audio.enabled ? 'Âm báo bật' : 'Âm báo tắt'}
+          </button>
+        </div>
+        {audio.enabled && !audio.ready && sp.current !== null && (
+          <button
+            type="button"
+            onClick={() => unlockAudio()}
+            className="mt-2 flex w-full cursor-pointer items-center gap-2 rounded-xl bg-warn/12 px-3 py-2 text-left text-sm font-semibold text-warn"
+          >
+            <BellRing className="size-4 shrink-0" aria-hidden />
+            Chạm vào đây để bật âm báo khi đến lượt bạn nói
+          </button>
+        )}
         {sp.current === null ? (
           <p className="text-xl font-bold">Đã hết lượt nói.</p>
         ) : (
