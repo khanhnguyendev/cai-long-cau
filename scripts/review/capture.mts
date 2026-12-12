@@ -437,7 +437,17 @@ async function badminton(admin: { name: string; value: string }): Promise<Sectio
   await shot(anon, 'admin-signed-out', 'Admin while signed out: Google sign-in in place');
   const tab = (name: string) => a.getByRole('radio', { name }).or(a.getByRole('button', { name, exact: true })).first().click();
   await tab('Đội & VĐV');
-  await shot(a, 'admin-teams', 'Teams & players tab');
+  await shot(a, 'admin-teams', 'Teams & players tab: automatic draw on top, then the editor');
+  // Automatic draw: paste a demo list, answer how levels are ordered and how to split, preview, apply.
+  await a.fill('#bt-draw-list', Array.from({ length: 20 }, (_, i) => `VĐV ${i + 1}, ${(i % 5) + 1}`).join('\n'));
+  await a.getByRole('radio', { name: /Số càng lớn càng giỏi/ }).click();
+  await a.getByRole('radio', { name: /^Cân bằng/ }).click();
+  await a.getByRole('button', { name: 'Chia đội', exact: true }).click();
+  await a.getByRole('region', { name: 'Xem trước' }).waitFor();
+  await shot(a, 'admin-draw-full', 'Automatic draw: the two questions answered, then a balanced preview', { full: true });
+  await a.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+  await a.locator('dialog').getByRole('button', { name: 'Áp dụng' }).click();
+  await a.getByText('Đã áp dụng kết quả chia đội.').waitFor();
   await tab('Cấu hình');
   await shot(a, 'admin-config', 'Configuration tab: rules as JSON, with readable errors');
 

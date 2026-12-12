@@ -6,3 +6,4 @@ export * from './tie';
 export * from './standings';
 export * from './tournament';
 export * from './presets';
+export * from './draw';
