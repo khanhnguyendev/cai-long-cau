@@ -12,6 +12,8 @@ import {
   drawTeams,
   levelKind,
   parseRoster,
+  slotGenders,
+  splitsByGender,
   type DrawError,
   type DrawnTeam,
   type GroupMethod,
@@ -94,6 +96,14 @@ function Question({ n, title, hint, children }: { n: number; title: string; hint
   );
 }
 
+function Count({ got, need, label }: { got: number; need: number; label: string }) {
+  return (
+    <span className={cx('rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums transition-colors duration-150', got === need ? 'bg-ok/15 text-ok' : 'bg-surface-2 text-muted ring-1 ring-inset ring-line')}>
+      {label}
+    </span>
+  );
+}
+
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
 export function DrawTeams({ s, send }: { s: TournamentState; send: Send }) {
@@ -111,12 +121,20 @@ export function DrawTeams({ s, send }: { s: TournamentState; send: Send }) {
   const [method, setMethod] = useState<TeamMethod | null>(null);
   const [slotMethod, setSlotMethod] = useState<SlotMethod>('by_level');
   const [groupMethod, setGroupMethod] = useState<GroupMethod>('balanced');
+  const [genderMode, setGenderMode] = useState<'split' | 'ignore'>('split');
   const [seed, setSeed] = useState<number | null>(null);
 
   const entries = useMemo(() => parseRoster(text), [text]);
   const kind = levelKind(entries);
   const nums = entries.map((e) => Number(e.level?.replace(',', '.'))).filter((x) => Number.isFinite(x));
 
+  const slotG = useMemo(() => slotGenders(slots, config.tieFormats), [slots, config.tieFormats]);
+  const gendered = splitsByGender(slotG);
+  const bySex = gendered && genderMode === 'split';
+  const menSlots = slots.filter((x) => slotG[x] === 'M');
+  const womenSlots = slots.filter((x) => slotG[x] === 'F');
+  const nMen = entries.filter((e) => e.gender === 'M').length;
+  const nWomen = entries.filter((e) => e.gender === 'F').length;
   const groupStages = config.stages.filter((x) => x.type === 'groups');
   const seeded = config.stages.some((x) => x.type === 'knockout' && x.entrants.every((e) => 'team' in e));
   const fmt = config.tieFormats[config.stages[0].tieFormat];
@@ -130,7 +148,7 @@ export function DrawTeams({ s, send }: { s: TournamentState; send: Send }) {
   const draw = useMemo(() => {
     if (!ready || seed === null) return null;
     const effective: TeamMethod = chosenOrder === 'none' ? 'random' : method!;
-    const r = drawTeams({ entries, order: chosenOrder!, teams: nTeams, slots, method: effective, slotMethod, seed });
+    const r = drawTeams({ entries, order: chosenOrder!, teams: nTeams, slots, method: effective, slotMethod, seed, slotGender: bySex ? slotG : undefined });
     if (!r.ok) return r;
     let teams: DrawnTeam[] = r.teams;
     // a knockout seeded by team order: strongest team first (seed 1)
@@ -139,7 +157,7 @@ export function DrawTeams({ s, send }: { s: TournamentState; send: Send }) {
       groupMethod === 'keep' ? null : drawGroups(teams.map((x) => x.strength), g.type === 'groups' ? g.groups.map((x) => x.teams.length) : [], effective === 'random' ? 'random' : (groupMethod as 'balanced' | 'random'), seed + gi + 1),
     );
     return { ok: true as const, teams, groups };
-  }, [ready, seed, chosenOrder, method, entries, nTeams, slots, slotMethod, seeded, groupStages, groupMethod]);
+  }, [ready, seed, chosenOrder, method, entries, nTeams, slots, slotMethod, seeded, groupStages, groupMethod, bySex, slotG]);
 
   const errText = (e: DrawError) => t(`draw.err.${e.code}` as MessageKey, e as unknown as Record<string, string | number>);
   const numeric = chosenOrder === 'high_best' || chosenOrder === 'low_best';
@@ -171,27 +189,24 @@ export function DrawTeams({ s, send }: { s: TournamentState; send: Send }) {
       <div className="space-y-6">
         <p className="text-sm text-muted">{t('draw.intro')}</p>
 
-        <Field id="bt-draw-list" label={t('draw.list')} hint={t('draw.listHint', { need, teams: nTeams, slots: slots.length })}>
-          <div className="relative">
+        <Field id="bt-draw-list" label={t('draw.list')} hint={t('draw.listHint', { need, teams: nTeams, slots: slots.length }) + (gendered ? ' ' + t('draw.listHintSex') : '')}>
+          <div>
             <textarea
               id="bt-draw-list"
               className={cx(inputCls, 'min-h-44 py-3 font-mono text-sm leading-relaxed')}
               value={text}
               spellCheck={false}
-              placeholder={'Đạt, 5\nMinh, 4\nHùng, 4\n…'}
+              placeholder={gendered ? 'Đạt, 5, nam\nLan, 4, nữ\nHùng, 4, nam\n…' : 'Đạt, 5\nMinh, 4\nHùng, 4\n…'}
               onChange={(e) => {
                 setText(e.target.value.slice(0, 20_000));
                 setSeed(null);
               }}
             />
-            <span
-              className={cx(
-                'pointer-events-none absolute bottom-2 right-3 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums',
-                entries.length === need ? 'bg-ok/15 text-ok' : 'bg-surface-2 text-muted',
-              )}
-            >
-              {t('draw.count', { got: entries.length, need })}
-            </span>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1.5" aria-live="polite">
+            <Count got={entries.length} need={need} label={t('draw.count', { got: entries.length, need })} />
+            {bySex && <Count got={nMen} need={nTeams * menSlots.length} label={t('draw.countMen', { got: nMen, need: nTeams * menSlots.length })} />}
+            {bySex && <Count got={nWomen} need={nTeams * womenSlots.length} label={t('draw.countWomen', { got: nWomen, need: nTeams * womenSlots.length })} />}
           </div>
         </Field>
 
@@ -226,8 +241,22 @@ export function DrawTeams({ s, send }: { s: TournamentState; send: Send }) {
           />
         </Question>
 
+        {gendered && (
+          <Question n={3} title={t('draw.qSex')} hint={t('draw.qSexHint', { men: menSlots.join(', '), women: womenSlots.join(', ') })}>
+            <Segmented
+              label={t('draw.qSex')}
+              value={genderMode}
+              onChange={setGenderMode}
+              options={[
+                { value: 'split', label: t('draw.sex.split') },
+                { value: 'ignore', label: t('draw.sex.ignore') },
+              ]}
+            />
+          </Question>
+        )}
+
         {slots.length > 1 && (
-          <Question n={3} title={t('draw.q3', { first: slots[0], last: slots[slots.length - 1] })} hint={t('draw.slotHint', { first: slots[0], matches })}>
+          <Question n={gendered ? 4 : 3} title={t('draw.q3', { first: slots[0], last: slots[slots.length - 1] })} hint={t('draw.slotHint', { first: slots[0], matches })}>
             <Segmented
               label={t('draw.q3', { first: slots[0], last: slots[slots.length - 1] })}
               value={slotMethod}
@@ -241,7 +270,7 @@ export function DrawTeams({ s, send }: { s: TournamentState; send: Send }) {
         )}
 
         {groupStages.length > 0 && (
-          <Question n={slots.length > 1 ? 4 : 3} title={t('draw.q4')}>
+          <Question n={3 + (gendered ? 1 : 0) + (slots.length > 1 ? 1 : 0)} title={t('draw.q4')} hint={t('draw.q4Hint')}>
             <Segmented
               label={t('draw.q4')}
               value={groupMethod}

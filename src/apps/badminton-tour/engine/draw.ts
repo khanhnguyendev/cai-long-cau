@@ -5,6 +5,8 @@
  *      list is already sorted, or no levels at all);
  *   2. how to split (balanced totals, one player from each level tier per team, or fully random),
  *      plus where players go in the slots and how teams are drawn into groups.
+ * An optional gender column ("nam" / "nữ") splits men and women when the tournament has men's
+ * and women's slots (read from the disciplines each slot plays).
  * Pure module: no I/O. Every draw takes a seed, so "draw again" is a new seed and a draw can be
  * reproduced in tests.
  */
@@ -14,10 +16,14 @@ export type TeamMethod = 'balanced' | 'tiers' | 'random';
 export type SlotMethod = 'by_level' | 'random';
 export type GroupMethod = 'balanced' | 'random' | 'keep';
 
+export type Gender = 'M' | 'F';
+
 export interface RosterEntry {
   name: string;
   /** Raw level as typed, or null when the line had none. */
   level: string | null;
+  /** From an optional "nam" / "nữ" column. */
+  gender?: Gender | null;
   /** 1-based line in the pasted text, for messages. */
   line: number;
 }
@@ -28,6 +34,9 @@ export type LevelKind = 'number' | 'letter' | 'mixed' | 'none';
 const SEP = /\s*(?:\t|,|;|\||\s-\s)\s*/;
 const NUMBER = /^[+-]?\d+(?:[.,]\d+)?$/;
 const LETTER = /^[A-Za-z][+-]?$/;
+const MALE = /^(nam|male|man|men|boy|trai|♂)$/i;
+const FEMALE = /^(nữ|nu|female|woman|women|girl|gái|gai|♀)$/i;
+const genderOf = (s: string): Gender | null => (MALE.test(s) ? 'M' : FEMALE.test(s.normalize('NFC')) ? 'F' : null);
 
 /**
  * One player per line: "Name, level" (tab, comma, semicolon, "|" or " - " separate them), or
@@ -40,17 +49,44 @@ export function parseRoster(text: string): RosterEntry[] {
     const s = raw.replace(/^\s*(?:\d+[.)]\s+|[-•*]\s+)/, '').trim();
     if (!s) return;
     const parts = s.split(SEP).filter(Boolean);
+    // the gender column may sit before or after the level: "Lan, 3, nữ" or "Lan, nữ, 3"
+    let gender: Gender | null = null;
+    for (const at of [parts.length - 1, parts.length - 2]) {
+      if (at >= 1 && gender === null && genderOf(parts[at])) {
+        gender = genderOf(parts[at]);
+        parts.splice(at, 1);
+      }
+    }
     if (parts.length >= 2) {
       const level = parts[parts.length - 1];
-      out.push({ name: parts.slice(0, -1).join(' ').trim(), level, line: i + 1 });
+      out.push({ name: parts.slice(0, -1).join(' ').trim(), level, gender, line: i + 1 });
       return;
     }
-    const m = /^(.*\S)\s+([+-]?\d+(?:[.,]\d+)?)$/.exec(s);
-    if (m) out.push({ name: m[1], level: m[2], line: i + 1 });
-    else out.push({ name: s, level: null, line: i + 1 });
+    const rest = parts[0] ?? s;
+    const m = /^(.*\S)\s+([+-]?\d+(?:[.,]\d+)?)$/.exec(rest);
+    if (m) out.push({ name: m[1], level: m[2], gender, line: i + 1 });
+    else out.push({ name: rest, level: null, gender, line: i + 1 });
   });
   return out;
 }
+
+/**
+ * Which gender each slot is for, from the disciplines it plays in every tie format: men's
+ * singles/doubles → M, women's → F, only mixed doubles (or a captain's pick) → null.
+ */
+export function slotGenders(slots: string[], tieFormats: Record<string, { matches: { discipline: string; lineup: { slots: string[] } | { pick: 'captain'; players: number } }[] }>): Record<string, Gender | null> {
+  const out: Record<string, Gender | null> = Object.fromEntries(slots.map((x) => [x, null]));
+  for (const f of Object.values(tieFormats))
+    for (const m of f.matches) {
+      if (!('slots' in m.lineup)) continue;
+      const g: Gender | null = m.discipline === 'MS' || m.discipline === 'MD' ? 'M' : m.discipline === 'WS' || m.discipline === 'WD' ? 'F' : null;
+      if (g) for (const x of m.lineup.slots) out[x] = g;
+    }
+  return out;
+}
+
+/** Men's and women's slots both exist: only then does a gender column change the draw. */
+export const splitsByGender = (g: Record<string, Gender | null>) => Object.values(g).includes('M') && Object.values(g).includes('F');
 
 export function levelKind(entries: RosterEntry[]): LevelKind {
   const levels = entries.map((e) => e.level).filter((l): l is string => l !== null);
@@ -117,6 +153,8 @@ export interface DrawInput {
   method: TeamMethod;
   slotMethod: SlotMethod;
   seed: number;
+  /** Slot genders (see slotGenders). Given → men fill men's slots and women fill women's slots. */
+  slotGender?: Record<string, Gender | null>;
 }
 
 export interface DrawnTeam {
@@ -128,7 +166,12 @@ export interface DrawnTeam {
   strength: number;
 }
 
-export type DrawError = StrengthError | { code: 'wrong_count'; need: number; got: number } | { code: 'duplicate_name'; line: number; name: string };
+export type DrawError =
+  | StrengthError
+  | { code: 'wrong_count'; need: number; got: number }
+  | { code: 'duplicate_name'; line: number; name: string }
+  | { code: 'gender_missing'; line: number }
+  | { code: 'gender_count_M' | 'gender_count_F'; need: number; got: number };
 
 export type DrawResult = { ok: true; teams: DrawnTeam[] } | { ok: false; error: DrawError };
 
@@ -148,7 +191,7 @@ const spread = (totals: number[]) => {
  * random shuffles the slots inside each team.
  */
 export function drawTeams(input: DrawInput): DrawResult {
-  const { entries, teams: n, slots, method, slotMethod } = input;
+  const { entries, teams: n, slots, method } = input;
   const need = n * slots.length;
   if (entries.length !== need) return { ok: false, error: { code: 'wrong_count', need, got: entries.length } };
   const seen = new Map<string, number>();
@@ -161,14 +204,62 @@ export function drawTeams(input: DrawInput): DrawResult {
   if (!st.ok) return st;
   const values = st.values;
   const rand = rng(input.seed);
+  const all = entries.map((_, i) => i);
+
+  if (!input.slotGender || !splitsByGender(input.slotGender)) {
+    return { ok: true, teams: shuffle(drawPool(all, slots, values, input, rand), rand) };
+  }
+
+  // Men's slots from the men, women's slots from the women; slots for anyone (mixed only) take
+  // the players left over once those are filled.
+  const g = input.slotGender;
+  const missing = entries.find((e) => !e.gender);
+  if (missing) return { ok: false, error: { code: 'gender_missing', line: missing.line } };
+  const pools: { slots: string[]; ids: number[] }[] = [];
+  const spare: number[] = [];
+  for (const sex of ['M', 'F'] as const) {
+    const sl = slots.filter((x) => g[x] === sex);
+    const ids = shuffle(all.filter((i) => entries[i].gender === sex), rand);
+    if (ids.length < n * sl.length) return { ok: false, error: { code: sex === 'M' ? 'gender_count_M' : 'gender_count_F', need: n * sl.length, got: ids.length } };
+    // keep the strongest for the gendered slots; the rest may play a mixed-only slot
+    const kept = ids.sort((x, y) => values[y] - values[x]).slice(0, n * sl.length);
+    spare.push(...ids.filter((i) => !kept.includes(i)));
+    pools.push({ slots: sl, ids: kept });
+  }
+  const free = slots.filter((x) => g[x] === null);
+  if (free.length) pools.push({ slots: free, ids: spare });
+
+  // Draw each pool, then pair the pools' teams strongest with weakest to even out the totals.
+  let teams = drawPool(pools[0].ids, pools[0].slots, values, input, rand);
+  for (const pool of pools.slice(1)) {
+    const next = drawPool(pool.ids, pool.slots, values, input, rand).sort((a, b) => a.strength - b.strength);
+    const mine = method === 'random' ? shuffle(teams, rand) : [...teams].sort((a, b) => b.strength - a.strength);
+    teams = mine.map((t, k) => ({
+      players: { ...t.players, ...next[k].players },
+      levels: { ...t.levels, ...next[k].levels },
+      strength: t.strength + next[k].strength,
+    }));
+  }
+  // slot order of the config
+  teams = teams.map((t) => ({
+    players: Object.fromEntries(slots.map((x) => [x, t.players[x]])),
+    levels: Object.fromEntries(slots.map((x) => [x, t.levels[x]])),
+    strength: t.strength,
+  }));
+  return { ok: true, teams: shuffle(teams, rand) };
+}
+
+/** One pool of players into n teams over the given slots (see drawTeams). */
+function drawPool(pool: number[], slots: string[], values: number[], input: DrawInput, rand: () => number): DrawnTeam[] {
+  const { entries, teams: n, method, slotMethod } = input;
 
   // members[team] = entry indices
   let members: number[][];
   if (method === 'random' || input.order === 'none') {
-    const all = shuffle(entries.map((_, i) => i), rand);
+    const all = shuffle(pool, rand);
     members = Array.from({ length: n }, (_, t) => all.slice(t * slots.length, (t + 1) * slots.length));
   } else {
-    const sorted = byStrength(values, rand);
+    const sorted = shuffle(pool, rand).sort((x, y) => values[y] - values[x]);
     const tiers = Array.from({ length: slots.length }, (_, k) => shuffle(sorted.slice(k * n, (k + 1) * n), rand));
     members = Array.from({ length: n }, (_, t) => tiers.map((tier) => tier[t]));
     if (method === 'balanced') {
@@ -198,7 +289,7 @@ export function drawTeams(input: DrawInput): DrawResult {
     });
     return { players, levels, strength: ids.reduce((a, i) => a + values[i], 0) };
   });
-  return { ok: true, teams: shuffle(out, rand) };
+  return out;
 }
 
 /**

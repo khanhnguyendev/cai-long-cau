@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { drawGroups, drawTeams, levelKind, parseRoster, strengths, type RosterEntry } from '../draw';
+import { drawGroups, drawTeams, levelKind, parseRoster, slotGenders, splitsByGender, strengths, type RosterEntry } from '../draw';
+import { presetConfig } from '../presets';
+import { mustParseConfig } from '../config';
 
 const SLOTS = ['A', 'B', 'C', 'D', 'E'];
 const roster = (levels: (string | null)[]): RosterEntry[] => levels.map((level, i) => ({ name: `P${i + 1}`, level, line: i + 1 }));
@@ -122,5 +124,59 @@ describe('drawGroups', () => {
     const g = drawGroups([7, 6, 5, 4, 3, 2, 1], [4, 3], 'balanced', 2);
     expect(g.map((x) => x.length)).toEqual([4, 3]);
     expect(new Set(g.flat()).size).toBe(7);
+  });
+});
+
+describe('gender column', () => {
+  it('parses nam / nữ before or after the level, and alone', () => {
+    const r = parseRoster(['Lan, 3, nữ', 'Hùng, Nam, 4', 'Mai - nu', 'Tú 5, nam', 'Nguyễn Văn Nam, 2'].join('\n'));
+    expect(r.map((e) => [e.name, e.level, e.gender])).toEqual([
+      ['Lan', '3', 'F'],
+      ['Hùng', '4', 'M'],
+      ['Mai', null, 'F'],
+      ['Tú', '5', 'M'],
+      ['Nguyễn Văn Nam', '2', null],
+    ]);
+  });
+
+  it('reads slot genders from the disciplines', () => {
+    const mixed = mustParseConfig(presetConfig('groups-6-semis'));
+    expect(slotGenders(mixed.slots, mixed.tieFormats)).toEqual({ M1: 'M', M2: 'M', W1: 'F', W2: 'F' });
+    const clc = mustParseConfig(presetConfig('cai-long-cau-2026'));
+    expect(splitsByGender(slotGenders(clc.slots, clc.tieFormats))).toBe(false);
+  });
+
+  const SL = ['M1', 'M2', 'W1', 'W2'];
+  const G = { M1: 'M', M2: 'M', W1: 'F', W2: 'F' } as const;
+  const people = (nM: number, nF: number): RosterEntry[] => [
+    ...Array.from({ length: nM }, (_, i) => ({ name: `Nam${i}`, level: String((i % 4) + 1), gender: 'M' as const, line: i + 1 })),
+    ...Array.from({ length: nF }, (_, i) => ({ name: `Nu${i}`, level: String((i % 4) + 1), gender: 'F' as const, line: nM + i + 1 })),
+  ];
+
+  it("men fill men's slots and women fill women's slots, in every method", () => {
+    for (const method of ['balanced', 'tiers', 'random'] as const)
+      for (let seed = 1; seed <= 10; seed++) {
+        const r = drawTeams({ entries: people(12, 12), order: 'high_best', teams: 6, slots: SL, method, slotMethod: 'by_level', seed, slotGender: G });
+        if (!r.ok) throw new Error(r.error.code);
+        for (const t of r.teams) {
+          expect(t.players.M1.startsWith('Nam') && t.players.M2.startsWith('Nam')).toBe(true);
+          expect(t.players.W1.startsWith('Nu') && t.players.W2.startsWith('Nu')).toBe(true);
+        }
+        expect(new Set(r.teams.flatMap((t) => Object.values(t.players))).size).toBe(24);
+      }
+  });
+
+  it("balanced pairs the men's and women's halves so totals stay close", () => {
+    const r = drawTeams({ entries: people(12, 12), order: 'high_best', teams: 6, slots: SL, method: 'balanced', slotMethod: 'by_level', seed: 5, slotGender: G });
+    if (!r.ok) throw new Error(r.error.code);
+    const s = r.teams.map((t) => t.strength);
+    expect(Math.max(...s) - Math.min(...s)).toBeLessThanOrEqual(2);
+  });
+
+  it('reports a missing gender and wrong counts', () => {
+    const e = people(12, 12);
+    e[3] = { ...e[3], gender: null };
+    expect(drawTeams({ entries: e, order: 'high_best', teams: 6, slots: SL, method: 'random', slotMethod: 'random', seed: 1, slotGender: G })).toEqual({ ok: false, error: { code: 'gender_missing', line: 4 } });
+    expect(drawTeams({ entries: people(10, 14), order: 'high_best', teams: 6, slots: SL, method: 'random', slotMethod: 'random', seed: 1, slotGender: G })).toEqual({ ok: false, error: { code: 'gender_count_M', need: 12, got: 10 } });
   });
 });
