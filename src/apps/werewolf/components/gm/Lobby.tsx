@@ -5,7 +5,7 @@ import { deckSize, suggestDeck, wolfCount, type Deck } from '@/apps/werewolf/eng
 import type { GMView } from '@/apps/werewolf/engine/projections';
 import { ACTOR_CARD_OPTIONS, PRESET_ROLES, ROLES, ROLE_ORDER, type DeckPreset } from '@/apps/werewolf/engine/roles';
 import type { RoleId } from '@/apps/werewolf/engine/types';
-import { Alert, Button, Card, OfflineDot, Segmented, cx, inputCls, useConfirm } from '@/platform/ui/ui';
+import { Alert, Button, Card, OfflineDot, Segmented, SwitchRow, cx, inputCls, useConfirm } from '@/platform/ui/ui';
 import { RoleChip } from '@/apps/werewolf/components/roleUi';
 import type { GmAct } from './GMApp';
 
@@ -36,6 +36,14 @@ export function Lobby({ g, act, code, online }: { g: GMView; act: GmAct; code: s
           {n < 6 ? `Cần thêm ${6 - n} người (tối thiểu 6)` : readyCount === n ? 'Tất cả đã sẵn sàng' : `${readyCount}/${n} sẵn sàng`}
         </p>
         <p className="mb-3 text-sm text-muted">Người chơi vào bằng mã <b className="text-fg">{code}</b> hoặc quét QR trên màn hình chung. Thứ tự dưới đây là thứ tự chỗ ngồi (theo chiều kim đồng hồ).</p>
+        <div className="mb-3 rounded-xl border border-line px-3">
+          <SwitchRow
+            label="Khóa phòng"
+            desc={s.locked ? 'Không ai vào thêm được, phòng cũng không hiện trên trang chủ nữa.' : 'Đủ người rồi thì khóa lại để người lạ không vào được.'}
+            checked={!!s.locked}
+            onChange={(locked) => act({ type: 'set_locked', locked })}
+          />
+        </div>
         <ul className="space-y-1.5">
           {s.seats.map((p, i) => (
             <li key={p.id} className="flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-1.5">
@@ -62,7 +70,7 @@ export function Lobby({ g, act, code, online }: { g: GMView; act: GmAct; code: s
               <button type="button" aria-label={`Đưa ${p.name} xuống`} className="grid size-10 cursor-pointer place-items-center rounded-2xl hover:bg-surface-3" onClick={() => act({ type: 'move_seat', seat: p.id, dir: 1 })}>
                 <ArrowDown className="size-4" aria-hidden />
               </button>
-              <button type="button" aria-label={`Xóa ${p.name}`} className="grid size-10 cursor-pointer place-items-center rounded-2xl text-danger-fg hover:bg-surface-3" onClick={async () => (await ask({ title: `Xóa ${p.name} khỏi phòng?`, confirmLabel: 'Xóa', danger: true })) && act({ type: 'remove_seat', seat: p.id })}>
+              <button type="button" aria-label={`Xóa ${p.name}`} className="grid size-10 cursor-pointer place-items-center rounded-2xl text-danger-fg hover:bg-surface-3" onClick={async () => (await ask({ title: `Xóa ${p.name} khỏi phòng?`, message: p.bot ? undefined : 'Điện thoại này sẽ không vào lại được phòng, kể cả khi đổi tên.', confirmLabel: 'Xóa', danger: true })) && act({ type: 'remove_seat', seat: p.id })}>
                 <Trash2 className="size-4" aria-hidden />
               </button>
             </li>

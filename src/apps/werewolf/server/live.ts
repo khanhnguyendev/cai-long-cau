@@ -13,25 +13,27 @@ interface Row {
   night: number | null;
   day: number | null;
   seats: unknown[] | null;
+  locked: boolean | null;
 }
 
 /**
  * Open Ma Sói rooms for the hub. Public on purpose: the GM can remove a stranger who joins.
  * Only the code, phase and player count leave the server, never the state (roles are in it).
- * Demo rooms (bots only) are left out.
+ * Demo rooms (bots only) and rooms the GM locked are left out.
  */
 export async function liveRooms(now = Date.now()): Promise<LiveItem[]> {
   const since = new Date(now - ACTIVE_MS).toISOString();
   const { data, error } = await supabaseAdmin()
     .from(T.rooms)
-    .select('code, last_activity_at, phase:state->>phase, night:state->nightNum, day:state->dayNum, seats:state->seats')
+    .select('code, last_activity_at, phase:state->>phase, night:state->nightNum, day:state->dayNum, seats:state->seats, locked:state->locked')
     .eq('is_demo', false)
     .gte('last_activity_at', since)
     .order('last_activity_at', { ascending: false })
     .limit(6);
   if (error) throw new Error(error.message);
   return ((data ?? []) as unknown as Row[])
-    .filter((r) => r.phase && r.phase !== 'end')
+    // a room the GM locked is private: nobody new can join, so it is not advertised either
+    .filter((r) => r.phase && r.phase !== 'end' && r.locked !== true)
     .map((r) => {
       const players = Array.isArray(r.seats) ? r.seats.length : 0;
       const lobby = r.phase === 'lobby';

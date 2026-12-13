@@ -95,6 +95,7 @@ export type Action =
   | { type: 'add_seat'; name: string; bot?: boolean } // server: player join
   | { type: 'rename_seat'; seat: number; name: string }
   | { type: 'remove_seat'; seat: number }
+  | { type: 'set_locked'; locked: boolean }
   | { type: 'move_seat'; seat: number; dir: -1 | 1 }
   | { type: 'set_deck'; deck: Deck }
   | { type: 'update_settings'; patch: Partial<Settings> }
@@ -130,7 +131,7 @@ export type Action =
   | { type: 'tick' };
 
 const GM_ONLY = new Set<Action['type']>([
-  'rename_seat', 'remove_seat', 'move_seat', 'set_deck', 'update_settings', 'deal', 'restart', 'night_submit', 'night_skip',
+  'rename_seat', 'remove_seat', 'set_locked', 'move_seat', 'set_deck', 'update_settings', 'deal', 'restart', 'night_submit', 'night_skip',
   'start_day', 'speak_start', 'speaker_timer', 'speaker_next', 'timer_pause', 'timer_resume', 'timer_add', 'vote_start',
   'vote_close', 'defense_end', 'start_night', 'gm_kill', 'recap_set',
 ]);
@@ -189,6 +190,9 @@ function dispatch(s: GameState, a: Action, actor: Actor, now: number, rng: Rng):
       if (s.phase !== 'lobby') fail('Chỉ xóa được ở phòng chờ.');
       s.seats = s.seats.filter((p) => p.id !== a.seat);
       return;
+    case 'set_locked':
+      s.locked = a.locked;
+      return;
     case 'move_seat': {
       if (s.phase !== 'lobby') fail('Chỉ đổi chỗ được ở phòng chờ.');
       const i = s.seats.findIndex((p) => p.id === a.seat);
@@ -218,7 +222,7 @@ function dispatch(s: GameState, a: Action, actor: Actor, now: number, rng: Rng):
     case 'restart': {
       const seats = s.seats.map((p) => ({ id: p.id, name: p.name, bot: p.bot, ready: !!p.bot, role: null, originalRole: null, alive: true, wolfSide: false }));
       const fresh = createGame(s.settings);
-      Object.assign(s, fresh, { seats, deck: s.deck, nextSeatId: s.nextSeatId });
+      Object.assign(s, fresh, { seats, deck: s.deck, nextSeatId: s.nextSeatId, locked: s.locked });
       return;
     }
 

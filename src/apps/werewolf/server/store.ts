@@ -79,11 +79,15 @@ export async function resolveCaller(room: RoomRow, uid: string, as: string | nul
   // player
   const p = mine.find((m) => m.kind === 'player');
   if (p && p.seat_id !== null) return { kind: 'player', uid, seat: p.seat_id, demo: false };
+  if (p) throw new HttpError(403, KICKED);
   if (isGm && room.is_demo && seat !== null && room.state.seats.some((x) => x.id === seat && x.bot)) {
     return { kind: 'player', uid, seat, demo: true };
   }
   throw new HttpError(403, 'Thiết bị này chưa có chỗ trong phòng.');
 }
+
+/** A player row without a seat marks a device the GM removed: it may not join again. */
+export const KICKED = 'Quản trò đã mời bạn ra khỏi phòng này.';
 
 export function actorOf(c: Caller): Actor {
   if (c.kind === 'gm') return { kind: 'gm' };

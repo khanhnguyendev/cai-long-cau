@@ -32,7 +32,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ code: s
 
     const res = await mutate(code, action, actorOf(caller));
     if (!res.error && res.changed && action.type === 'remove_seat') {
-      await supabaseAdmin().from(T.members).delete().eq('room_id', room.id).eq('seat_id', action.seat);
+      // Keep the device's row without a seat: the join route then refuses it (no rejoining as a new name).
+      // A seat nobody holds yet (uid null: pending rejoin code) has nothing to block and goes away.
+      const db = supabaseAdmin();
+      await db.from(T.members).delete().eq('room_id', room.id).eq('seat_id', action.seat).is('uid', null);
+      await db.from(T.members).update({ seat_id: null, rejoin_code_hash: null, rejoin_expires_at: null }).eq('room_id', room.id).eq('seat_id', action.seat);
     }
     return json({ ok: !res.error && !res.warnings, error: res.error, warnings: res.warnings, view: viewFor(res.room, caller) });
   });

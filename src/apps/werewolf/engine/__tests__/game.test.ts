@@ -356,6 +356,18 @@ describe('rules', () => {
     expect(g.s.day!.stage).toBe('confirm_vote');
   });
 
+  it('set_locked: GM only, shown to the screen, kept across a restart', () => {
+    const g = new Sim();
+    expect(g.err({ type: 'set_locked', locked: true }, P(g.id('An')))).toContain('quản trò');
+    g.ok({ type: 'set_locked', locked: true });
+    expect(projectPublic(g.s, 'screen', g.now).locked).toBe(true);
+    g.dealAs([...ROLES8]);
+    g.ok({ type: 'restart' });
+    expect(g.s.locked).toBe(true);
+    g.ok({ type: 'set_locked', locked: false });
+    expect(projectPublic(g.s, 'screen', g.now).locked).toBe(false);
+  });
+
   it('players cannot do GM actions or act out of turn', () => {
     const g = new Sim({ nightMode: 'auto' });
     g.dealAs([...ROLES8]);
