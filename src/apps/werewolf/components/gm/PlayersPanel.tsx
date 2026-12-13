@@ -5,8 +5,9 @@ import { api } from '@/platform/client/api';
 import type { GMView } from '@/apps/werewolf/engine/projections';
 import { Alert, Button, Card, NoVoteChip, OfflineDot } from '@/platform/ui/ui';
 import { RoleChip } from '@/apps/werewolf/components/roleUi';
+import { phoneOf, type Presence } from '@/apps/werewolf/client/useRoom';
 
-export function PlayersPanel({ g, code, online, isDemo }: { g: GMView; code: string; online: Set<string>; isDemo: boolean }) {
+export function PlayersPanel({ g, code, presence, isDemo }: { g: GMView; code: string; presence: Presence; isDemo: boolean }) {
   const s = g.state;
   const [issued, setIssued] = useState<{ seat: number; code: string; exp: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -27,7 +28,7 @@ export function PlayersPanel({ g, code, online, isDemo }: { g: GMView; code: str
               {p.infected && <span className="text-xs text-wolf">bị lây</span>}
               {p.charmed && <span className="text-xs text-solo">bị mê hoặc</span>}
               {p.idiotRevealed && <NoVoteChip />}
-              {!p.bot && <OfflineDot offline={!online.has(`p:${p.id}`)} />}
+              {!p.bot && p.alive && <OfflineDot {...phoneOf(presence, p.id)} />}
               <span className="ml-auto flex gap-1">
                 {isDemo && p.bot && (
                   <a className="inline-flex min-h-10 items-center gap-1 rounded-xl px-2 text-sm font-semibold text-moon" href={`/werewolf/r/${code}/play?as=${p.id}`} target="_blank" rel="noreferrer">

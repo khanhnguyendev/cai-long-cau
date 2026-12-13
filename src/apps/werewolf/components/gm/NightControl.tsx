@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { Bot, Check, ChevronRight, Circle, SkipForward } from 'lucide-react';
 import type { GMView } from '@/apps/werewolf/engine/projections';
 import { STEP_LABEL, STEP_SCRIPT } from '@/apps/werewolf/engine/night';
-import { Alert, Button, Card, Countdown, cx } from '@/platform/ui/ui';
+import { Alert, Button, Card, Countdown, OfflineDot, cx } from '@/platform/ui/ui';
+import { phoneOf, type Presence } from '@/apps/werewolf/client/useRoom';
 import type { GmAct } from './GMApp';
 import { StepForm } from './StepForm';
 
-export function NightControl({ g, act, isDemo }: { g: GMView; act: GmAct; isDemo: boolean }) {
+export function NightControl({ g, act, isDemo, presence }: { g: GMView; act: GmAct; isDemo: boolean; presence: Presence }) {
   const s = g.state;
   const night = s.night!;
   const step = night.steps[night.idx];
@@ -31,6 +32,9 @@ export function NightControl({ g, act, isDemo }: { g: GMView; act: GmAct; isDemo
   };
 
   if (!step) return <Card title={`Đêm ${night.n}`}>Đang tính kết quả…</Card>;
+  const phone = (id: number) => phoneOf(presence, id, s.seats.find((p) => p.id === id)?.bot);
+  // players who must act now but whose phone will not show the prompt: the GM may have to wake them or act for them
+  const unreachable = step.done ? [] : step.actors.filter((id) => phone(id).offline || phone(id).away);
   const script = STEP_SCRIPT[step.key];
   const big = s.settings.scriptLargeText;
 
@@ -78,13 +82,25 @@ export function NightControl({ g, act, isDemo }: { g: GMView; act: GmAct; isDemo
                 'Bước mồi giả (vai đã chết / không có) — sẽ tự kết thúc.'
               )}
             </p>
+            {unreachable.length > 0 && step.key !== 'wolves' && (
+              <ul className="space-y-1 rounded-xl border border-warn/40 bg-warn/10 p-2 text-sm" aria-label="Điện thoại chưa sẵn sàng">
+                {unreachable.map((id) => (
+                  <li key={id} className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold">{s.seats.find((p) => p.id === id)?.name}</span>
+                    <OfflineDot {...phone(id)} />
+                  </li>
+                ))}
+                <li className="text-xs text-muted">Điện thoại này có thể không thấy lượt. Nhắc khẽ hoặc bấm “Làm thay”.</li>
+              </ul>
+            )}
             {step.key === 'wolves' && (
               <ul className="text-sm text-muted">
                 {step.actors.map((w) => {
                   const t = night.actions.wolfVotes?.[w];
                   return (
-                    <li key={w}>
-                      {s.seats.find((p) => p.id === w)?.name}: {t === undefined ? 'đang chọn…' : t === null ? 'không cắn' : s.seats.find((p) => p.id === t)?.name}
+                    <li key={w} className="flex flex-wrap items-center gap-x-2">
+                      <span>{s.seats.find((p) => p.id === w)?.name}: {t === undefined ? 'đang chọn…' : t === null ? 'không cắn' : s.seats.find((p) => p.id === t)?.name}</span>
+                      {t === undefined && <OfflineDot {...phone(w)} />}
                     </li>
                   );
                 })}
