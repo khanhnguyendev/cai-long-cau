@@ -535,19 +535,23 @@ export function Avatar({ name, index, size = 'md', className }: { name: string; 
 }
 
 // ---------- Status chips ----------
-/** `away`: still connected but the page is not on screen (another app, screen locked). */
-export function OfflineDot({ offline, away }: { offline: boolean; away?: boolean }) {
-  if (!offline && away) {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-lg bg-surface-3 px-1.5 py-0.5 text-[11px] font-semibold text-muted">
-        <AppWindow className="size-3" aria-hidden /> đang ở app khác
-      </span>
-    );
-  }
-  if (!offline) return null;
+/**
+ * `away`: still connected but the page is not on screen (another app, screen locked).
+ * `compact`: icon only on phones (the words stay for screen readers), for crowded rows.
+ */
+export function OfflineDot({ offline, away, compact }: { offline: boolean; away?: boolean; compact?: boolean }) {
+  if (!offline && !away) return null;
+  const label = offline ? 'mất kết nối' : 'đang ở app khác';
+  const Icon = offline ? WifiOff : AppWindow;
   return (
-    <span className="inline-flex items-center gap-1 rounded-lg bg-warn/15 px-1.5 py-0.5 text-[11px] font-semibold text-warn">
-      <WifiOff className="size-3" aria-hidden /> mất kết nối
+    <span
+      title={label}
+      className={cx(
+        'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-0.5 text-[11px] font-semibold',
+        offline ? 'bg-warn/15 text-warn' : 'bg-surface-3 text-muted',
+      )}
+    >
+      <Icon className="size-3" aria-hidden /> <span className={cx(compact && 'max-sm:sr-only')}>{label}</span>
     </span>
   );
 }

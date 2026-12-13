@@ -50,7 +50,7 @@ export function Lobby({ g, act, code, presence }: { g: GMView; act: GmAct; code:
             <li key={p.id} className="flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-1.5">
               <span className="tabular w-6 text-sm text-muted">{i + 1}</span>
               <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
-              {p.bot ? <span className="text-xs text-muted">bot</span> : <OfflineDot {...phoneOf(presence, p.id)} />}
+              {p.bot ? <span className="text-xs text-muted">bot</span> : <OfflineDot {...phoneOf(presence, p.id)} compact />}
               <button
                 type="button"
                 aria-pressed={!!p.ready}
