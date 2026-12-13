@@ -281,6 +281,7 @@ export interface GameState {
   peekAlert: { at: string; caughtName?: string } | null;
   nextDayVoters: number[] | null; // scapegoat restriction for the next day
   lastRngSeed: number;
+  locked?: boolean; // GM closed the room to new players (the join route checks it)
 }
 
 export type Actor = { kind: 'gm' } | { kind: 'player'; seat: number } | { kind: 'system' };

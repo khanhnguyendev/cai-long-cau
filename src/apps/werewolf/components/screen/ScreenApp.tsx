@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { Lock } from 'lucide-react';
 import { api } from '@/platform/client/api';
 import { qrDataUrl } from '@/platform/client/qr';
 import { useWakeLock } from '@/platform/client/wakeLock';
@@ -113,7 +114,13 @@ function Lobby({ v, code, online }: { v: PublicView; code: string; online: Set<s
       <div className="flex flex-col justify-center gap-1 text-center sm:gap-2 md:text-left">
         <p className="font-title text-xl text-muted xl:text-3xl">Mã phòng</p>
         <p className="font-display text-[min(17vw,10rem)] leading-[0.9] tracking-[0.08em] tabular md:text-[min(11vw,10rem)]">{code}</p>
-        <p className="mt-2 text-base text-muted sm:text-xl xl:text-2xl">Quét mã QR hoặc vào trang chủ và nhập mã.</p>
+        {v.locked ? (
+          <p className="mt-2 inline-flex items-center justify-center gap-2 text-base font-semibold text-warn sm:text-xl md:justify-start xl:text-2xl">
+            <Lock className="size-5 xl:size-7" aria-hidden /> Quản trò đã khóa phòng, không nhận thêm người.
+          </p>
+        ) : (
+          <p className="mt-2 text-base text-muted sm:text-xl xl:text-2xl">Quét mã QR hoặc vào trang chủ và nhập mã.</p>
+        )}
       </div>
       <div className="space-y-4 md:col-span-2">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

@@ -67,6 +67,7 @@ export interface PublicView {
   dayNum: number;
   settings: PublicSettings;
   seats: PublicSeat[];
+  locked: boolean;
   aliveCount: number;
   wolvesRemaining: number | null;
   day: {
@@ -210,6 +211,7 @@ export function projectPublic(s: GameState, audience: 'screen' | 'player', now: 
     dayNum: s.dayNum,
     settings: publicSettings(s.settings),
     seats,
+    locked: !!s.locked,
     aliveCount: s.seats.filter((p) => p.alive).length,
     wolvesRemaining: s.settings.showWolfCount && s.phase !== 'lobby' ? s.seats.filter((p) => p.alive && p.wolfSide).length : null,
     day: d

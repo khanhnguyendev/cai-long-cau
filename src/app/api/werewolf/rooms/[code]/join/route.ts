@@ -2,7 +2,7 @@ import { T } from '@/apps/werewolf/server/tables';
 import { apply } from '@/apps/werewolf/engine/game';
 import { HttpError, requireUid } from '@/platform/server/auth';
 import { handle, json, readBody } from '@/platform/server/http';
-import { cryptoRng, loadRoom, membersOf, mutateWith } from '@/apps/werewolf/server/store';
+import { KICKED, cryptoRng, loadRoom, membersOf, mutateWith } from '@/apps/werewolf/server/store';
 import { supabaseAdmin } from '@/platform/server/supabaseAdmin';
 
 /** Join as a player (lobby only) or register this device as the shared screen. */
@@ -25,11 +25,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ code: s
 
     // Reconnect: this device already has a seat.
     const existing = mine.find((m) => m.kind === 'player');
+    if (existing && existing.seat_id === null) throw new HttpError(403, KICKED);
     if (existing) return json({ ok: true, seat: existing.seat_id });
 
     const name = String(body.name ?? '').trim();
     if (!name) throw new HttpError(400, 'Hãy nhập tên.');
     if (room.state.phase !== 'lobby') throw new HttpError(409, 'Ván đã bắt đầu. Hãy xin quản trò mã vào lại.');
+    if (room.state.locked) throw new HttpError(403, 'Quản trò đã khóa phòng, không nhận thêm người.');
 
     let seatId = -1;
     const res = await mutateWith(code, (st, now) => {
