@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import Link from 'next/link';
 import { Bot, BookOpen, Gamepad2, RotateCcw, ScrollText, Settings2, Trophy, Users, WifiOff } from 'lucide-react';
 import { useRoom, useTicker, type ActResult } from '@/apps/werewolf/client/useRoom';
+import { useWakeLock } from '@/platform/client/wakeLock';
 import type { Action } from '@/apps/werewolf/engine/game';
 import { WINNER_LABEL } from '@/apps/werewolf/engine/win';
 import { Alert, Button, Card, Spinner, ToastProvider, cx, useConfirm, useToast } from '@/platform/ui/ui';
@@ -57,6 +58,8 @@ function GM({ code }: { code: string }) {
   const g = view?.as === 'gm' ? view.gm : null;
   const s = g?.state;
   useTicker(code, 'gm', g?.nextDeadline ?? null, s?.phase === 'night' && s.settings.nightMode === 'auto', !!g);
+  // the GM's phone drives timers and must not sleep in the middle of a game
+  useWakeLock(!!s && s.phase !== 'end');
 
   const act: GmAct = useCallback(
     async (a, opts) => {
