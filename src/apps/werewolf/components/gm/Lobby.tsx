@@ -8,8 +8,9 @@ import type { RoleId } from '@/apps/werewolf/engine/types';
 import { Alert, Button, Card, OfflineDot, Segmented, SwitchRow, cx, inputCls, useConfirm } from '@/platform/ui/ui';
 import { RoleChip } from '@/apps/werewolf/components/roleUi';
 import type { GmAct } from './GMApp';
+import { phoneOf, type Presence } from '@/apps/werewolf/client/useRoom';
 
-export function Lobby({ g, act, code, online }: { g: GMView; act: GmAct; code: string; online: Set<string> }) {
+export function Lobby({ g, act, code, presence }: { g: GMView; act: GmAct; code: string; presence: Presence }) {
   const ask = useConfirm();
   const s = g.state;
   const [preset, setPreset] = useState<DeckPreset>('basic');
@@ -49,7 +50,7 @@ export function Lobby({ g, act, code, online }: { g: GMView; act: GmAct; code: s
             <li key={p.id} className="flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-1.5">
               <span className="tabular w-6 text-sm text-muted">{i + 1}</span>
               <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
-              {p.bot ? <span className="text-xs text-muted">bot</span> : <OfflineDot offline={!online.has(`p:${p.id}`)} />}
+              {p.bot ? <span className="text-xs text-muted">bot</span> : <OfflineDot {...phoneOf(presence, p.id)} />}
               <button
                 type="button"
                 aria-pressed={!!p.ready}

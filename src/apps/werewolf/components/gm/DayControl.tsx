@@ -7,8 +7,9 @@ import { roleName } from '@/apps/werewolf/engine/roles';
 import { Alert, Button, Card, Countdown, OfflineDot, SeatPicker, SwitchRow, cx, useConfirm } from '@/platform/ui/ui';
 import { VoteResult, seatName } from '@/apps/werewolf/components/shared';
 import type { GmAct } from './GMApp';
+import { phoneOf, type Presence } from '@/apps/werewolf/client/useRoom';
 
-export function DayControl({ g, act, online, isDemo }: { g: GMView; act: GmAct; online: Set<string>; isDemo: boolean }) {
+export function DayControl({ g, act, presence, isDemo }: { g: GMView; act: GmAct; presence: Presence; isDemo: boolean }) {
   const ask = useConfirm();
   const s = g.state;
   const d = s.day!;
@@ -19,7 +20,7 @@ export function DayControl({ g, act, online, isDemo }: { g: GMView; act: GmAct; 
   const [pendingSel, setPendingSel] = useState<Record<string, number[]>>({});
   const [proxySeat, setProxySeat] = useState<number | null>(null);
   const living = s.seats.filter((p) => p.alive).map((p) => ({ id: p.id, name: p.name, alive: true, captain: s.captain === p.id }));
-  const offline = (id: number) => !s.seats.find((p) => p.id === id)?.bot && !online.has(`p:${id}`);
+  const phone = (id: number) => phoneOf(presence, id, s.seats.find((p) => p.id === id)?.bot);
 
   return (
     <div className="space-y-4">
@@ -82,8 +83,15 @@ export function DayControl({ g, act, online, isDemo }: { g: GMView; act: GmAct; 
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm text-muted">{sp.kind === 'intro' ? 'Tự giới thiệu' : sp.kind === 'defense' ? 'Biện hộ' : 'Tranh luận'} {sp.auto ? '· tự động' : '· thủ công'}</p>
-                  <p className="truncate text-2xl font-title">{sp.current !== null ? seatName(pub, sp.current) : 'Đã hết lượt'}</p>
-                  {sp.current !== null && sp.order[sp.idx + 1] !== undefined && <p className="text-sm text-muted">Tiếp: {seatName(pub, sp.order[sp.idx + 1])}</p>}
+                  <p className="flex min-w-0 flex-wrap items-center gap-x-2 text-2xl font-title">
+                    <span className="truncate">{sp.current !== null ? seatName(pub, sp.current) : 'Đã hết lượt'}</span>
+                    {sp.current !== null && <OfflineDot {...phone(sp.current)} />}
+                  </p>
+                  {sp.current !== null && sp.order[sp.idx + 1] !== undefined && (
+                    <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
+                      Tiếp: {seatName(pub, sp.order[sp.idx + 1])} <OfflineDot {...phone(sp.order[sp.idx + 1])} />
+                    </p>
+                  )}
                 </div>
                 {!sp.finished && <Countdown deadline={sp.deadline} paused={sp.pausedRemaining} size="md" />}
               </div>
@@ -148,7 +156,7 @@ export function DayControl({ g, act, online, isDemo }: { g: GMView; act: GmAct; 
                 <li key={id} className="flex items-center justify-between gap-2 rounded-xl bg-surface-2 px-3 py-2 text-sm">
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="truncate font-semibold">{seatName(pub, id)}</span>
-                    <OfflineDot offline={offline(id)} />
+                    <OfflineDot {...phone(id)} />
                   </span>
                   <span className="flex items-center gap-2">
                     <span className={cx('text-xs', b === undefined ? 'text-muted' : 'text-ok')}>

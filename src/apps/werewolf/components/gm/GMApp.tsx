@@ -52,7 +52,7 @@ export default function GMApp({ code }: { code: string }) {
 
 function GM({ code }: { code: string }) {
   const ask = useConfirm();
-  const { view, error, act: rawAct, online, connected, chatPing } = useRoom(code, 'gm', null);
+  const { view, error, act: rawAct, presence, connected, chatPing } = useRoom(code, 'gm', null);
   const toast = useToast();
   const [tab, setTab] = useState<Tab>('control');
   const g = view?.as === 'gm' ? view.gm : null;
@@ -110,9 +110,9 @@ function GM({ code }: { code: string }) {
       <main key={tab} className="tab-in flex-1 space-y-4 px-4 py-4 pb-28">
         {tab === 'control' && (
           <>
-            {s.phase === 'lobby' && <Lobby g={g} act={act} code={code} online={online} />}
-            {s.phase === 'night' && <NightControl g={g} act={act} isDemo={isDemo} />}
-            {s.phase === 'day' && <DayControl g={g} act={act} online={online} isDemo={isDemo} />}
+            {s.phase === 'lobby' && <Lobby g={g} act={act} code={code} presence={presence} />}
+            {s.phase === 'night' && <NightControl g={g} act={act} isDemo={isDemo} presence={presence} />}
+            {s.phase === 'day' && <DayControl g={g} act={act} presence={presence} isDemo={isDemo} />}
             {s.phase === 'end' && (
               <Card title={<span className="flex items-center gap-2"><Trophy className="size-5 text-moon" aria-hidden />{s.winner ? WINNER_LABEL[s.winner] : 'Kết thúc'}</span>}>
                 <p className="mb-3 text-sm text-muted">Mở tab Tóm tắt để chiếu bản tóm tắt cả ván lên TV.</p>
@@ -128,7 +128,7 @@ function GM({ code }: { code: string }) {
             )}
           </>
         )}
-        {tab === 'players' && <PlayersPanel g={g} code={code} online={online} isDemo={isDemo} />}
+        {tab === 'players' && <PlayersPanel g={g} code={code} presence={presence} isDemo={isDemo} />}
         {tab === 'recaps' && <RecapsPanel g={g} act={act} />}
         {tab === 'notes' && (
           <>
