@@ -249,6 +249,35 @@ async function werewolf(admin: { name: string; value: string }): Promise<Section
   await shot(tvPhone, 'screen-phone-lobby', 'Shared screen on a phone: lobby', { full: true });
   await shot(tvPad, 'screen-ipad-lobby', 'Shared screen on an iPad: lobby');
 
+  group(sec, 'Keeping strangers out', 'The room is listed on the homepage, so the GM can remove a stranger for good and lock the room once everyone is in.');
+  const joinAs = async (name: string) => {
+    const p = await (await ctx('phone')).newPage();
+    await p.goto(`${BASE}/werewolf/r/${code}/play`);
+    await p.waitForSelector('#name');
+    await p.fill('#name', name);
+    await p.locator('button[type=submit]').click();
+    return p;
+  };
+  const stranger = await joinAs('Khách lạ');
+  await stranger.waitForSelector('#name', { state: 'detached' });
+  const strangerSeat = (await call(gmToken, `/api/werewolf/rooms/${code}/view?as=gm`)).gm.state.seats.find((x: any) => x.name === 'Khách lạ').id;
+  await shot(gm, 'gm-lobby-stranger', 'A stranger joined from the homepage list: the GM removes them', { wait: 1000 });
+  await gmAct({ type: 'remove_seat', seat: strangerSeat });
+  await stranger.reload();
+  await stranger.waitForSelector('#name');
+  await stranger.fill('#name', 'Tên khác');
+  await stranger.locator('button[type=submit]').click();
+  await stranger.getByText('mời bạn ra khỏi phòng').waitFor();
+  await shot(stranger, 'join-kicked', 'The removed phone cannot come back, not even under another name');
+  await gmAct({ type: 'set_locked', locked: true });
+  await shot(gm, 'gm-lobby-locked', 'GM: "Khóa phòng" on, no new players and the room leaves the homepage', { wait: 1000 });
+  await shot(tv, 'tv-lobby-locked', 'Shared screen: the room is locked', { wait: 1200 });
+  const late = await joinAs('Người đến muộn');
+  await late.getByText('đã khóa phòng').waitFor();
+  await shot(late, 'join-locked', 'Someone scanning the QR after the room was locked');
+  await stranger.context().close();
+  await late.context().close();
+
   group(sec, 'Deal and night', 'Each phone sees only its own role. The GM calls the roles one by one.');
   const dealt = await gmAct({ type: 'deal' });
   if (!dealt.ok) throw new Error('deal failed: ' + JSON.stringify(dealt));
@@ -268,6 +297,18 @@ async function werewolf(admin: { name: string; value: string }): Promise<Section
     await pl.page.mouse.up();
     await pl.page.getByRole('tab', { name: 'Ván' }).or(pl.page.getByRole('button', { name: 'Ván', exact: true })).first().click();
   }
+  // Phones whose page is not on screen (another app, screen locked) tell presence so: the GM sees it.
+  const setAway = (p: Page, away: boolean) =>
+    p.evaluate((a) => {
+      Object.defineProperty(document, 'visibilityState', { value: a ? 'hidden' : 'visible', configurable: true });
+      Object.defineProperty(document, 'hidden', { value: a, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, away);
+  for (const pl of players) await setAway(pl.page, true);
+  await gm.getByRole('button', { name: 'Người chơi', exact: true }).or(gm.getByRole('tab', { name: 'Người chơi' })).first().click();
+  await shot(gm, 'gm-players-away', 'GM, Players tab: phones in another app, and players with no phone at all', { wait: 1500 });
+  await gm.getByRole('button', { name: 'Điều khiển', exact: true }).or(gm.getByRole('tab', { name: 'Điều khiển' })).first().click();
+  for (const pl of players) await setAway(pl.page, false);
   await shot(gm, 'gm-night', 'GM: first step of the night', { full: true });
   await shot(tv, 'tv-night', 'Shared screen at night');
   await shot(tvPhone, 'screen-phone-night', 'Shared screen on a phone at night');
@@ -343,6 +384,9 @@ async function werewolf(admin: { name: string; value: string }): Promise<Section
   const played = (await notes()) - before;
   console.log(played >= 4 ? `  🔔 turn chime played (${played} notes)` : `  ⚠ no turn chime on the speaker's phone (${played} notes)`);
   await shot(tv, 'tv-speak', 'Speaking turns on the shared screen', { wait: 1200 });
+  await setAway(speaker.page, true);
+  await shot(gm, 'gm-speaker-away', 'GM: the speaker switched to another app, so the GM knows to call them out loud', { wait: 1500 });
+  await setAway(speaker.page, false);
   const doneBtn = speaker.page.getByRole('button', { name: 'Nói xong', exact: true });
   if (await doneBtn.isVisible()) {
     await doneBtn.click();
