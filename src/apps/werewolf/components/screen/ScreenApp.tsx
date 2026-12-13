@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/platform/client/api';
 import { qrDataUrl } from '@/platform/client/qr';
+import { useWakeLock } from '@/platform/client/wakeLock';
 import { ensureSession } from '@/platform/client/supabaseBrowser';
 import { useRoom, useTicker } from '@/apps/werewolf/client/useRoom';
 import type { PublicView } from '@/apps/werewolf/engine/projections';
@@ -30,6 +31,8 @@ export default function ScreenApp({ code }: { code: string }) {
   const v = view?.as === 'screen' ? view.pub : null;
   const deadline = v?.day?.vote?.deadline ?? v?.day?.speaking?.deadline ?? null;
   useTicker(code, 'screen', deadline, v?.phase === 'night' && v.settings.nightMode === 'auto', !!v);
+  // an iPad on a stand would otherwise dim after a minute or two
+  useWakeLock(!!v);
 
   if (regErr || (error && !v)) return <main className="p-10"><Alert kind="error">{regErr ?? error?.message}</Alert></main>;
   if (!v) return <Spinner label="Đang kết nối màn hình" />;

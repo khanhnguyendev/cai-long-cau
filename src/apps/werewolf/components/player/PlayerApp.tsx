@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { BookOpen, Check, Hand, IdCard, MessageCircle, NotebookPen, Skull, Swords, Trophy, WifiOff } from 'lucide-react';
 import { api } from '@/platform/client/api';
 import { useAudioUnlock } from '@/platform/client/chime';
+import { useWakeLock } from '@/platform/client/wakeLock';
 import { ensureSession } from '@/platform/client/supabaseBrowser';
 import { useRoom } from '@/apps/werewolf/client/useRoom';
 import { WINNER_LABEL } from '@/apps/werewolf/engine/win';
@@ -43,6 +44,8 @@ function Player({ code }: { code: string }) {
   const lastPrompt = useRef<string | null>(null);
 
   const v = view?.as === 'player' ? view.player : null;
+  // a phone that dims and locks mid-game misses its turn (no realtime, no chime): keep it on
+  useWakeLock(!!v && v.phase !== 'end');
 
   // vibrate when it's my turn at night / I must decide
   useEffect(() => {
